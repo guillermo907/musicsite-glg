@@ -422,6 +422,17 @@
   width: 100%;
 }
 
+.appliedColor {
+  background: color-mix(in srgb, var(--accent) 30%, var(--panel-strong));
+  border-radius: 999px;
+  color: var(--foreground);
+  font-size: 0.76rem;
+  font-weight: 900;
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 0.32rem 0.58rem;
+}
+
 .contrastDropdown {
   background: color-mix(in srgb, var(--foreground) 4%, transparent);
   border: 1px solid var(--line);

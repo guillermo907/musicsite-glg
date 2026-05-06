@@ -6,6 +6,7 @@ import {
   contrastGrade,
   contrastRatio,
   contrastTokens,
+  normalizeHex,
   normalizeThemeForStorage,
   normalizeSiteTheme,
   readableTextColor
@@ -356,9 +357,12 @@ export function AdminDashboard({ initialContent, userEmail }: AdminDashboardProp
 
             {activePalette === "dark" ? (
               <PalettePanel
-                accent={contrast.accent}
-                accentAlt={contrast.accentAlt}
-                background={contrast.background}
+                accent={content.theme.accent}
+                accentAlt={content.theme.accentAlt}
+                background={content.theme.background}
+                appliedAccent={contrast.accent}
+                appliedAccentAlt={contrast.accentAlt}
+                appliedBackground={contrast.background}
                 contrast={content.theme.contrast}
                 tokens={contrast}
                 wallpaper={content.theme.backgroundImage}
@@ -370,9 +374,12 @@ export function AdminDashboard({ initialContent, userEmail }: AdminDashboardProp
               />
             ) : (
               <PalettePanel
-                accent={lightContrast.accent}
-                accentAlt={lightContrast.accentAlt}
-                background={lightContrast.background}
+                accent={content.theme.light.accent}
+                accentAlt={content.theme.light.accentAlt}
+                background={content.theme.light.background}
+                appliedAccent={lightContrast.accent}
+                appliedAccentAlt={lightContrast.accentAlt}
+                appliedBackground={lightContrast.background}
                 contrast={content.theme.light.contrast}
                 tokens={lightContrast}
                 wallpaper={content.theme.light.backgroundImage}
@@ -577,6 +584,9 @@ function PalettePanel({
   accent,
   accentAlt,
   background,
+  appliedAccent,
+  appliedAccentAlt,
+  appliedBackground,
   contrast,
   tokens,
   wallpaper,
@@ -589,6 +599,9 @@ function PalettePanel({
   accent: string;
   accentAlt: string;
   background: string;
+  appliedAccent: string;
+  appliedAccentAlt: string;
+  appliedBackground: string;
   contrast: SiteContent["theme"]["contrast"];
   tokens: ReturnType<typeof contrastTokens> & { ink?: string };
   wallpaper: string;
@@ -598,15 +611,15 @@ function PalettePanel({
   onContrast: (value: SiteContent["theme"]["contrast"]) => void;
   onWallpaper: (value: string) => void;
 }) {
-  const textRatio = contrastRatio(background, tokens.foreground);
-  const buttonRatio = contrastRatio(accent, tokens.ink ?? readableTextColor(accent));
+  const textRatio = contrastRatio(appliedBackground, tokens.foreground);
+  const buttonRatio = contrastRatio(appliedAccent, tokens.ink ?? readableTextColor(appliedAccent));
 
   return (
     <div className={styles.palettePanel}>
       <div className={styles.paletteGrid}>
-        <ColorField label="Primary" value={accent} onChange={onAccent} />
-        <ColorField label="Secondary" value={accentAlt} onChange={onAccentAlt} />
-        <ColorField label="Background" value={background} onChange={onBackground} />
+        <ColorField label="Primary" value={accent} appliedValue={appliedAccent} onChange={onAccent} />
+        <ColorField label="Secondary" value={accentAlt} appliedValue={appliedAccentAlt} onChange={onAccentAlt} />
+        <ColorField label="Background" value={background} appliedValue={appliedBackground} onChange={onBackground} />
         <PaletteSwatch label="Surface" value={tokens.panelStrong} />
         <PaletteSwatch label="Text" value={tokens.foreground} />
         <PaletteSwatch label="Muted" value={tokens.muted} />
@@ -638,17 +651,23 @@ function PaletteSwatch({ label, value }: { label: string; value: string }) {
 function ColorField({
   label,
   value,
+  appliedValue,
   onChange
 }: {
   label: string;
   value: string;
+  appliedValue: string;
   onChange: (value: string) => void;
 }) {
+  const colorInputValue = normalizeHex(value, appliedValue);
+  const showAppliedValue = colorInputValue.toLowerCase() !== appliedValue.toLowerCase();
+
   return (
     <label className={styles.colorField}>
       <span>{label}</span>
-      <input type="color" value={value} onChange={(event) => onChange(event.target.value)} />
+      <input type="color" value={colorInputValue} onChange={(event) => onChange(event.target.value)} />
       <input value={value} onChange={(event) => onChange(event.target.value)} />
+      {showAppliedValue ? <span className={styles.appliedColor}>aplica {appliedValue}</span> : null}
     </label>
   );
 }

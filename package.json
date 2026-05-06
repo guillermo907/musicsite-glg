@@ -7,16 +7,11 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "lint": "eslint ."
   },
   "dependencies": {
-    "@auth/prisma-adapter": "^2.10.0",
-    "@prisma/client": "^6.19.0",
-    "@vercel/blob": "^2.3.3",
     "next": "^16.0.0",
     "next-auth": "^5.0.0-beta.30",
     "nodemailer": "^7.0.6",
@@ -31,7 +26,6 @@
     "@types/react-dom": "^19.2.2",
     "eslint": "^9.38.0",
     "eslint-config-next": "^16.0.0",
-    "prisma": "^6.19.0",
     "typescript": "^5.9.3"
   }
 }
