@@ -26,7 +26,7 @@ npm run dev
 
 ## Content And Theme
 
-Editable site content and theme settings live in `data/site-content.json`. The admin panel at `/admin` writes to that same JSON file, so the project stays easy to inspect and configure from the repo without Prisma, Blob storage, or a database.
+Editable site content and theme settings live in `data/site-content.json` for local development. In production on Vercel, set `BLOB_READ_WRITE_TOKEN` so `/admin` saves persist across refreshes, cold starts, and deploys. This keeps the repo simple while using durable storage only where the platform requires it.
 
 Default fallback content is in `src/lib/default-content.ts`. Theme normalization and contrast safety live in `src/lib/theme-contrast.ts`.
 
@@ -55,3 +55,4 @@ Configure these environment variables in Vercel before deploying:
 - `GOOGLE_CLIENT_ID`
 - `GOOGLE_CLIENT_SECRET`
 - `ADMIN_EMAILS`
+- `BLOB_READ_WRITE_TOKEN`

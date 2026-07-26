@@ -6,7 +6,6 @@ import { LoginPanel } from "@/components/auth/login-panel";
 type LoginPageProps = {
   searchParams: Promise<{
     callbackUrl?: string;
-    check?: string;
   }>;
 };
 
@@ -23,11 +22,5 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     redirect("/admin");
   }
 
-  return (
-    <LoginPanel
-      callbackUrl={params.callbackUrl ?? "/admin"}
-      checkEmail={params.check === "email"}
-      emailLoginEnabled={process.env.ENABLE_EMAIL_LOGIN === "true"}
-    />
-  );
+  return <LoginPanel callbackUrl={params.callbackUrl ?? "/admin"} />;
 }

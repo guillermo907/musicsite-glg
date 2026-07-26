@@ -2,6 +2,7 @@
   isolation: isolate;
   overflow: hidden;
   position: relative;
+  background: var(--background);
 }
 
 :global(html[data-theme="light"]) .page {
@@ -19,13 +20,18 @@
 .page::before {
   background:
     radial-gradient(circle at 18% 8%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 30rem),
-    linear-gradient(118deg, rgba(18, 18, 18, 0.96), rgba(18, 18, 18, 0.62)),
-    var(--hero-image, linear-gradient(135deg, rgba(98, 0, 238, 0.14), rgba(3, 218, 198, 0.08)));
+    linear-gradient(
+      118deg,
+      color-mix(in srgb, var(--background) var(--theme-strong-scrim), transparent),
+      color-mix(in srgb, var(--background) var(--theme-medium-scrim), transparent)
+    ),
+    var(--theme-wallpaper-dark, linear-gradient(135deg, rgba(98, 0, 238, 0.14), rgba(3, 218, 198, 0.08)));
+  background-position: center;
   background-size: cover;
   content: "";
   inset: 0 0 auto;
   height: 44rem;
-  opacity: 0.94;
+  opacity: var(--theme-wallpaper-opacity, 0.56);
   position: absolute;
   z-index: -2;
 }
@@ -33,8 +39,13 @@
 :global(html[data-theme="light"]) .page::before {
   background:
     radial-gradient(circle at 18% 8%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 30rem),
-    linear-gradient(118deg, rgba(255, 250, 240, 0.96), rgba(255, 250, 240, 0.66)),
-    var(--light-hero-image, linear-gradient(135deg, rgba(98, 0, 238, 0.14), rgba(1, 135, 134, 0.1)));
+    linear-gradient(
+      118deg,
+      color-mix(in srgb, var(--background) var(--theme-strong-scrim), transparent),
+      color-mix(in srgb, var(--background) var(--theme-medium-scrim), transparent)
+    ),
+    var(--theme-wallpaper-light, linear-gradient(135deg, rgba(98, 0, 238, 0.14), rgba(1, 135, 134, 0.1)));
+  background-position: center;
   background-size: cover;
 }
 
@@ -650,4 +661,42 @@
   .layeredScene .primaryPhoto {
     grid-row: auto;
   }
+}
+
+.nav,
+.heroMedia,
+.statement,
+.formatCard,
+.muralScene,
+.contact {
+  border-width: var(--theme-border-width, 1px);
+  border-radius: var(--theme-border-radius, 22px);
+  backdrop-filter: blur(var(--theme-blur-strength, 14px));
+}
+
+.nav,
+.statement,
+.formatCard,
+.muralScene {
+  background: color-mix(
+    in srgb,
+    var(--panel) var(--theme-surface-visibility, 42%),
+    transparent
+  );
+}
+
+.nav {
+  margin-top: 0.75rem;
+  padding-inline: 1rem;
+  border-style: solid;
+  border-color: var(--line);
+}
+
+.heroMedia,
+.contact {
+  background: color-mix(
+    in srgb,
+    var(--panel-strong) var(--theme-surface-visibility, 42%),
+    transparent
+  );
 }

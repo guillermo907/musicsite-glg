@@ -1,14 +1,41 @@
 :root {
   color-scheme: dark;
-  --background: #121212;
-  --foreground: #ffffff;
-  --muted: #b3b3b3;
-  --line: rgba(255, 255, 255, 0.12);
-  --panel: rgba(255, 255, 255, 0.08);
-  --panel-strong: rgba(255, 255, 255, 0.12);
-  --accent: #6200EE;
-  --accent-alt: #03DAC6;
-  --ink: #000000;
+  --dark-background: #121212;
+  --dark-foreground: #ffffff;
+  --dark-muted: #b3b3b3;
+  --dark-line: rgba(255, 255, 255, 0.12);
+  --dark-panel: rgba(255, 255, 255, 0.08);
+  --dark-panel-strong: rgba(255, 255, 255, 0.12);
+  --dark-accent: #6200ee;
+  --dark-accent-alt: #03dac6;
+  --dark-ink: #000000;
+  --light-background: #f7f3ed;
+  --light-foreground: #17130f;
+  --light-muted: #5f574f;
+  --light-line: rgba(23, 19, 15, 0.18);
+  --light-panel: rgba(255, 255, 255, 0.7);
+  --light-panel-strong: rgba(255, 255, 255, 0.86);
+  --light-accent: #6f2eb8;
+  --light-accent-alt: #00796b;
+  --light-ink: #ffffff;
+  --background: var(--dark-background);
+  --foreground: var(--dark-foreground);
+  --muted: var(--dark-muted);
+  --line: var(--dark-line);
+  --panel: var(--dark-panel);
+  --panel-strong: var(--dark-panel-strong);
+  --accent: var(--dark-accent);
+  --accent-alt: var(--dark-accent-alt);
+  --ink: var(--dark-ink);
+  --theme-wallpaper-dark: none;
+  --theme-wallpaper-light: none;
+  --theme-wallpaper-opacity: 0.56;
+  --theme-surface-visibility: 42%;
+  --theme-strong-scrim: 84%;
+  --theme-medium-scrim: 58%;
+  --theme-border-radius: 22px;
+  --theme-border-width: 1px;
+  --theme-blur-strength: 14px;
   --font-display: "Georgia", "Times New Roman", serif;
   --font-body: "Avenir Next", "Helvetica Neue", sans-serif;
 }
@@ -32,7 +59,7 @@ body {
   font-family: var(--font-body);
 }
 
-html[data-theme="light"] body,
+html[data-theme="light"],
 body[data-theme="light"] {
   --accent: var(--light-accent);
   --accent-alt: var(--light-accent-alt);
@@ -43,6 +70,10 @@ body[data-theme="light"] {
   --panel: var(--light-panel);
   --panel-strong: var(--light-panel-strong);
   --ink: var(--light-ink);
+}
+
+html[data-theme="light"] body,
+body[data-theme="light"] {
   background:
     radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 8%, transparent), transparent 32rem),
     radial-gradient(circle at 80% 12%, color-mix(in srgb, var(--accent-alt) 6%, transparent), transparent 28rem),

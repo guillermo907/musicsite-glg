@@ -2,92 +2,75 @@ import type { SiteContent } from "./types";
 
 export const defaultContent: SiteContent = {
   siteTitle: "Guillermo Lopez Guitar",
-  subtitle: "Jazz language. Blues-rock fire. Conservatory-level clarity.",
+  subtitle: "Jazz for weddings, parties, and recordings with musical judgment.",
   heroText:
-    "A premium guitar studio and performance identity for players, venues, and productions that want musical depth with electric-stage presence.",
-  primaryCta: "Book a performance",
-  secondaryCta: "Explore lessons",
-  bioTitle: "A guitarist shaped by formal study and live instinct",
+    "Live music for weddings, private events, parties, and productions that need elegance, swing, versatility, and well-crafted guitar work.",
+  primaryCta: "Book a date",
+  secondaryCta: "View services",
+  bioTitle: "A guitarist shaped by study and active stage work",
   bioText:
-    "Guillermo blends formal music education with the vocabulary of jazz, the grit of blues rock, and the flexibility demanded by modern stages. His work moves easily between refined private instruction, improvisation coaching, session-ready guitar parts, and expressive live performance.",
+    "A graduate of the UDG music program, without making that the whole story, Guillermo has had the privilege of playing with many musicians he deeply admires and brings that experience into weddings, parties, sessions, and productions in different formats.",
   credentials: [
-    "Formal music education with harmony, ear training, arranging, and ensemble practice",
-    "Jazz, blues, rock, Latin, pop, worship, and acoustic performance fluency",
-    "Lesson plans for serious beginners, intermediate improvisers, and advanced players"
+    "Strong musical training applied with a practical event mindset",
+    "Experience performing alongside admired musicians from the local scene",
+    "Versatility across jazz, latin jazz, tropical music, and popular repertoire"
   ],
   servicesIntro:
-    "Designed for students, artists, venues, and creative teams that need more than generic guitar.",
+    "Services for events, productions, and artists who need more than generic guitar.",
   services: [
     {
-      eyebrow: "Private Study",
-      title: "Guitar Lessons",
+      eyebrow: "Events",
+      title: "Wedding music",
       description:
-        "Structured lessons in technique, harmony, improvisation, repertoire, reading, rhythm, tone, and musical identity."
+        "Jazz trio, quartet, or quintet, with or without vocals, for ceremony, cocktail hour, or reception with a polished and elegant sound."
     },
     {
-      eyebrow: "Stage",
-      title: "Live Performance",
+      eyebrow: "Party",
+      title: "Celebration music",
       description:
-        "Elegant solo guitar, jazz trio energy, blues-rock sets, cocktail hours, private events, and venue programming."
+        "Latin jazz quartet or quintet, tropical music, and popular repertoire to raise the energy of the event without losing musical depth."
     },
     {
       eyebrow: "Studio",
-      title: "Session Guitar",
+      title: "Arrangements and recording",
       description:
-        "Tasteful guitar parts, lead lines, rhythm textures, arranging support, and production-minded recording."
+        "Guitar arrangements, solo recording, rhythm guitars, textures, and musical support for songs, demos, and productions."
     }
   ],
-  lessonIntro:
-    "A music-school inspired path with the warmth of a mentor and the precision of a working guitarist.",
-  lessonPackages: [
-    {
-      title: "Foundations",
-      price: "$120",
-      cadence: "4 lessons / month",
-      description:
-        "For newer players who want clean technique, real songs, rhythm security, and a confident practice system.",
-      features: ["Technique map", "Repertoire plan", "Practice dashboard"]
-    },
-    {
-      title: "Improviser",
-      price: "$180",
-      cadence: "4 lessons / month",
-      description:
-        "For guitarists ready to hear changes, build lines, comp with style, and understand jazz/blues harmony.",
-      features: ["Chord-scale fluency", "Transcription work", "Weekly etudes"]
-    },
-    {
-      title: "Artist Intensive",
-      price: "$320",
-      cadence: "8 sessions / month",
-      description:
-        "For performers preparing auditions, recordings, live sets, or a serious leap in musicianship.",
-      features: ["Performance coaching", "Arrangement support", "Direct feedback"]
-    }
-  ],
+  lessonIntro: "",
+  lessonPackages: [],
   bookingInfo:
-    "Lessons are available online and in person by request. Performance bookings are quoted by event scope, ensemble size, location, and production needs.",
+    "Each event is quoted according to ensemble size, repertoire, location, and production needs. Arrangements and remote recording can also be booked per project.",
   videoTitle: "Hear the touch before the first note is booked.",
   videoText:
     "A focused performance window: tone, phrasing, time feel, and the kind of musical presence that translates from intimate rooms to full productions.",
   videoUrl: "https://www.youtube.com/watch?v=AZGrF-8FmM4",
   galleryIntro:
-    "A visual language of late-night stages, boutique education, polished sessions, and amplifier glow.",
+    "Stage, studio, and quieter rooms — a practice built on listening to the space before filling it.",
   gallery: [
     {
-      title: "Blue Note Vocabulary",
-      description: "Modern jazz phrasing, comping, and melodic development.",
-      image: "/gallery/jazz-stage.svg"
+      title: "The room’s pulse",
+      description: "Quartet work for dinners, cocktails, and receptions.",
+      image: "/events/hotel2.jpg",
+      alt: "Guillermo performing electric guitar with a saxophonist and rhythm section in a hotel lounge."
     },
     {
-      title: "Blues-Rock Voltage",
-      description: "Expressive leads, dynamic touch, and band-ready tone.",
-      image: "/gallery/blues-amp.svg"
+      title: "After the downbeat",
+      description: "Electric guitar for venues, showcases, and late sets.",
+      image: "/events/stage1.jpg",
+      alt: "Guillermo playing electric guitar with a band under violet stage lights at a late-night venue."
     },
     {
-      title: "Private Studio",
-      description: "Focused lessons built around the student's musical voice.",
-      image: "/gallery/lesson-room.svg"
+      title: "Behind the glass",
+      description: "Session work, listening, and shared craft.",
+      image: "/events/studio1.jpg",
+      alt: "A black-and-white view through the control-room glass as Guillermo records guitar with an ensemble."
+    },
+    {
+      title: "Between takes",
+      description: "Arrangements, rehearsal, and musical conversation.",
+      image: "/events/main2-gallery.jpg",
+      alt: "Guillermo rehearsing guitar at close range with fellow musicians in an intimate room."
     }
   ],
   testimonials: [
@@ -110,9 +93,9 @@ export const defaultContent: SiteContent = {
       role: "Blues-rock guitarist"
     }
   ],
-  contactTitle: "Ready to make the guitar feel less ordinary?",
+  contactTitle: "Let’s bring the right music to your event or production",
   contactText:
-    "Send a note for lessons, performance bookings, recording work, or a custom plan for your musical goals.",
+    "Reach out for weddings, party music, guitar arrangements, or recordings of solos, rhythm parts, and textures.",
   contactEmail: "booking@guillermolopezguitar.com",
   theme: {
     accent: "#6200EE",
@@ -120,6 +103,15 @@ export const defaultContent: SiteContent = {
     background: "#121212",
     backgroundImage: "",
     contrast: "balanced",
+    surface: {
+      wallpaperVisibility: 56,
+      surfaceVisibility: 42,
+      strongScrim: 84,
+      mediumScrim: 58,
+      borderRadius: 22,
+      borderWidth: 1,
+      blurStrength: 14
+    },
     light: {
       accent: "#6200EE",
       accentAlt: "#018786",
@@ -128,10 +120,11 @@ export const defaultContent: SiteContent = {
       contrast: "editorial"
     }
   },
+  themeHistory: [],
   seo: {
-    title: "Guillermo Lopez Guitar | Lessons, Jazz, Blues & Live Performance",
+    title: "Guillermo Lopez Guitar | Wedding music, events, and recording",
     description:
-      "Professional guitarist offering premium guitar lessons, jazz and blues-rock performance, session work, and musician coaching.",
+      "Guitarist for weddings, parties, latin jazz, tropical music, arrangements, and recording with musical depth and versatility.",
     ogImage: "/opengraph-image"
   },
   socialLinks: {
@@ -142,92 +135,75 @@ export const defaultContent: SiteContent = {
   locales: {
     es: {
       siteTitle: "Guillermo Lopez Guitarra",
-      subtitle: "Lenguaje jazz. Fuego blues-rock. Claridad de formación musical.",
+      subtitle: "Jazz para bodas, fiestas y grabaciones con criterio musical.",
       heroText:
-        "Un estudio de guitarra y propuesta de performance premium para estudiantes, venues y producciones que buscan profundidad musical con presencia eléctrica.",
-      primaryCta: "Reservar presentación",
-      secondaryCta: "Ver clases",
-      bioTitle: "Un guitarrista formado entre estudio formal e instinto en vivo",
+        "Propuesta musical para bodas, eventos privados, fiestas y producciones que necesitan elegancia, swing, versatilidad y guitarras bien resueltas.",
+      primaryCta: "Reservar fecha",
+      secondaryCta: "Ver servicios",
+      bioTitle: "Un guitarrista formado en el estudio y activo en el escenario",
       bioText:
-        "Guillermo combina educación musical formal con el vocabulario del jazz, la energía del blues rock y la versatilidad que exigen los escenarios modernos. Su trabajo se mueve con naturalidad entre enseñanza privada, coaching de improvisación, guitarras para sesión y performance expresiva.",
+        "Egresado de la carrera de música de la UDG, sin recalcarlo de más, Guillermo ha tenido el privilegio de tocar con muchos músicos que admira y de llevar esa experiencia a bodas, fiestas, sesiones y producciones en distintos formatos.",
       credentials: [
-        "Formación musical formal en armonía, entrenamiento auditivo, arreglos y ensamble",
-        "Fluidez en jazz, blues, rock, latín, pop, worship y guitarra acústica",
-        "Planes de clase para principiantes serios, improvisadores intermedios y músicos avanzados"
+        "Formación musical sólida con enfoque práctico para escenarios reales",
+        "Experiencia tocando con músicos admirados dentro de la escena local",
+        "Versatilidad para trabajar en formatos de jazz, latin jazz, tropical y música popular"
       ],
       servicesIntro:
-        "Diseñado para estudiantes, artistas, venues y equipos creativos que necesitan más que guitarra genérica.",
+        "Servicios pensados para eventos, producciones y artistas que necesitan más que una guitarra genérica.",
       services: [
         {
-          eyebrow: "Estudio privado",
-          title: "Clases de guitarra",
+          eyebrow: "Eventos",
+          title: "Música para bodas",
           description:
-            "Clases estructuradas de técnica, armonía, improvisación, repertorio, lectura, ritmo, sonido e identidad musical."
+            "Trío, cuarteto o quinteto de jazz, con o sin voz, para ceremonia, coctel o recepción con un sonido elegante y bien curado."
         },
         {
-          eyebrow: "Escenario",
-          title: "Música en vivo",
+          eyebrow: "Fiesta",
+          title: "Música para celebración",
           description:
-            "Guitarra solista elegante, energía de trío jazz, sets blues-rock, cocteles, eventos privados y programación para venues."
+            "Cuarteto o quinteto de latin jazz, música tropical y repertorio popular para levantar la energía del evento sin perder musicalidad."
         },
         {
           eyebrow: "Estudio",
-          title: "Guitarra de sesión",
+          title: "Arreglos y grabaciones",
           description:
-            "Partes de guitarra con criterio, líneas lead, texturas rítmicas, apoyo de arreglo y grabación con mentalidad de producción."
+            "Arreglos de guitarra, grabaciones de solos, guitarras rítmicas, texturas y apoyo musical para canciones, demos y producciones."
         }
       ],
-      lessonIntro:
-        "Un camino inspirado en escuela de música, con calidez de mentor y precisión de guitarrista activo.",
-      lessonPackages: [
-        {
-          title: "Fundamentos",
-          price: "$120",
-          cadence: "4 clases / mes",
-          description:
-            "Para nuevos guitarristas que quieren técnica limpia, canciones reales, seguridad rítmica y un sistema de práctica claro.",
-          features: ["Mapa técnico", "Plan de repertorio", "Rutina de práctica"]
-        },
-        {
-          title: "Improvisador",
-          price: "$180",
-          cadence: "4 clases / mes",
-          description:
-            "Para guitarristas listos para escuchar cambios, construir líneas, acompañar con estilo y entender armonía jazz/blues.",
-          features: ["Fluidez acorde-escala", "Trabajo de transcripción", "Etudes semanales"]
-        },
-        {
-          title: "Intensivo artístico",
-          price: "$320",
-          cadence: "8 sesiones / mes",
-          description:
-            "Para músicos preparando audiciones, grabaciones, sets en vivo o un salto serio en musicalidad.",
-          features: ["Coaching escénico", "Apoyo de arreglos", "Feedback directo"]
-        }
-      ],
+      lessonIntro: "",
+      lessonPackages: [],
       bookingInfo:
-        "Las clases están disponibles online y presencial bajo solicitud. Las presentaciones se cotizan según alcance del evento, ensamble, ubicación y necesidades de producción.",
+        "Cada evento se cotiza según formato, repertorio, locación y necesidades de producción. También se puede trabajar por proyecto para arreglos y grabaciones remotas.",
       videoTitle: "Escucha el toque antes de reservar la primera nota.",
       videoText:
         "Una ventana sobria de performance: sonido, fraseo, pulso y la presencia musical que funciona tanto en espacios íntimos como en producciones completas.",
       videoUrl: "https://www.youtube.com/watch?v=AZGrF-8FmM4",
       galleryIntro:
-        "Un lenguaje visual de escenarios nocturnos, educación boutique, sesiones pulidas y brillo de amplificador.",
+        "Escenario, estudio y espacios íntimos: un oficio hecho de escuchar el lugar antes de llenarlo.",
       gallery: [
         {
-          title: "Vocabulario Blue Note",
-          description: "Fraseo jazz moderno, acompañamiento y desarrollo melódico.",
-          image: "/gallery/jazz-stage.svg"
+          title: "El pulso del salón",
+          description: "Cuarteto para cenas, cocteles y recepciones.",
+          image: "/events/hotel2.jpg",
+          alt: "Guillermo toca guitarra eléctrica junto a un saxofonista y sección rítmica en el salón de un hotel."
         },
         {
-          title: "Voltaje blues-rock",
-          description: "Leads expresivos, toque dinámico y tono listo para banda.",
-          image: "/gallery/blues-amp.svg"
+          title: "Después del downbeat",
+          description: "Guitarra eléctrica para venues, showcases y sets nocturnos.",
+          image: "/events/stage1.jpg",
+          alt: "Guillermo toca guitarra eléctrica con una banda bajo luces violetas en un foro nocturno."
         },
         {
-          title: "Estudio privado",
-          description: "Clases enfocadas alrededor de la voz musical del estudiante.",
-          image: "/gallery/lesson-room.svg"
+          title: "Detrás del vidrio",
+          description: "Sesión, escucha y oficio compartido.",
+          image: "/events/studio1.jpg",
+          alt: "Vista en blanco y negro desde el control mientras Guillermo graba guitarra con un ensamble."
+        },
+        {
+          title: "Entre tomas",
+          description: "Arreglos, ensayo y conversación musical.",
+          image: "/events/main2-gallery.jpg",
+          alt: "Guillermo ensaya guitarra de cerca con otros músicos en un espacio íntimo."
         }
       ],
       testimonials: [
@@ -250,9 +226,9 @@ export const defaultContent: SiteContent = {
           role: "Guitarrista blues-rock"
         }
       ],
-      contactTitle: "Listo para que la guitarra se sienta menos ordinaria?",
+      contactTitle: "Llevemos la música correcta a tu evento o producción",
       contactText:
-        "Escribe para clases, presentaciones, trabajo de grabación o un plan personalizado para tus metas musicales.",
+        "Escribe para cotizar bodas, música para fiesta, arreglos de guitarra o grabaciones de solos, rítmicas y texturas.",
       contactEmail: "booking@guillermolopezguitar.com"
     }
   }

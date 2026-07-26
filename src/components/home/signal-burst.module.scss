@@ -1,0 +1,227 @@
+.signalSection {
+  background:
+    radial-gradient(
+      ellipse at 14% 78%,
+      color-mix(in oklab, var(--accent-alt) 10%, transparent),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 82% 66%,
+      color-mix(in oklab, var(--accent) 12%, transparent),
+      transparent 38%
+    ),
+    var(--background);
+  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  color: var(--foreground);
+  isolation: isolate;
+  margin-top: clamp(6rem, 10vw, 9rem);
+  min-height: clamp(34rem, 62vw, 48rem);
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.signalSection::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--accent-alt) 64%, transparent) 24%,
+    color-mix(in oklab, var(--accent) 72%, transparent) 58%,
+    transparent
+  );
+  content: "";
+  height: 1px;
+  inset: -1px 0 auto;
+  opacity: 0.82;
+  position: absolute;
+  z-index: 3;
+}
+
+.signalSection::after {
+  background:
+    linear-gradient(to bottom, transparent 42%, color-mix(in oklab, var(--background) 15%, transparent)),
+    linear-gradient(to top, var(--background), transparent 18%);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.copy {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 1180px;
+  padding:
+    clamp(4rem, 7vw, 6rem)
+    max(1rem, calc((100vw - 1180px) / 2));
+  position: relative;
+  z-index: 4;
+}
+
+.eyebrow {
+  align-items: center;
+  color: var(--foreground);
+  display: flex;
+  font-size: 0.76rem;
+  font-weight: 900;
+  gap: 0.9rem;
+  letter-spacing: 0.19em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  background: linear-gradient(90deg, var(--accent-alt), var(--accent));
+  content: "";
+  height: 2px;
+  width: 3.5rem;
+}
+
+.copy h2 {
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 7vw, 7rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 0.88;
+  margin: 0;
+  max-width: 9ch;
+  text-wrap: balance;
+}
+
+.supporting {
+  color: var(--foreground);
+  font-size: clamp(1rem, 1.35vw, 1.18rem);
+  line-height: 1.65;
+  margin: 0;
+  max-width: 39rem;
+}
+
+.canvasField {
+  bottom: 0;
+  height: 70%;
+  inset-inline: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+
+.canvasField canvas {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+:global(html[data-theme="light"]) .signalSection {
+  background:
+    radial-gradient(
+      ellipse at 14% 78%,
+      color-mix(in oklab, var(--accent-alt) 7%, transparent),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 82% 66%,
+      color-mix(in oklab, var(--accent) 8%, transparent),
+      transparent 38%
+    ),
+    var(--background);
+}
+
+:global(html[data-theme="light"]) .signalSection::before {
+  opacity: 0.58;
+}
+
+@media (max-width: 860px) {
+  .signalSection {
+    min-height: clamp(38rem, 88vw, 44rem);
+  }
+
+  .copy {
+    padding-top: 4rem;
+  }
+
+  .copy h2 {
+    font-size: clamp(3.4rem, 12vw, 5.8rem);
+    max-width: 8.5ch;
+  }
+
+  .canvasField {
+    height: 66%;
+  }
+}
+
+@media (max-width: 620px) {
+  .signalSection {
+    margin-top: 5.5rem;
+    min-height: 42rem;
+  }
+
+  .copy {
+    gap: 1rem;
+    padding: 3.5rem 1rem 0;
+  }
+
+  .eyebrow {
+    font-size: 0.7rem;
+  }
+
+  .eyebrow::before {
+    width: 2.75rem;
+  }
+
+  .copy h2 {
+    font-size: clamp(3.25rem, 16.6vw, 4.55rem);
+    line-height: 0.88;
+    max-width: 7.5ch;
+  }
+
+  .supporting {
+    font-size: 1rem;
+    line-height: 1.55;
+    max-width: 22rem;
+  }
+
+  .canvasField {
+    height: 61%;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .signalSection {
+    border-color: var(--foreground);
+  }
+
+  .signalSection::before {
+    background: var(--foreground);
+    opacity: 1;
+  }
+
+  .canvasField {
+    opacity: 0.78;
+  }
+}
+
+@media (forced-colors: active) {
+  .signalSection {
+    background: Canvas;
+    border-color: CanvasText;
+    color: CanvasText;
+  }
+
+  .signalSection::after,
+  .signalSection::before,
+  .canvasField {
+    display: none;
+  }
+
+  .copy h2,
+  .eyebrow,
+  .supporting {
+    color: CanvasText;
+  }
+
+  .eyebrow::before {
+    background: CanvasText;
+  }
+}

@@ -16,6 +16,7 @@ export type GalleryItem = {
   title: string;
   description: string;
   image: string;
+  alt?: string;
 };
 
 export type Testimonial = {
@@ -53,18 +54,40 @@ export type SiteLocale = "en" | "es";
 
 export type LocalizedSiteCopy = Partial<SiteCopy>;
 
+export type ThemeContrastMode = "soft" | "balanced" | "high" | "editorial";
+
+export type ThemeSurfaceSettings = {
+  wallpaperVisibility: number;
+  surfaceVisibility: number;
+  strongScrim: number;
+  mediumScrim: number;
+  borderRadius: number;
+  borderWidth: number;
+  blurStrength: number;
+};
+
 export type ThemeSettings = {
   accent: string;
   accentAlt: string;
   background: string;
   backgroundImage: string;
-  contrast: "soft" | "balanced" | "high" | "editorial";
+  contrast: ThemeContrastMode;
+};
+
+export type SiteTheme = ThemeSettings & {
+  light: ThemeSettings;
+  surface: ThemeSurfaceSettings;
+};
+
+export type ThemeRevision = {
+  id: string;
+  savedAt: string;
+  theme: SiteTheme;
 };
 
 export type SiteContent = SiteCopy & {
-  theme: ThemeSettings & {
-    light: ThemeSettings;
-  };
+  theme: SiteTheme;
+  themeHistory?: ThemeRevision[];
   seo: {
     title: string;
     description: string;

@@ -5,8 +5,10 @@ import styles from "./theme-mode-toggle.module.scss";
 
 type ThemeMode = "dark" | "light";
 
-const storageKey = "auto-gdl-theme";
-const changeEvent = "auto-gdl-theme-change";
+const storageKey = "guillermo-lopez-theme";
+const legacyStorageKey = "auto-gdl-theme";
+const changeEvent = "guillermo-lopez-theme-change";
+let volatileTheme: ThemeMode = "dark";
 
 function readStoredTheme(): ThemeMode {
   if (typeof window === "undefined") {
@@ -14,11 +16,17 @@ function readStoredTheme(): ThemeMode {
   }
 
   try {
-    const value = window.localStorage.getItem(storageKey);
+    const value =
+      window.localStorage.getItem(storageKey) ??
+      window.localStorage.getItem(legacyStorageKey);
 
-    return value === "light" || value === "dark" ? value : "dark";
+    if (value === "light" || value === "dark") {
+      volatileTheme = value;
+    }
+
+    return volatileTheme;
   } catch {
-    return "dark";
+    return volatileTheme;
   }
 }
 
@@ -42,6 +50,7 @@ function applyTheme(mode: ThemeMode) {
 }
 
 function storeTheme(mode: ThemeMode) {
+  volatileTheme = mode;
   applyTheme(mode);
 
   try {
@@ -58,6 +67,13 @@ export function ThemeModeToggle() {
 
   useEffect(() => {
     applyTheme(mode);
+    try {
+      if (!window.localStorage.getItem(storageKey)) {
+        window.localStorage.setItem(storageKey, mode);
+      }
+    } catch {
+      // Storage can be unavailable in private or restricted contexts.
+    }
   }, [mode]);
 
   return (
@@ -67,6 +83,7 @@ export function ThemeModeToggle() {
       onClick={() => storeTheme(mode === "dark" ? "light" : "dark")}
       aria-label={`Switch to ${mode === "dark" ? "light" : "dark"} theme`}
       aria-pressed={mode === "light"}
+      data-testid="public-theme-toggle"
     >
       <span className={styles.track} aria-hidden="true">
         <span className={styles.sun}>☀</span>

@@ -1,0 +1,948 @@
+"use client";
+
+import {
+  useRef,
+  useState,
+  useTransition
+} from "react";
+import { useRouter } from "next/navigation";
+import {
+  restoreThemeRevisionAction,
+  saveSiteThemeAction,
+  type SaveState
+} from "@/app/actions/site-content";
+import { applyThemeVariables } from "@/lib/apply-theme-variables";
+import {
+  DEFAULT_SITE_THEME,
+  contrastGrade,
+  contrastRatio,
+  normalizeSiteTheme,
+  normalizeThemeForStorage,
+  sanitizeWallpaperUrl
+} from "@/lib/theme-contrast";
+import { serializeThemeDraft } from "@/lib/theme-payload";
+import type {
+  SiteContent,
+  SiteTheme,
+  ThemeContrastMode,
+  ThemeRevision,
+  ThemeSettings,
+  ThemeSurfaceSettings
+} from "@/lib/types";
+import { LiveThemePreview } from "./live-theme-preview";
+import styles from "./admin-dashboard.module.scss";
+
+type ThemeStudioProps = {
+  content: SiteContent;
+  initialTheme: SiteTheme;
+  initialHistory: ThemeRevision[];
+};
+
+type UploadPhase = "idle" | "processing" | "ready" | "error";
+
+type PaletteSuggestion = {
+  label: string;
+  dark: Pick<ThemeSettings, "accent" | "accentAlt" | "background">;
+  light: Pick<ThemeSettings, "accent" | "accentAlt" | "background">;
+};
+
+const emptyState: SaveState = { ok: false, message: "" };
+const wallpaperPresets = [
+  { label: "Violet stage", url: "/events/stage1.jpg" },
+  { label: "Hotel afterglow", url: "/events/hotel2.jpg" },
+  { label: "Studio monochrome", url: "/events/studio1.jpg" },
+  { label: "Urban rhythm", url: "/events/trainstation1.jpg" }
+];
+
+const surfaceControls: Array<{
+  token: keyof ThemeSurfaceSettings;
+  label: string;
+  helper: string;
+  min: number;
+  max: number;
+  unit: string;
+}> = [
+  {
+    token: "wallpaperVisibility",
+    label: "Wallpaper visibility",
+    helper: "Presence of the image behind the page atmosphere.",
+    min: 0,
+    max: 100,
+    unit: "%"
+  },
+  {
+    token: "surfaceVisibility",
+    label: "Surface visibility",
+    helper: "Opacity of cards, navigation, and editorial panels.",
+    min: 0,
+    max: 100,
+    unit: "%"
+  },
+  {
+    token: "strongScrim",
+    label: "Strong scrim",
+    helper: "Text protection for hero and contact moments.",
+    min: 40,
+    max: 100,
+    unit: "%"
+  },
+  {
+    token: "mediumScrim",
+    label: "Medium scrim",
+    helper: "Atmospheric protection for supporting surfaces.",
+    min: 20,
+    max: 100,
+    unit: "%"
+  },
+  {
+    token: "borderRadius",
+    label: "Global border radius",
+    helper: "Shape language for cards, media, and callouts.",
+    min: 0,
+    max: 40,
+    unit: "px"
+  },
+  {
+    token: "borderWidth",
+    label: "Global border width",
+    helper: "Shared edge weight across themed surfaces.",
+    min: 0,
+    max: 6,
+    unit: "px"
+  },
+  {
+    token: "blurStrength",
+    label: "Backdrop blur",
+    helper: "Depth and separation over wallpaper imagery.",
+    min: 0,
+    max: 40,
+    unit: "px"
+  }
+];
+
+export function ThemeStudio({
+  content,
+  initialHistory,
+  initialTheme
+}: ThemeStudioProps) {
+  const router = useRouter();
+  const normalizedInitial = normalizeThemeForStorage(initialTheme);
+  const [draft, setDraft] = useState<SiteTheme>(normalizedInitial);
+  const [savedTheme, setSavedTheme] = useState<SiteTheme>(normalizedInitial);
+  const [history, setHistory] = useState(initialHistory);
+  const [mode, setMode] = useState<"dark" | "light">("dark");
+  const [suggestions, setSuggestions] = useState<PaletteSuggestion[]>([]);
+  const [uploadPhase, setUploadPhase] = useState<UploadPhase>("idle");
+  const [uploadMessage, setUploadMessage] = useState(
+    "Choose a preset, paste a safe URL, or process an image."
+  );
+  const [saveState, setSaveState] = useState<SaveState>(emptyState);
+  const [restoreState, setRestoreState] = useState<SaveState>(emptyState);
+  const [saving, startSaving] = useTransition();
+  const [restoring, startRestoring] = useTransition();
+  const draftRef = useRef(draft);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const effective = normalizeSiteTheme(draft);
+  const activeRaw = mode === "dark" ? draft : draft.light;
+  const activeEffective = mode === "dark" ? effective : effective.light;
+  const wallpaperIsValid =
+    !activeRaw.backgroundImage || Boolean(sanitizeWallpaperUrl(activeRaw.backgroundImage));
+  const dirty =
+    JSON.stringify(normalizeThemeForStorage(draft)) !==
+    JSON.stringify(normalizeThemeForStorage(savedTheme));
+
+  function commitDraft(updater: SiteTheme | ((current: SiteTheme) => SiteTheme)) {
+    setDraft((current) => {
+      const next = typeof updater === "function" ? updater(current) : updater;
+      draftRef.current = next;
+      return next;
+    });
+  }
+
+  function updatePalette<K extends keyof ThemeSettings>(key: K, value: ThemeSettings[K]) {
+    commitDraft((current) =>
+      mode === "dark"
+        ? { ...current, [key]: value }
+        : { ...current, light: { ...current.light, [key]: value } }
+    );
+  }
+
+  function updateSurface(key: keyof ThemeSurfaceSettings, value: number) {
+    commitDraft((current) => ({
+      ...current,
+      surface: { ...current.surface, [key]: value }
+    }));
+  }
+
+  function acceptPersistedState(result: SaveState) {
+    if (!result.ok || !result.theme) return;
+
+    const next = normalizeThemeForStorage(result.theme);
+    draftRef.current = next;
+    setDraft(next);
+    setSavedTheme(next);
+    setHistory(result.themeHistory ?? []);
+    applyThemeVariables(next);
+    router.refresh();
+  }
+
+  function saveTheme() {
+    startSaving(async () => {
+      const payload = new FormData();
+      payload.set("theme", serializeThemeDraft(draftRef.current));
+      const result = await saveSiteThemeAction(emptyState, payload);
+      setSaveState(result);
+      acceptPersistedState(result);
+    });
+  }
+
+  function restoreTheme(revisionId: string) {
+    startRestoring(async () => {
+      const payload = new FormData();
+      payload.set("revisionId", revisionId);
+      const result = await restoreThemeRevisionAction(emptyState, payload);
+      setRestoreState(result);
+      acceptPersistedState(result);
+    });
+  }
+
+  async function handleWallpaperFile(file: File | undefined) {
+    if (!file) return;
+
+    setUploadPhase("processing");
+    setUploadMessage("Reading and constraining the image…");
+
+    try {
+      const processed = await processWallpaper(file, (message) => setUploadMessage(message));
+      setSuggestions(processed.suggestions);
+      commitDraft((current) => {
+        const suggestion = processed.suggestions[0];
+
+        if (mode === "dark") {
+          return {
+            ...current,
+            backgroundImage: processed.dataUrl,
+            ...(suggestion?.dark ?? {})
+          };
+        }
+
+        return {
+          ...current,
+          light: {
+            ...current.light,
+            backgroundImage: processed.dataUrl,
+            ...(suggestion?.light ?? {})
+          }
+        };
+      });
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      setUploadPhase("ready");
+      setUploadMessage(
+        `${file.name} is compressed, applied to ${mode} mode, and ready to save.`
+      );
+    } catch (error) {
+      setUploadPhase("error");
+      setUploadMessage(
+        error instanceof Error
+          ? error.message
+          : "The wallpaper could not be processed. Try a smaller JPG, PNG, or WebP."
+      );
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  function applySuggestion(suggestion: PaletteSuggestion) {
+    const palette = mode === "dark" ? suggestion.dark : suggestion.light;
+    commitDraft((current) =>
+      mode === "dark"
+        ? { ...current, ...palette }
+        : { ...current, light: { ...current.light, ...palette } }
+    );
+  }
+
+  return (
+    <div className={styles.themeWorkspace} data-testid="theme-studio">
+      <section className={styles.themeCommand}>
+        <div className={styles.themeCommandCopy}>
+          <span>Appearance studio</span>
+          <h2>Shape the atmosphere, keep the music legible.</h2>
+          <p>
+            Draft changes stay here until Save. Raw choices remain visible; the shared
+            production pipeline quietly repairs contrast when rendering needs it.
+          </p>
+        </div>
+        <div className={styles.themeCommandActions}>
+          <div className={styles.modeSwitch} aria-label="Preview palette">
+            <button
+              type="button"
+              data-testid="theme-mode-dark"
+              aria-pressed={mode === "dark"}
+              onClick={() => setMode("dark")}
+            >
+              <span aria-hidden="true">☾</span> Dark
+            </button>
+            <button
+              type="button"
+              data-testid="theme-mode-light"
+              aria-pressed={mode === "light"}
+              onClick={() => setMode("light")}
+            >
+              <span aria-hidden="true">☀</span> Light
+            </button>
+          </div>
+          <button
+            className={styles.resetButton}
+            type="button"
+            data-testid="theme-reset"
+            onClick={() => {
+              const defaults = normalizeThemeForStorage(DEFAULT_SITE_THEME);
+              draftRef.current = defaults;
+              setDraft(defaults);
+              setSuggestions([]);
+              setUploadPhase("idle");
+              setUploadMessage("Guillermo defaults are in the draft. Save to publish them.");
+            }}
+          >
+            Reset draft
+          </button>
+        </div>
+      </section>
+
+      <div className={styles.themeColumns}>
+        <div className={styles.controlColumn}>
+          <ControlSection
+            eyebrow="01"
+            title="Palette"
+            description={`Editing the ${mode} palette. Effective chips show accessible rendering values.`}
+          >
+            <div className={styles.colorGrid}>
+              <ColorControl
+                id={`${mode}-accent`}
+                label="Accent"
+                value={activeRaw.accent}
+                effective={activeEffective.accent}
+                background={activeEffective.background}
+                onChange={(value) => updatePalette("accent", value)}
+              />
+              <ColorControl
+                id={`${mode}-accent-alt`}
+                label="Secondary accent"
+                value={activeRaw.accentAlt}
+                effective={activeEffective.accentAlt}
+                background={activeEffective.background}
+                onChange={(value) => updatePalette("accentAlt", value)}
+              />
+              <ColorControl
+                id={`${mode}-background`}
+                label="Background"
+                value={activeRaw.background}
+                effective={activeEffective.background}
+                background={activeEffective.foreground}
+                onChange={(value) => updatePalette("background", value)}
+              />
+            </div>
+            <label className={styles.selectField}>
+              <span>Contrast mode</span>
+              <select
+                value={activeRaw.contrast}
+                data-testid={`${mode}-contrast`}
+                onChange={(event) =>
+                  updatePalette("contrast", event.target.value as ThemeContrastMode)
+                }
+              >
+                <option value="soft">Atmospheric · AA safe</option>
+                <option value="balanced">Balanced · editorial default</option>
+                <option value="high">High · strongest separation</option>
+                <option value="editorial">Editorial · paper-like surfaces</option>
+              </select>
+              <small>Changes text, muted roles, borders, panels, and button treatment.</small>
+            </label>
+          </ControlSection>
+
+          <ControlSection
+            eyebrow="02"
+            title="Wallpaper"
+            description="Presets and uploads affect only the active dark or light palette."
+          >
+            <div className={styles.presetGrid} data-testid="wallpaper-presets">
+              {wallpaperPresets.map((preset) => (
+                <button
+                  key={preset.url}
+                  type="button"
+                  aria-pressed={activeRaw.backgroundImage === preset.url}
+                  data-testid={`wallpaper-preset-${preset.label.toLowerCase().replaceAll(" ", "-")}`}
+                  onClick={() => {
+                    updatePalette("backgroundImage", preset.url);
+                    setUploadPhase("ready");
+                    setUploadMessage(`${preset.label} is applied to the ${mode} draft.`);
+                  }}
+                >
+                  <i style={{ backgroundImage: `url(${preset.url})` }} />
+                  <span>{preset.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <label className={styles.textField}>
+              <span>Wallpaper URL</span>
+              <input
+                type="url"
+                value={activeRaw.backgroundImage}
+                data-testid={`${mode}-wallpaper-url`}
+                aria-invalid={!wallpaperIsValid}
+                placeholder="/events/stage1.jpg or https://…"
+                onChange={(event) => updatePalette("backgroundImage", event.target.value)}
+              />
+              <small>
+                {wallpaperIsValid
+                  ? "Relative paths, HTTPS images, and processed image data are accepted."
+                  : "This URL is not safe. Use a local path, HTTPS URL, or the uploader."}
+              </small>
+            </label>
+
+            <div className={styles.uploadCard} data-phase={uploadPhase}>
+              <div>
+                <span>Custom wallpaper</span>
+                <strong>
+                  {uploadPhase === "processing"
+                    ? "Processing"
+                    : uploadPhase === "ready"
+                      ? "Ready"
+                      : uploadPhase === "error"
+                        ? "Needs attention"
+                        : "Idle"}
+                </strong>
+                <p role="status" aria-live="polite">{uploadMessage}</p>
+              </div>
+              <div className={styles.uploadActions}>
+                <label>
+                  <span>{activeRaw.backgroundImage ? "Replace image" : "Choose image"}</span>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    data-testid="wallpaper-upload"
+                    disabled={uploadPhase === "processing"}
+                    onClick={(event) => {
+                      event.currentTarget.value = "";
+                    }}
+                    onChange={(event) => void handleWallpaperFile(event.target.files?.[0])}
+                  />
+                </label>
+                <button
+                  type="button"
+                  data-testid="wallpaper-remove"
+                  disabled={!activeRaw.backgroundImage || uploadPhase === "processing"}
+                  onClick={() => {
+                    updatePalette("backgroundImage", "");
+                    setSuggestions([]);
+                    setUploadPhase("idle");
+                    setUploadMessage(`The ${mode} wallpaper is removed from the draft.`);
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+
+            {suggestions.length > 0 ? (
+              <div className={styles.paletteSuggestions} data-testid="palette-suggestions">
+                <div>
+                  <strong>Suggested palettes</strong>
+                  <span>Extracted from the processed wallpaper</span>
+                </div>
+                <div>
+                  {suggestions.map((suggestion) => {
+                    const palette = mode === "dark" ? suggestion.dark : suggestion.light;
+                    return (
+                      <button
+                        key={suggestion.label}
+                        type="button"
+                        onClick={() => applySuggestion(suggestion)}
+                      >
+                        <span>
+                          <i style={{ background: palette.background }} />
+                          <i style={{ background: palette.accent }} />
+                          <i style={{ background: palette.accentAlt }} />
+                        </span>
+                        <strong>{suggestion.label}</strong>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </ControlSection>
+
+          <ControlSection
+            eyebrow="03"
+            title="Surfaces, shape & blur"
+            description="Global controls shared by both modes and every public themed surface."
+          >
+            <div className={styles.sliderGrid}>
+              {surfaceControls.map((control) => (
+                <RangeControl
+                  key={control.token}
+                  {...control}
+                  value={draft.surface[control.token]}
+                  onChange={(value) => updateSurface(control.token, value)}
+                />
+              ))}
+            </div>
+          </ControlSection>
+        </div>
+
+        <div className={styles.previewColumn}>
+          <LiveThemePreview content={content} mode={mode} theme={draft} />
+
+          <section className={styles.savePanel}>
+            <div>
+              <span>{dirty ? "Unsaved draft" : "Saved theme"}</span>
+              <strong>
+                {dirty
+                  ? "Previewing changes that are not public yet."
+                  : "The editor and public site agree."}
+              </strong>
+            </div>
+            <div>
+              <button
+                type="button"
+                disabled={saving || !wallpaperIsValid}
+                data-testid="theme-save"
+                onClick={saveTheme}
+              >
+                {saving ? "Saving theme…" : "Save theme"}
+              </button>
+            </div>
+            <ActionStatus state={saveState} />
+          </section>
+
+          <ThemeHistory
+            revisions={history}
+            onRestore={restoreTheme}
+            busy={restoring}
+            status={restoreState}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ControlSection({
+  children,
+  description,
+  eyebrow,
+  title
+}: {
+  children: React.ReactNode;
+  description: string;
+  eyebrow: string;
+  title: string;
+}) {
+  return (
+    <section className={styles.controlSection}>
+      <header>
+        <span>{eyebrow}</span>
+        <div>
+          <h3>{title}</h3>
+          <p>{description}</p>
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function ColorControl({
+  background,
+  effective,
+  id,
+  label,
+  onChange,
+  value
+}: {
+  background: string;
+  effective: string;
+  id: string;
+  label: string;
+  onChange: (value: string) => void;
+  value: string;
+}) {
+  const adjusted = effective.toLowerCase() !== value.toLowerCase();
+  const ratio = contrastRatio(effective, background);
+
+  return (
+    <div className={styles.colorControl}>
+      <span>{label}</span>
+      <span className={styles.colorInputRow}>
+        <input
+          id={`${id}-picker`}
+          type="color"
+          value={value}
+          data-testid={`${id}-picker`}
+          aria-label={`${label} color picker`}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        <label className={styles.hexInput} htmlFor={id}>
+          <span className={styles.visuallyHidden}>{label} hexadecimal color</span>
+          <input
+            key={value}
+            id={id}
+            type="text"
+            inputMode="text"
+            defaultValue={value.toUpperCase()}
+            pattern="^#[0-9A-Fa-f]{6}$"
+            maxLength={7}
+            spellCheck={false}
+            data-testid={id}
+            aria-label={`${label} hexadecimal color`}
+            onChange={(event) => {
+              if (/^#[0-9A-Fa-f]{6}$/.test(event.target.value)) {
+                event.currentTarget.setCustomValidity("");
+                onChange(event.target.value);
+              } else {
+                event.currentTarget.setCustomValidity(
+                  "Enter a six-digit hexadecimal color, for example #D9A441."
+                );
+              }
+            }}
+            onBlur={(event) => {
+              if (!/^#[0-9A-Fa-f]{6}$/.test(event.currentTarget.value)) {
+                event.currentTarget.value = value.toUpperCase();
+                event.currentTarget.setCustomValidity("");
+              }
+            }}
+          />
+        </label>
+      </span>
+      <small>
+        <i style={{ background: effective }} />
+        {adjusted ? `Applies ${effective.toUpperCase()}` : "Applies as selected"} ·{" "}
+        {contrastGrade(ratio)}
+      </small>
+    </div>
+  );
+}
+
+function RangeControl({
+  helper,
+  label,
+  max,
+  min,
+  onChange,
+  token,
+  unit,
+  value
+}: {
+  helper: string;
+  label: string;
+  max: number;
+  min: number;
+  onChange: (value: number) => void;
+  token: keyof ThemeSurfaceSettings;
+  unit: string;
+  value: number;
+}) {
+  const testId = `theme-${token}`;
+
+  return (
+    <label className={styles.rangeControl}>
+      <span>
+        <strong>{label}</strong>
+        <label className={styles.rangeNumber}>
+          <span className={styles.visuallyHidden}>{label} value</span>
+          <input
+            type="number"
+            min={min}
+            max={max}
+            value={value}
+            data-testid={testId}
+            aria-label={`${label} value`}
+            onChange={(event) => onChange(Number(event.target.value))}
+          />
+          <span aria-hidden="true">{unit}</span>
+        </label>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={value}
+        data-testid={`${testId}-slider`}
+        aria-label={label}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+      <small>{helper}</small>
+    </label>
+  );
+}
+
+function ThemeHistory({
+  busy,
+  onRestore,
+  revisions,
+  status
+}: {
+  busy: boolean;
+  onRestore: (revisionId: string) => void;
+  revisions: ThemeRevision[];
+  status: SaveState;
+}) {
+  return (
+    <section className={styles.historyPanel} data-testid="theme-history">
+      <header>
+        <div>
+          <span>Revision archive</span>
+          <h2>Three previous themes, always reversible.</h2>
+        </div>
+        <strong>{revisions.length} / 3</strong>
+      </header>
+      {revisions.length === 0 ? (
+        <div className={styles.historyEmpty}>
+          <span aria-hidden="true">◌</span>
+          <strong>No previous themes yet.</strong>
+          <p>Your first distinct save creates the first recovery point.</p>
+        </div>
+      ) : (
+        <div className={styles.historyList}>
+          {revisions.map((revision, index) => (
+            <article
+              key={revision.id}
+              className={styles.historyCard}
+              data-testid="theme-revision"
+              data-revision-id={revision.id}
+            >
+              <span>{index === 0 ? "Newest backup" : `Backup ${index + 1}`}</span>
+              <strong>{formatRevisionDate(revision.savedAt)}</strong>
+              <div className={styles.historySwatches} aria-label="Theme colors">
+                <i style={{ background: revision.theme.background }} />
+                <i style={{ background: revision.theme.accent }} />
+                <i style={{ background: revision.theme.accentAlt }} />
+                <i style={{ background: revision.theme.light.background }} />
+              </div>
+              <small>
+                {revision.theme.contrast} / {revision.theme.light.contrast} ·{" "}
+                {revision.theme.surface.borderRadius}px radius ·{" "}
+                {revision.theme.backgroundImage || revision.theme.light.backgroundImage
+                  ? "wallpaper"
+                  : "no wallpaper"}
+              </small>
+              <button type="button" disabled={busy} onClick={() => onRestore(revision.id)}>
+                {busy ? "Restoring…" : "Restore"}
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+      <ActionStatus state={status} />
+    </section>
+  );
+}
+
+function ActionStatus({ state }: { state: SaveState }) {
+  if (!state.message) return <span className={styles.statusReserve} aria-hidden="true" />;
+
+  return (
+    <p
+      className={state.ok ? styles.statusSuccess : styles.statusError}
+      role="status"
+      aria-live="polite"
+    >
+      {state.message}
+    </p>
+  );
+}
+
+const revisionDateFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "America/Mexico_City"
+});
+
+function formatRevisionDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Saved theme" : revisionDateFormatter.format(date);
+}
+
+async function processWallpaper(
+  file: File,
+  onProgress: (message: string) => void
+): Promise<{ dataUrl: string; suggestions: PaletteSuggestion[] }> {
+  if (!/^image\/(?:avif|jpeg|png|webp)$/i.test(file.type)) {
+    throw new Error("Choose a JPG, PNG, WebP, or AVIF image.");
+  }
+
+  if (file.size > 12 * 1024 * 1024) {
+    throw new Error("That image is over 12 MB. Choose a smaller source file.");
+  }
+
+  const source = await readFileAsDataUrl(file);
+  onProgress("Decoding the image and removing camera-sized dimensions…");
+  const image = await loadImage(source);
+  const maximumPixels = 32_000_000;
+
+  if (image.naturalWidth * image.naturalHeight > maximumPixels) {
+    throw new Error("That image has too many pixels to process safely in the browser.");
+  }
+
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+
+  if (!context) {
+    throw new Error("Image processing is unavailable in this browser.");
+  }
+
+  let longestSide = Math.min(1800, Math.max(image.naturalWidth, image.naturalHeight));
+  let dataUrl = "";
+
+  for (let attempt = 0; attempt < 7; attempt += 1) {
+    const scale = longestSide / Math.max(image.naturalWidth, image.naturalHeight);
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    dataUrl = canvas.toDataURL("image/webp", Math.max(0.56, 0.84 - attempt * 0.05));
+
+    if (dataUrl.length <= 680_000) break;
+    longestSide *= 0.84;
+  }
+
+  if (!sanitizeWallpaperUrl(dataUrl)) {
+    throw new Error("The processed image is still too large. Try a simpler or smaller image.");
+  }
+
+  onProgress("Extracting editorial palette suggestions…");
+  const suggestions = extractPaletteSuggestions(context, canvas.width, canvas.height);
+  return { dataUrl, suggestions };
+}
+
+function readFileAsDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      typeof reader.result === "string"
+        ? resolve(reader.result)
+        : reject(new Error("The image could not be read."));
+    reader.onerror = () => reject(new Error("The image could not be read."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImage(source: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new window.Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("The selected file is not a readable image."));
+    image.src = source;
+  });
+}
+
+function extractPaletteSuggestions(
+  sourceContext: CanvasRenderingContext2D,
+  sourceWidth: number,
+  sourceHeight: number
+): PaletteSuggestion[] {
+  const sample = document.createElement("canvas");
+  sample.width = 64;
+  sample.height = 64;
+  const context = sample.getContext("2d", { willReadFrequently: true });
+
+  if (!context) return fallbackSuggestions();
+
+  context.drawImage(sourceContext.canvas, 0, 0, sourceWidth, sourceHeight, 0, 0, 64, 64);
+  const pixels = context.getImageData(0, 0, 64, 64).data;
+  const colors: Array<{ h: number; s: number; l: number; score: number }> = [];
+
+  for (let index = 0; index < pixels.length; index += 16) {
+    if (pixels[index + 3] < 180) continue;
+    const hsl = rgbToHsl(pixels[index], pixels[index + 1], pixels[index + 2]);
+    if (hsl.l < 8 || hsl.l > 92 || hsl.s < 12) continue;
+    colors.push({ ...hsl, score: hsl.s * (100 - Math.abs(hsl.l - 52)) });
+  }
+
+  const base = colors.sort((first, second) => second.score - first.score)[0] ?? {
+    h: 276,
+    s: 72,
+    l: 54
+  };
+  const worlds = [
+    { label: "Stage", hue: base.h, secondary: base.h + 154 },
+    { label: "Copper", hue: base.h - 34, secondary: base.h + 42 },
+    { label: "Editorial", hue: base.h + 42, secondary: base.h + 198 }
+  ];
+
+  return worlds.map((world, index) => ({
+    label: world.label,
+    dark: {
+      accent: hslToHex(world.hue, Math.max(68, base.s), 58),
+      accentAlt: hslToHex(world.secondary, Math.max(58, base.s - 8), 56),
+      background: hslToHex(world.hue - 18, 28, 8 + index * 2)
+    },
+    light: {
+      accent: hslToHex(world.hue, Math.max(60, base.s - 8), 38),
+      accentAlt: hslToHex(world.secondary, Math.max(50, base.s - 16), 34),
+      background: hslToHex(world.hue - 18, 14, 96 - index)
+    }
+  }));
+}
+
+function fallbackSuggestions(): PaletteSuggestion[] {
+  return [
+    {
+      label: "Stage",
+      dark: { accent: "#d8a34a", accentAlt: "#4cb8a9", background: "#120f0d" },
+      light: { accent: "#7a4d00", accentAlt: "#00695c", background: "#f7f2e8" }
+    }
+  ];
+}
+
+function rgbToHsl(redValue: number, greenValue: number, blueValue: number) {
+  const red = redValue / 255;
+  const green = greenValue / 255;
+  const blue = blueValue / 255;
+  const maximum = Math.max(red, green, blue);
+  const minimum = Math.min(red, green, blue);
+  const lightness = (maximum + minimum) / 2;
+  const delta = maximum - minimum;
+
+  if (delta === 0) return { h: 0, s: 0, l: lightness * 100 };
+
+  const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+  const hue =
+    maximum === red
+      ? 60 * (((green - blue) / delta) % 6)
+      : maximum === green
+        ? 60 * ((blue - red) / delta + 2)
+        : 60 * ((red - green) / delta + 4);
+
+  return { h: (hue + 360) % 360, s: saturation * 100, l: lightness * 100 };
+}
+
+function hslToHex(hueValue: number, saturationValue: number, lightnessValue: number) {
+  const hue = ((hueValue % 360) + 360) % 360;
+  const saturation = Math.max(0, Math.min(100, saturationValue)) / 100;
+  const lightness = Math.max(0, Math.min(100, lightnessValue)) / 100;
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const x = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const match = lightness - chroma / 2;
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+
+  if (hue < 60) [red, green] = [chroma, x];
+  else if (hue < 120) [red, green] = [x, chroma];
+  else if (hue < 180) [green, blue] = [chroma, x];
+  else if (hue < 240) [green, blue] = [x, chroma];
+  else if (hue < 300) [red, blue] = [x, chroma];
+  else [red, blue] = [chroma, x];
+
+  return `#${[red, green, blue]
+    .map((value) =>
+      Math.round((value + match) * 255)
+        .toString(16)
+        .padStart(2, "0")
+    )
+    .join("")}`;
+}

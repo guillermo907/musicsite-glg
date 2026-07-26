@@ -1,18 +1,12 @@
-import type { SiteContent, ThemeSettings } from "./types";
+import type {
+  SiteTheme,
+  ThemeContrastMode,
+  ThemeSettings,
+  ThemeSurfaceSettings
+} from "./types";
 
-export type ContrastMode = ThemeSettings["contrast"];
-
-type Rgb = {
-  r: number;
-  g: number;
-  b: number;
-};
-
-type Hsl = {
-  h: number;
-  s: number;
-  l: number;
-};
+type Rgb = { r: number; g: number; b: number };
+type Hsl = { h: number; s: number; l: number };
 
 export type ThemeTokens = {
   foreground: string;
@@ -22,57 +16,89 @@ export type ThemeTokens = {
   panelStrong: string;
 };
 
-export type NormalizedPalette = ThemeSettings & ThemeTokens & {
-  ink: string;
+export type ThemeAdjustments = {
+  accent: boolean;
+  accentAlt: boolean;
+  background: boolean;
 };
+
+export type NormalizedPalette = ThemeSettings &
+  ThemeTokens & {
+    ink: string;
+    adjustments: ThemeAdjustments;
+  };
 
 export type NormalizedSiteTheme = NormalizedPalette & {
   light: NormalizedPalette;
+  surface: ThemeSurfaceSettings;
 };
 
-const darkFallback = "#120f0d";
-const lightFallback = "#f3ead7";
-const lightText = "#fffaf0";
-const darkText = "#120f0d";
-const lightForeground = "#17110c";
-const lightMuted = "#544838";
+export const DEFAULT_THEME_SURFACE: ThemeSurfaceSettings = {
+  wallpaperVisibility: 56,
+  surfaceVisibility: 42,
+  strongScrim: 84,
+  mediumScrim: 58,
+  borderRadius: 22,
+  borderWidth: 1,
+  blurStrength: 14
+};
 
-function clamp(value: number) {
-  return Math.max(0, Math.min(255, Math.round(value)));
+export const DEFAULT_SITE_THEME: SiteTheme = {
+  accent: "#6200ee",
+  accentAlt: "#03dac6",
+  background: "#121212",
+  backgroundImage: "",
+  contrast: "balanced",
+  surface: DEFAULT_THEME_SURFACE,
+  light: {
+    accent: "#6200ee",
+    accentAlt: "#018786",
+    background: "#ffffff",
+    backgroundImage: "",
+    contrast: "editorial"
+  }
+};
+
+const contrastModes = new Set<ThemeContrastMode>(["soft", "balanced", "high", "editorial"]);
+const lightText = "#fffaf2";
+const darkText = "#130f0c";
+const dataUrlLimit = 700_000;
+
+function clamp(value: number, minimum: number, maximum: number) {
+  return Math.max(minimum, Math.min(maximum, value));
+}
+
+function clampChannel(value: number) {
+  return Math.round(clamp(value, 0, 255));
 }
 
 function toHex({ r, g, b }: Rgb) {
-  return `#${[r, g, b].map((channel) => clamp(channel).toString(16).padStart(2, "0")).join("")}`;
-}
-
-function clampPercent(value: number, min = 0, max = 100) {
-  return Math.max(min, Math.min(max, value));
+  return `#${[r, g, b]
+    .map((channelValue) => clampChannel(channelValue).toString(16).padStart(2, "0"))
+    .join("")}`;
 }
 
 function normalizeHue(hue: number) {
   return ((hue % 360) + 360) % 360;
 }
 
-export function normalizeHex(hex: string | undefined, fallback = darkFallback) {
-  const raw = String(hex ?? "").trim().replace(/^#/, "");
-  const value =
+export function normalizeHex(value: unknown, fallback = DEFAULT_SITE_THEME.background) {
+  const raw = String(value ?? "")
+    .trim()
+    .replace(/^#/, "");
+  const expanded =
     raw.length === 3
       ? raw
           .split("")
-          .map((char) => char + char)
+          .map((character) => character + character)
           .join("")
       : raw;
 
-  if (!/^[0-9a-fA-F]{6}$/.test(value)) {
-    return fallback;
-  }
-
-  return `#${value.toLowerCase()}`;
+  return /^[\da-fA-F]{6}$/.test(expanded) ? `#${expanded.toLowerCase()}` : fallback;
 }
 
-export function getRgb(hex: string | undefined) {
-  const normalized = normalizeHex(hex);
-  const number = Number.parseInt(normalized.slice(1), 16);
+export function getRgb(value: unknown): Rgb {
+  const number = Number.parseInt(normalizeHex(value).slice(1), 16);
 
   return {
     r: (number >> 16) & 255,
@@ -85,10 +111,10 @@ function rgbToHsl({ r, g, b }: Rgb): Hsl {
   const red = r / 255;
   const green = g / 255;
   const blue = b / 255;
-  const max = Math.max(red, green, blue);
-  const min = Math.min(red, green, blue);
-  const lightness = (max + min) / 2;
-  const delta = max - min;
+  const maximum = Math.max(red, green, blue);
+  const minimum = Math.min(red, green, blue);
+  const lightness = (maximum + minimum) / 2;
+  const delta = maximum - minimum;
 
   if (delta === 0) {
     return { h: 0, s: 0, l: lightness * 100 };
@@ -97,29 +123,21 @@ function rgbToHsl({ r, g, b }: Rgb): Hsl {
   const saturation = delta / (1 - Math.abs(2 * lightness - 1));
   let hue = 0;
 
-  if (max === red) {
+  if (maximum === red) {
     hue = 60 * (((green - blue) / delta) % 6);
-  } else if (max === green) {
+  } else if (maximum === green) {
     hue = 60 * ((blue - red) / delta + 2);
   } else {
     hue = 60 * ((red - green) / delta + 4);
   }
 
-  return {
-    h: normalizeHue(hue),
-    s: saturation * 100,
-    l: lightness * 100
-  };
-}
-
-function hexToHsl(hex: string) {
-  return rgbToHsl(getRgb(hex));
+  return { h: normalizeHue(hue), s: saturation * 100, l: lightness * 100 };
 }
 
 function hslToHex({ h, s, l }: Hsl) {
   const hue = normalizeHue(h);
-  const saturation = clampPercent(s) / 100;
-  const lightness = clampPercent(l) / 100;
+  const saturation = clamp(s, 0, 100) / 100;
+  const lightness = clamp(l, 0, 100) / 100;
   const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
   const x = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
   const match = lightness - chroma / 2;
@@ -161,309 +179,246 @@ function channel(value: number) {
     : Math.pow((normalized + 0.055) / 1.055, 2.4);
 }
 
-export function luminance(hex: string | undefined) {
-  const { r, g, b } = getRgb(hex);
+export function luminance(value: unknown) {
+  const { r, g, b } = getRgb(value);
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
-export function contrastRatio(a: string | undefined, b: string | undefined) {
-  const lighter = Math.max(luminance(a), luminance(b));
-  const darker = Math.min(luminance(a), luminance(b));
-
+export function contrastRatio(first: unknown, second: unknown) {
+  const lighter = Math.max(luminance(first), luminance(second));
+  const darker = Math.min(luminance(first), luminance(second));
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function mix(a: string, b: string, amount: number) {
-  const from = getRgb(a);
-  const to = getRgb(b);
+function mix(first: string, second: string, amount: number) {
+  const from = getRgb(first);
+  const to = getRgb(second);
+  const clampedAmount = clamp(amount, 0, 1);
 
   return toHex({
-    r: from.r + (to.r - from.r) * amount,
-    g: from.g + (to.g - from.g) * amount,
-    b: from.b + (to.b - from.b) * amount
+    r: from.r + (to.r - from.r) * clampedAmount,
+    g: from.g + (to.g - from.g) * clampedAmount,
+    b: from.b + (to.b - from.b) * clampedAmount
   });
 }
 
 function ensureContrast(color: string, background: string, minimum: number, target: string) {
-  let next = normalizeHex(color);
+  let candidate = color;
 
-  for (let step = 0; step <= 18; step += 1) {
-    if (contrastRatio(next, background) >= minimum) {
-      return next;
+  for (let index = 0; index <= 24; index += 1) {
+    if (contrastRatio(candidate, background) >= minimum) {
+      return candidate;
     }
 
-    next = mix(next, target, 0.22);
+    candidate = mix(candidate, target, 0.16);
   }
 
-  return contrastRatio(lightText, background) >= contrastRatio(darkText, background)
+  return target;
+}
+
+export function readableTextColor(background: unknown) {
+  const safeBackground = normalizeHex(background);
+  return contrastRatio(lightText, safeBackground) >= contrastRatio(darkText, safeBackground)
     ? lightText
     : darkText;
 }
 
-function darkenForContrast(color: string, background: string, minimum: number, minimumLightness: number) {
-  let next = hexToHsl(normalizeHex(color));
+function normalizeContrast(value: unknown, fallback: ThemeContrastMode) {
+  return contrastModes.has(value as ThemeContrastMode) ? (value as ThemeContrastMode) : fallback;
+}
 
-  for (let step = 0; step <= 100; step += 1) {
-    const nextHex = hslToHex(next);
+function normalizeNumber(value: unknown, fallback: number, minimum: number, maximum: number) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? clamp(parsed, minimum, maximum) : fallback;
+}
 
-    if (contrastRatio(nextHex, background) >= minimum) {
-      return nextHex;
-    }
+export function normalizeThemeSurface(value: unknown): ThemeSurfaceSettings {
+  const surface = value && typeof value === "object" ? (value as Partial<ThemeSurfaceSettings>) : {};
 
-    if (next.l <= minimumLightness) {
-      return nextHex;
-    }
+  return {
+    wallpaperVisibility: normalizeNumber(
+      surface.wallpaperVisibility,
+      DEFAULT_THEME_SURFACE.wallpaperVisibility,
+      0,
+      100
+    ),
+    surfaceVisibility: normalizeNumber(
+      surface.surfaceVisibility,
+      DEFAULT_THEME_SURFACE.surfaceVisibility,
+      0,
+      100
+    ),
+    strongScrim: normalizeNumber(surface.strongScrim, DEFAULT_THEME_SURFACE.strongScrim, 0, 100),
+    mediumScrim: normalizeNumber(surface.mediumScrim, DEFAULT_THEME_SURFACE.mediumScrim, 0, 100),
+    borderRadius: normalizeNumber(surface.borderRadius, DEFAULT_THEME_SURFACE.borderRadius, 0, 40),
+    borderWidth: normalizeNumber(surface.borderWidth, DEFAULT_THEME_SURFACE.borderWidth, 0, 6),
+    blurStrength: normalizeNumber(surface.blurStrength, DEFAULT_THEME_SURFACE.blurStrength, 0, 40)
+  };
+}
 
-    next = { ...next, l: Math.max(minimumLightness, next.l - 2) };
+export function sanitizeWallpaperUrl(value: unknown) {
+  const raw = String(value ?? "").trim();
+
+  if (!raw) {
+    return "";
   }
 
-  return hslToHex(next);
-}
-
-function lightenForContrast(color: string, background: string, minimum: number, maximumLightness: number) {
-  let next = hexToHsl(normalizeHex(color));
-
-  for (let step = 0; step <= 100; step += 1) {
-    const nextHex = hslToHex(next);
-
-    if (contrastRatio(nextHex, background) >= minimum) {
-      return nextHex;
-    }
-
-    if (next.l >= maximumLightness) {
-      return nextHex;
-    }
-
-    next = { ...next, l: Math.min(maximumLightness, next.l + 2) };
+  if (raw.startsWith("/") && !raw.startsWith("//")) {
+    return raw;
   }
 
-  return hslToHex(next);
-}
-
-export function readableTextColor(background: string | undefined) {
-  const safeBackground = normalizeHex(background);
-
-  return contrastRatio(safeBackground, lightText) >= contrastRatio(safeBackground, darkText)
-    ? lightText
-    : darkText;
-}
-
-export function mutedTextColor(background: string | undefined) {
-  const safeBackground = normalizeHex(background);
-  const isLight = luminance(safeBackground) > 0.45;
-  const candidate = isLight ? "#5e5242" : "#cdbfaa";
-
-  return ensureContrast(candidate, safeBackground, 4.5, readableTextColor(safeBackground));
-}
-
-export function lineColor(background: string | undefined) {
-  return luminance(background) > 0.45 ? "rgba(18, 15, 13, 0.24)" : "rgba(255, 250, 240, 0.22)";
-}
-
-export function panelColor(background: string | undefined) {
-  return luminance(background) > 0.45 ? "rgba(255, 255, 255, 0.82)" : "rgba(255, 250, 240, 0.1)";
-}
-
-export function panelStrongColor(background: string | undefined) {
-  return luminance(background) > 0.45 ? "rgba(255, 255, 255, 0.96)" : "rgba(255, 250, 240, 0.18)";
-}
-
-export function contrastTokens(background: string, contrast: ContrastMode = "balanced"): ThemeTokens {
-  const safeBackground = normalizeHex(background);
-  const isLight = luminance(safeBackground) > 0.45;
-  const baseForeground = readableTextColor(safeBackground);
-
-  if (isLight) {
-    if (contrast === "soft") {
-      return {
-        foreground: lightForeground,
-        muted: darkenForContrast(lightMuted, safeBackground, 3, 25),
-        line: "rgba(23, 17, 12, 0.18)",
-        panel: "rgba(255, 252, 245, 0.72)",
-        panelStrong: "rgba(255, 252, 245, 0.88)"
-      };
-    }
-
-    if (contrast === "high") {
-      return {
-        foreground: "#070504",
-        muted: "#211a14",
-        line: "rgba(7, 5, 4, 0.34)",
-        panel: "rgba(255, 255, 255, 0.94)",
-        panelStrong: "rgba(255, 255, 255, 0.99)"
-      };
-    }
-
-    return {
-      foreground: lightForeground,
-      muted: darkenForContrast(lightMuted, safeBackground, 3, 25),
-      line: "rgba(23, 17, 12, 0.24)",
-      panel: "rgba(255, 252, 245, 0.84)",
-      panelStrong: "rgba(255, 252, 245, 0.96)"
-    };
+  if (/^https:\/\/\S+$/i.test(raw)) {
+    return raw;
   }
 
+  if (
+    raw.length <= dataUrlLimit &&
+    /^data:image\/(?:avif|jpeg|jpg|png|webp);base64,[\da-z+/=]+$/i.test(raw)
+  ) {
+    return raw;
+  }
+
+  return "";
+}
+
+function normalizePaletteForStorage(
+  value: unknown,
+  fallback: ThemeSettings
+): ThemeSettings {
+  const palette = value && typeof value === "object" ? (value as Partial<ThemeSettings>) : {};
+
+  return {
+    accent: normalizeHex(palette.accent, fallback.accent),
+    accentAlt: normalizeHex(palette.accentAlt, fallback.accentAlt),
+    background: normalizeHex(palette.background, fallback.background),
+    backgroundImage: sanitizeWallpaperUrl(palette.backgroundImage),
+    contrast: normalizeContrast(palette.contrast, fallback.contrast)
+  };
+}
+
+export function normalizeThemeForStorage(value: unknown): SiteTheme {
+  const theme = value && typeof value === "object" ? (value as Partial<SiteTheme>) : {};
+
+  return {
+    ...normalizePaletteForStorage(theme, DEFAULT_SITE_THEME),
+    surface: normalizeThemeSurface(theme.surface),
+    light: normalizePaletteForStorage(theme.light, DEFAULT_SITE_THEME.light)
+  };
+}
+
+function effectiveBackground(rawBackground: string, mode: "dark" | "light") {
+  const hsl = rgbToHsl(getRgb(rawBackground));
+
+  if (mode === "light") {
+    return hslToHex({ ...hsl, s: Math.min(hsl.s, 24), l: clamp(hsl.l, 92, 98) });
+  }
+
+  return hslToHex({ ...hsl, s: Math.min(hsl.s, 46), l: clamp(hsl.l, 5, 22) });
+}
+
+function repairAccent(rawAccent: string, background: string) {
+  const candidates: string[] = [];
+
+  for (let step = 0; step <= 20; step += 1) {
+    const amount = step / 20;
+    candidates.push(mix(rawAccent, lightText, amount), mix(rawAccent, darkText, amount));
+  }
+
+  return (
+    candidates.find(
+      (candidate) =>
+        contrastRatio(candidate, background) >= 3 &&
+        contrastRatio(readableTextColor(candidate), candidate) >= 4.5
+    ) ?? readableTextColor(background)
+  );
+}
+
+function paletteStrength(contrast: ThemeContrastMode) {
   if (contrast === "soft") {
-    return {
-      foreground: baseForeground,
-      muted: ensureContrast(isLight ? "#665b4c" : "#d9cbb8", safeBackground, 4.5, baseForeground),
-      line: isLight ? "rgba(18, 15, 13, 0.18)" : "rgba(255, 250, 240, 0.16)",
-      panel: isLight ? "rgba(255, 255, 255, 0.7)" : "rgba(255, 250, 240, 0.08)",
-      panelStrong: isLight ? "rgba(255, 255, 255, 0.86)" : "rgba(255, 250, 240, 0.14)"
-    };
+    return { mutedMix: 0.2, panelMix: 0.07, strongMix: 0.12 };
   }
 
   if (contrast === "high") {
-    return {
-      foreground: isLight ? "#070504" : "#fffdf8",
-      muted: isLight ? "#211a14" : "#f4ead9",
-      line: isLight ? "rgba(7, 5, 4, 0.34)" : "rgba(255, 253, 248, 0.34)",
-      panel: isLight ? "rgba(255, 255, 255, 0.94)" : "rgba(255, 250, 240, 0.16)",
-      panelStrong: isLight ? "rgba(255, 255, 255, 0.99)" : "rgba(255, 250, 240, 0.24)"
-    };
+    return { mutedMix: 0.08, panelMix: 0.14, strongMix: 0.2 };
   }
 
   if (contrast === "editorial") {
-    const foreground = ensureContrast(isLight ? "#17110c" : "#fffaf0", safeBackground, 4.5, baseForeground);
-
-    return {
-      foreground,
-      muted: ensureContrast(isLight ? "#544838" : "#e7d9c4", safeBackground, 4.5, foreground),
-      line: isLight ? "rgba(23, 17, 12, 0.22)" : "rgba(255, 250, 240, 0.26)",
-      panel: isLight ? "rgba(255, 252, 245, 0.84)" : "rgba(18, 15, 13, 0.72)",
-      panelStrong: isLight ? "rgba(255, 252, 245, 0.96)" : "rgba(18, 15, 13, 0.88)"
-    };
+    return { mutedMix: 0.12, panelMix: 0.11, strongMix: 0.17 };
   }
 
-  // Balanced mode (default)
-  return {
-    foreground: baseForeground,
-    muted: ensureContrast(
-      isLight ? "#665b4c" : "#d9cbb8",
-      safeBackground,
-      4.5,
-      baseForeground
-    ),
-    line: isLight ? "rgba(18, 15, 13, 0.28)" : "rgba(255, 250, 240, 0.2)",
-    panel: isLight ? "rgba(255, 255, 255, 0.88)" : "rgba(255, 250, 240, 0.1)",
-    panelStrong: isLight ? "rgba(255, 255, 255, 0.96)" : "rgba(255, 250, 240, 0.16)"
-  };
+  return { mutedMix: 0.14, panelMix: 0.1, strongMix: 0.15 };
 }
 
 export function normalizeThemePalette(
-  palette: ThemeSettings,
-  fallbackBackground = darkFallback,
-  mode: "dark" | "light" = "dark"
+  value: unknown,
+  fallback: ThemeSettings,
+  mode: "dark" | "light"
 ): NormalizedPalette {
-  let background = normalizeHex(palette.background, fallbackBackground);
-
-  if (mode === "light") {
-    const backgroundHsl = hexToHsl(background);
-    background = hslToHex({
-      ...backgroundHsl,
-      s: Math.min(backgroundHsl.s, 18),
-      l: clampPercent(backgroundHsl.l, 92, 97)
-    });
-  }
-
-  const tokens = contrastTokens(background, palette.contrast);
-  let foreground = tokens.foreground;
-  let muted = tokens.muted;
-  let accent = normalizeHex(palette.accent, "#d9a441");
-  let accentAlt = normalizeHex(palette.accentAlt, "#46b7a9");
-  let ink = readableTextColor(accent);
-
-  if (mode === "light") {
-    foreground = lightForeground;
-    muted = darkenForContrast(lightMuted, background, 3, 25);
-    accent = darkenForContrast(accent, background, 3, 18);
-    accentAlt = darkenForContrast(accentAlt, background, 3, 18);
-
-    ink = readableTextColor(accent);
-
-    if (contrastRatio(ink, accent) < 4.5) {
-      const accentHsl = hexToHsl(accent);
-      accent =
-        contrastRatio(lightForeground, accent) >= contrastRatio(lightText, accent)
-          ? lightenForContrast(accent, lightForeground, 4.5, 88)
-          : darkenForContrast(accent, lightText, 4.5, 18);
-      ink = readableTextColor(accent);
-
-      if (contrastRatio(ink, accent) < 4.5) {
-        ink = accentHsl.l > 50 ? lightForeground : lightText;
-      }
-    }
-  } else {
-    accent = ensureContrast(accent, background, 4.5, foreground);
-    accentAlt = ensureContrast(accentAlt, background, 4.5, foreground);
-    ink = readableTextColor(accent);
-
-    // Ensure button text has sufficient contrast with accent background
-    if (contrastRatio(ink, accent) < 4.5) {
-      const accentHsl = hexToHsl(accent);
-      // If luminance is high (light accent), use dark text; if low (dark accent), use light text
-      ink = accentHsl.l > 50 ? darkText : lightText;
-
-      // If still not sufficient, adjust further
-      if (contrastRatio(ink, accent) < 4.5) {
-        ink = luminance(accent) > 0.5 ? darkText : lightText;
-      }
-    }
-  }
+  const raw = normalizePaletteForStorage(value, fallback);
+  const background = effectiveBackground(raw.background, mode);
+  const foreground = readableTextColor(background);
+  const strength = paletteStrength(raw.contrast);
+  const mutedSeed = mix(foreground, background, strength.mutedMix);
+  const muted = ensureContrast(mutedSeed, background, 4.5, foreground);
+  const accent = repairAccent(raw.accent, background);
+  const accentAlt = repairAccent(raw.accentAlt, background);
+  const ink = readableTextColor(accent);
+  const panel = mix(background, foreground, strength.panelMix);
+  const panelStrong = mix(background, foreground, strength.strongMix);
+  const line = ensureContrast(mix(background, foreground, 0.18), background, 3, foreground);
 
   return {
-    ...palette,
+    ...raw,
     accent,
     accentAlt,
     background,
-    backgroundImage: palette.backgroundImage ?? "",
-    contrast: palette.contrast ?? "balanced",
-    ...tokens,
     foreground,
     muted,
-    ink
-  };
-}
-
-export function normalizeThemeForStorage(theme: SiteContent["theme"]): SiteContent["theme"] {
-  const normalized = normalizeSiteTheme(theme);
-
-  return {
-    accent: normalized.accent,
-    accentAlt: normalized.accentAlt,
-    background: normalized.background,
-    backgroundImage: normalized.backgroundImage,
-    contrast: normalized.contrast,
-    light: {
-      accent: normalized.light.accent,
-      accentAlt: normalized.light.accentAlt,
-      background: normalized.light.background,
-      backgroundImage: normalized.light.backgroundImage,
-      contrast: normalized.light.contrast
+    line,
+    panel,
+    panelStrong,
+    ink,
+    adjustments: {
+      accent: accent !== raw.accent,
+      accentAlt: accentAlt !== raw.accentAlt,
+      background: background !== raw.background
     }
   };
 }
 
-export function normalizeSiteTheme(theme: SiteContent["theme"]): NormalizedSiteTheme {
+export function normalizeSiteTheme(value: unknown): NormalizedSiteTheme {
+  const stored = normalizeThemeForStorage(value);
+
   return {
-    ...normalizeThemePalette(theme, darkFallback, "dark"),
-    light: normalizeThemePalette(theme.light, lightFallback, "light")
+    ...normalizeThemePalette(stored, DEFAULT_SITE_THEME, "dark"),
+    light: normalizeThemePalette(stored.light, DEFAULT_SITE_THEME.light, "light"),
+    surface: stored.surface
   };
 }
 
-export function themeCssVariables(theme: SiteContent["theme"]) {
-  const normalized = normalizeSiteTheme(theme);
+function cssUrl(value: string) {
+  if (!value) {
+    return "none";
+  }
+
+  return `url("${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}")`;
+}
+
+export function themeCssVariables(value: unknown) {
+  const stored = normalizeThemeForStorage(value);
+  const normalized = normalizeSiteTheme(stored);
+  const surface = normalized.surface;
 
   return {
-    "--accent": normalized.accent,
-    "--accent-alt": normalized.accentAlt,
-    "--background": normalized.background,
-    "--foreground": normalized.foreground,
-    "--muted": normalized.muted,
-    "--line": normalized.line,
-    "--panel": normalized.panel,
-    "--panel-strong": normalized.panelStrong,
-    "--ink": normalized.ink,
+    "--dark-accent": normalized.accent,
+    "--dark-accent-alt": normalized.accentAlt,
+    "--dark-background": normalized.background,
+    "--dark-foreground": normalized.foreground,
+    "--dark-muted": normalized.muted,
+    "--dark-line": normalized.line,
+    "--dark-panel": normalized.panel,
+    "--dark-panel-strong": normalized.panelStrong,
+    "--dark-ink": normalized.ink,
     "--light-accent": normalized.light.accent,
     "--light-accent-alt": normalized.light.accentAlt,
     "--light-background": normalized.light.background,
@@ -472,22 +427,22 @@ export function themeCssVariables(theme: SiteContent["theme"]) {
     "--light-line": normalized.light.line,
     "--light-panel": normalized.light.panel,
     "--light-panel-strong": normalized.light.panelStrong,
-    "--light-ink": normalized.light.ink
+    "--light-ink": normalized.light.ink,
+    "--theme-wallpaper-dark": cssUrl(stored.backgroundImage),
+    "--theme-wallpaper-light": cssUrl(stored.light.backgroundImage),
+    "--theme-wallpaper-opacity": String(surface.wallpaperVisibility / 100),
+    "--theme-surface-visibility": `${surface.surfaceVisibility}%`,
+    "--theme-strong-scrim": `${surface.strongScrim}%`,
+    "--theme-medium-scrim": `${surface.mediumScrim}%`,
+    "--theme-border-radius": `${surface.borderRadius}px`,
+    "--theme-border-width": `${surface.borderWidth}px`,
+    "--theme-blur-strength": `${surface.blurStrength}px`
   };
 }
 
 export function contrastGrade(ratio: number) {
-  if (ratio >= 7) {
-    return "AAA";
-  }
-
-  if (ratio >= 4.5) {
-    return "AA";
-  }
-
-  if (ratio >= 3) {
-    return "Large text only";
-  }
-
+  if (ratio >= 7) return "AAA";
+  if (ratio >= 4.5) return "AA";
+  if (ratio >= 3) return "Large text only";
   return "Needs adjustment";
 }

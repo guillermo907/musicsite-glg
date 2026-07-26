@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { useEffect, useSyncExternalStore } from "react";
 import type { SiteContent } from "@/lib/types";
 import { ThemeModeToggle } from "./theme-mode-toggle";
@@ -17,7 +16,6 @@ type Locale = "en" | "es";
 type EventCopy = {
   navHome: string;
   navServices: string;
-  navLessons: string;
   navContact: string;
   languageLabel: string;
   kicker: string;
@@ -85,7 +83,6 @@ const eventCopy: Record<Locale, EventCopy> = {
   en: {
     navHome: "Home",
     navServices: "Services",
-    navLessons: "Lessons",
     navContact: "Contact",
     languageLabel: "Change language",
     kicker: "Live guitar for rooms that need atmosphere, taste, and pulse",
@@ -127,7 +124,7 @@ const eventCopy: Record<Locale, EventCopy> = {
         title: "Ceremonies, beach moments, and sunset sets",
         description:
           "A refined guitar presence for ceremonies, vows, cocktail hours, beach clubs, terraces, and destination celebrations that need emotion without excess.",
-        image: "/events/beach-ceremony-band.svg"
+        image: "/events/beach-ceremony-quartet-v2.webp"
       },
       {
         eyebrow: "Stages & nightlife",
@@ -168,7 +165,7 @@ const eventCopy: Record<Locale, EventCopy> = {
       {
         title: "Coastal ceremony",
         place: "Beach event",
-        images: ["/events/beach-ceremony-band.svg"]
+        images: ["/events/beach-ceremony-quartet-v2.webp"]
       },
       {
         title: "Casino night",
@@ -185,7 +182,6 @@ const eventCopy: Record<Locale, EventCopy> = {
   es: {
     navHome: "Inicio",
     navServices: "Servicios",
-    navLessons: "Clases",
     navContact: "Contacto",
     languageLabel: "Cambiar idioma",
     kicker: "Guitarra en vivo para espacios que necesitan ambiente, gusto y pulso",
@@ -227,7 +223,7 @@ const eventCopy: Record<Locale, EventCopy> = {
         title: "Ceremonias, playa y sets de atardecer",
         description:
           "Una presencia refinada de guitarra para ceremonias, votos, cocteles, beach clubs, terrazas y celebraciones destino que necesitan emoción sin exceso.",
-        image: "/events/beach-ceremony-band.svg"
+        image: "/events/beach-ceremony-quartet-v2.webp"
       },
       {
         eyebrow: "Escenario y noche",
@@ -268,7 +264,7 @@ const eventCopy: Record<Locale, EventCopy> = {
       {
         title: "Ceremonia costera",
         place: "Evento de playa",
-        images: ["/events/beach-ceremony-band.svg"]
+        images: ["/events/beach-ceremony-quartet-v2.webp"]
       },
       {
         title: "Noche de casino",
@@ -292,17 +288,8 @@ export function EventsPage({ content }: EventsPageProps) {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  const pageStyle = {
-    ...(content.theme.backgroundImage
-      ? { "--hero-image": `url(${content.theme.backgroundImage})` }
-      : {}),
-    ...(content.theme.light.backgroundImage
-      ? { "--light-hero-image": `url(${content.theme.light.backgroundImage})` }
-      : {})
-  } as CSSProperties;
-
   return (
-    <main className={styles.page} style={pageStyle} data-theme-scope>
+    <main className={styles.page} data-theme-scope>
       <nav className={styles.nav} aria-label="Events navigation">
         <Link className={styles.brand} href="/">
           <span>GL</span>
@@ -311,7 +298,6 @@ export function EventsPage({ content }: EventsPageProps) {
         <div className={styles.navLinks}>
           <Link href="/">{copy.navHome}</Link>
           <Link href="/#services">{copy.navServices}</Link>
-          <Link href="/#lessons">{copy.navLessons}</Link>
           <Link href="/#contact">{copy.navContact}</Link>
           <LanguageToggle locale={locale} onChange={setStoredLocale} label={copy.languageLabel} />
           <ThemeModeToggle />

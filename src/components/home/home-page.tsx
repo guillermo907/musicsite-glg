@@ -1,8 +1,9 @@
 "use client";
 
-import type { SiteContent } from "@/lib/types";
+import type { GalleryItem, SiteContent } from "@/lib/types";
 import Image from "next/image";
 import { useEffect, useSyncExternalStore } from "react";
+import { SignalBurst } from "./signal-burst";
 import { ThemeModeToggle } from "./theme-mode-toggle";
 import styles from "./home-page.module.scss";
 
@@ -13,6 +14,7 @@ type HomePageProps = {
 type Locale = "en" | "es";
 
 let localeHydrated = false;
+let volatileLocale: Locale = "es";
 
 function getStoredLocale(): Locale {
   if (typeof window === "undefined") {
@@ -23,13 +25,19 @@ function getStoredLocale(): Locale {
     return "es";
   }
 
-  const saved = window.localStorage.getItem("site-locale");
+  try {
+    const saved = window.localStorage.getItem("site-locale");
 
-  if (saved === "en" || saved === "es") {
-    return saved;
+    if (saved === "en" || saved === "es") {
+      volatileLocale = saved;
+      return saved;
+    }
+  } catch {
+    return volatileLocale;
   }
 
-  return window.navigator.language.toLowerCase().startsWith("es") ? "es" : "en";
+  volatileLocale = window.navigator.language.toLowerCase().startsWith("es") ? "es" : "en";
+  return volatileLocale;
 }
 
 function subscribeLocale(callback: () => void) {
@@ -45,7 +53,14 @@ function subscribeLocale(callback: () => void) {
 }
 
 function setStoredLocale(locale: Locale) {
-  window.localStorage.setItem("site-locale", locale);
+  volatileLocale = locale;
+
+  try {
+    window.localStorage.setItem("site-locale", locale);
+  } catch {
+    // Keep the selected locale in memory when storage is restricted.
+  }
+
   window.dispatchEvent(new Event("site-locale-change"));
 }
 
@@ -71,56 +86,107 @@ export function HomePage({ content }: HomePageProps) {
           bio: "Bio",
           services: "Servicios",
           events: "Eventos",
-          lessons: "Clases",
           contact: "Contacto",
-          kicker: "Estudio de guitarra jazz / música en vivo / sonido de sesión",
-          bioLabel: "Formación formal, sensación eléctrica",
+          kicker: "Jazz para bodas / música en vivo / trabajo de estudio",
+          bioLabel: "Trayectoria",
           servicesLabel: "Servicios",
-          servicesTitle: "Creado para situaciones musicales serias.",
-          lessonsLabel: "Paquetes de clases",
-          lessonsTitle: "Educación musical con pulso de escenario.",
+          servicesTitle: "Formatos pensados para eventos y producción.",
           galleryLabel: "Galería",
-          galleryTitle: "Brillo de amplificador, madera, armonía nocturna.",
+          galleryTitle: "El espacio cambia cuando entra la guitarra.",
+          galleryArchiveLabel: "Archivo vivo",
+          galleryLegacyIntro:
+            "Escenarios nocturnos, celebraciones, ensayos y sesiones: espacios distintos, un pulso atento.",
+          galleryCredits: {
+            anchor: "EN VIVO / GUADALAJARA",
+            booking: "EVENTO PRIVADO / ENSEMBLE",
+            intimate: "ENTRE TOMAS / ENSAYO",
+            studio: "SESIÓN / ESTUDIO",
+            archive: "ARCHIVO / DETALLE"
+          },
+          galleryLegacyCopy: {
+            anchor: {
+              title: "La noche toma forma.",
+              description: "Guitarra eléctrica, banda y un cuarto que empieza a responder.",
+              alt: "Guillermo toca guitarra eléctrica con una banda bajo luces violetas en un foro nocturno."
+            },
+            intimate: {
+              title: "Entre tomas.",
+              description: "Ensayo, arreglos y conversación musical.",
+              alt: "Guillermo ensaya guitarra de cerca con otros músicos en un espacio íntimo."
+            },
+            studio: {
+              title: "Detrás del vidrio.",
+              description: "Sesión, escucha y oficio compartido.",
+              alt: "Vista en blanco y negro desde el control mientras Guillermo graba guitarra con un ensamble."
+            }
+          },
+          galleryInvitation: "¿Qué clase de noche estás imaginando?",
+          galleryInvitationDetail: "Cuéntame el espacio, la fecha y el pulso.",
+          galleryInvitationLink: "Hablemos de la música",
+          galleryEmpty: "Nuevas fotografías en preparación.",
+          galleryLinkLabel: "Ver más fotografías de presentaciones",
           videoLabel: "Video",
           contactLabel: "Contacto",
-          identitySmall: "Improvisación, tono, armonía, performance",
-          identityTop: "Oficio de conservatorio",
-          identityMain: "Jazz / Blues / Rock",
+          identitySmall: "Bodas, fiesta, arreglos y sesión",
+          identityTop: "Guitarra con criterio",
+          identityMain: "Jazz / Latin / Popular",
           languageLabel: "Cambiar idioma"
         }
       : {
           bio: "Bio",
           services: "Services",
           events: "Events",
-          lessons: "Lessons",
           contact: "Contact",
-          kicker: "Jazz guitar studio / live performance / session sound",
-          bioLabel: "Formal training, electric feel",
+          kicker: "Wedding jazz / live music / studio guitar",
+          bioLabel: "Background",
           servicesLabel: "Services",
-          servicesTitle: "Built for serious musical situations.",
-          lessonsLabel: "Lesson packages",
-          lessonsTitle: "Music education with a performance pulse.",
+          servicesTitle: "Formats built for events and production.",
           galleryLabel: "Gallery",
-          galleryTitle: "Amplifier glow, wood grain, late-night harmony.",
+          galleryTitle: "The room changes when the guitar enters.",
+          galleryArchiveLabel: "Living archive",
+          galleryLegacyIntro:
+            "Late-night stages, celebrations, rehearsals, and sessions — different rooms, one attentive pulse.",
+          galleryCredits: {
+            anchor: "LIVE / GUADALAJARA",
+            booking: "PRIVATE EVENT / ENSEMBLE",
+            intimate: "BETWEEN TAKES / REHEARSAL",
+            studio: "SESSION / STUDIO",
+            archive: "ARCHIVE / DETAIL"
+          },
+          galleryLegacyCopy: {
+            anchor: {
+              title: "The night takes shape.",
+              description: "Electric guitar, a band, and a room beginning to answer.",
+              alt: "Guillermo plays electric guitar with a band under violet light at a late-night venue."
+            },
+            intimate: {
+              title: "Between takes.",
+              description: "Rehearsal, arrangements, and musical conversation.",
+              alt: "Guillermo rehearses guitar at close range with fellow musicians in an intimate room."
+            },
+            studio: {
+              title: "Behind the glass.",
+              description: "Session work, listening, and shared craft.",
+              alt: "A black-and-white view through the control-room glass as Guillermo records with an ensemble."
+            }
+          },
+          galleryInvitation: "What kind of night are you imagining?",
+          galleryInvitationDetail: "Tell me the room, the date, and the pulse.",
+          galleryInvitationLink: "Talk about the music",
+          galleryEmpty: "New photographs are being prepared.",
+          galleryLinkLabel: "View more performance photographs",
           videoLabel: "Video",
           contactLabel: "Contact",
-          identitySmall: "Improvisation, tone, harmony, performance",
-          identityTop: "Conservatory craft",
-          identityMain: "Jazz / Blues / Rock",
+          identitySmall: "Weddings, parties, arrangements, session work",
+          identityTop: "Tasteful guitar work",
+          identityMain: "Jazz / Latin / Popular",
           languageLabel: "Change language"
         };
-
-  const bgStyle = {
-    ...(content.theme.backgroundImage
-      ? { "--hero-image": `url(${content.theme.backgroundImage})` }
-      : {}),
-    ...(content.theme.light.backgroundImage
-      ? { "--light-hero-image": `url(${content.theme.light.backgroundImage})` }
-      : {})
-  } as React.CSSProperties;
+  const hasLessons = localized.lessonPackages.length > 0;
+  const galleryItems = prepareGalleryItems(localized.gallery);
 
   return (
-    <main className={styles.page} style={bgStyle} data-theme-scope>
+    <main className={styles.page} data-theme-scope>
       <nav className={styles.nav} aria-label="Main navigation">
         <a className={styles.brand} href="#top">
           <span>GL</span>
@@ -130,7 +196,7 @@ export function HomePage({ content }: HomePageProps) {
           <a href="#bio">{labels.bio}</a>
           <a href="#services">{labels.services}</a>
           <a href="/events">{labels.events}</a>
-          <a href="#lessons">{labels.lessons}</a>
+          {hasLessons ? <a href="#lessons">{locale === "es" ? "Clases" : "Lessons"}</a> : null}
           <a href="#contact">{labels.contact}</a>
           <LanguageToggle locale={locale} onChange={setStoredLocale} label={labels.languageLabel} />
           <ThemeModeToggle />
@@ -147,7 +213,7 @@ export function HomePage({ content }: HomePageProps) {
             <a className={styles.primaryButton} href={`mailto:${localized.contactEmail}`}>
               {localized.primaryCta}
             </a>
-            <a className={styles.secondaryButton} href="#lessons">
+            <a className={styles.secondaryButton} href="#services">
               {localized.secondaryCta}
             </a>
           </div>
@@ -218,29 +284,33 @@ export function HomePage({ content }: HomePageProps) {
         </div>
       </section>
 
-      <section id="lessons" className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <p className={styles.sectionLabel}>{labels.lessonsLabel}</p>
-          <h2>{labels.lessonsTitle}</h2>
-          <p>{localized.lessonIntro}</p>
-        </div>
-        <div className={styles.packageGrid}>
-          {localized.lessonPackages.map((lessonPackage) => (
-            <article key={lessonPackage.title} className={styles.packageCard}>
-              <h3>{lessonPackage.title}</h3>
-              <strong>{formatPackagePrice(lessonPackage.price, locale)}</strong>
-              <span>{lessonPackage.cadence}</span>
-              <p>{lessonPackage.description}</p>
-              <ul>
-                {lessonPackage.features.map((feature) => (
-                  <li key={feature}>{feature}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
+      {hasLessons ? (
+        <section id="lessons" className={styles.section}>
+          <div className={styles.sectionHeader}>
+            <p className={styles.sectionLabel}>{locale === "es" ? "Clases" : "Lessons"}</p>
+            <h2>{locale === "es" ? "Educación musical con pulso de escenario." : "Music education with a performance pulse."}</h2>
+            <p>{localized.lessonIntro}</p>
+          </div>
+          <div className={styles.packageGrid}>
+            {localized.lessonPackages.map((lessonPackage) => (
+              <article key={lessonPackage.title} className={styles.packageCard}>
+                <h3>{lessonPackage.title}</h3>
+                <strong>{formatPackagePrice(lessonPackage.price, locale)}</strong>
+                <span>{lessonPackage.cadence}</span>
+                <p>{lessonPackage.description}</p>
+                <ul>
+                  {lessonPackage.features.map((feature) => (
+                    <li key={feature}>{feature}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+          <p className={styles.bookingInfo}>{localized.bookingInfo}</p>
+        </section>
+      ) : (
         <p className={styles.bookingInfo}>{localized.bookingInfo}</p>
-      </section>
+      )}
 
       {localized.videoUrl ? (
         <section className={`${styles.section} ${styles.videoSection}`} aria-label={localized.videoTitle}>
@@ -253,24 +323,131 @@ export function HomePage({ content }: HomePageProps) {
         </section>
       ) : null}
 
-      <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <p className={styles.sectionLabel}>{labels.galleryLabel}</p>
-          <h2>{labels.galleryTitle}</h2>
-          <p>{localized.galleryIntro}</p>
+      <section
+        id="work"
+        className={`${styles.section} ${styles.gallerySection}`}
+        data-gallery-count={Math.min(galleryItems.length, 5)}
+      >
+        <div className={styles.galleryAtmosphere} aria-hidden="true">
+          <span className={styles.galleryBloom} />
+          <span className={styles.galleryAperture} />
+          <svg
+            className={styles.galleryRibbon}
+            viewBox="0 0 1600 1180"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient id="galleryRibbonColor" x1="0%" y1="30%" x2="100%" y2="70%">
+                <stop offset="0%" stopColor="var(--g-cyan)" />
+                <stop offset="24%" stopColor="var(--g-violet)" />
+                <stop offset="55%" stopColor="var(--g-magenta)" />
+                <stop offset="82%" stopColor="var(--g-coral)" />
+                <stop offset="100%" stopColor="var(--g-lime)" />
+              </linearGradient>
+              <filter id="galleryRibbonBlur" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="44" />
+              </filter>
+            </defs>
+            <path
+              className={styles.galleryRibbonBloom}
+              d="M-180 150 C180 -40 390 95 515 340 C685 674 840 785 1070 530 C1280 298 1405 30 1770 250"
+              filter="url(#galleryRibbonBlur)"
+            />
+            <path
+              className={styles.galleryRibbonBand}
+              d="M-180 150 C180 -40 390 95 515 340 C685 674 840 785 1070 530 C1280 298 1405 30 1770 250"
+            />
+            <path
+              className={styles.galleryRibbonCore}
+              d="M-180 150 C180 -40 390 95 515 340 C685 674 840 785 1070 530 C1280 298 1405 30 1770 250"
+            />
+            <path
+              className={styles.gallerySignalLine}
+              d="M-120 235 C215 82 370 182 487 400 C650 705 834 860 1118 575 C1325 366 1450 160 1710 300"
+            />
+          </svg>
         </div>
-        <div className={styles.gallery}>
-          {localized.gallery.map((item) => (
-            <article key={item.title}>
-              <span className={styles.galleryImageFrame}>
-                <ThemedGalleryArtwork image={item.image} title={item.title} />
+
+        <div className={styles.galleryShell}>
+          <div className={styles.galleryHeader}>
+            <div>
+              <p className={styles.sectionLabel}>{labels.galleryLabel}</p>
+              <span aria-hidden="true">
+                {labels.galleryArchiveLabel} / 01—
+                {String(Math.max(galleryItems.length, 1)).padStart(2, "0")}
               </span>
-              <div>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-              </div>
-            </article>
-          ))}
+            </div>
+            <div>
+              <h2>{labels.galleryTitle}</h2>
+              <p>{isLegacyGallery(localized.gallery) ? labels.galleryLegacyIntro : localized.galleryIntro}</p>
+            </div>
+          </div>
+
+          {galleryItems.length > 0 ? (
+            <div className={styles.galleryScore} data-count={Math.min(galleryItems.length, 5)}>
+              {galleryItems.map(({ item, image, role, sourceIndex }, index) => {
+                const legacyCopy =
+                  item.image in legacyGalleryImageMap && role !== "booking" && role !== "archive"
+                    ? labels.galleryLegacyCopy[role]
+                    : undefined;
+                const title = legacyCopy?.title ?? item.title;
+                const description = legacyCopy?.description ?? item.description;
+                const alt = item.alt ?? legacyCopy?.alt ?? `${title}. ${description}`;
+
+                return (
+                  <figure
+                  className={`${styles.galleryFigure} ${styles[`galleryFigure${capitalizeGalleryRole(role)}`]}`}
+                  data-role={role}
+                  key={`${item.title}-${item.image}-${sourceIndex}`}
+              >
+                <a
+                  className={styles.galleryImageFrame}
+                  href="/events"
+                  aria-label={`${labels.galleryLinkLabel}: ${item.title}`}
+                >
+                  <Image
+                      className={`${styles.galleryPhoto} ${isStudioGalleryImage(image) ? styles.galleryPhotoMonochrome : ""}`}
+                      src={image}
+                      alt={alt}
+                      fill
+                      loading="lazy"
+                      sizes={getGalleryImageSizes(role)}
+                      unoptimized={isRemoteGalleryImage(image)}
+                    />
+                    <span className={styles.galleryGrain} aria-hidden="true" />
+                  </a>
+                  <figcaption>
+                    <span className={styles.galleryNumber}>{String(index + 1).padStart(2, "0")}</span>
+                    <div>
+                      <span className={styles.galleryCredit}>
+                        {labels.galleryCredits[role]}
+                      </span>
+                      <h3>{title}</h3>
+                      <p>{description}</p>
+                    </div>
+                  </figcaption>
+                </figure>
+                );
+              })}
+          </div>
+        ) : (
+          <div className={styles.galleryEmpty}>
+            <span aria-hidden="true">—</span>
+            <p>{labels.galleryEmpty}</p>
+          </div>
+        )}
+
+          <div className={styles.galleryInvitation}>
+            <span aria-hidden="true" />
+            <p>
+              <strong>{labels.galleryInvitation}</strong>
+              {labels.galleryInvitationDetail}
+            </p>
+            <a href={`mailto:${localized.contactEmail}?subject=${encodeURIComponent(locale === "es" ? "Música para mi evento" : "Music for my event")}`}>
+              {labels.galleryInvitationLink}
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
         </div>
       </section>
 
@@ -285,6 +462,8 @@ export function HomePage({ content }: HomePageProps) {
           </figure>
         ))}
       </section>
+
+      <SignalBurst locale={locale} />
 
       <section id="contact" className={styles.contact}>
         <p className={styles.sectionLabel}>{labels.contactLabel}</p>
@@ -303,36 +482,118 @@ export function HomePage({ content }: HomePageProps) {
   );
 }
 
-function ThemedGalleryArtwork({ image, title }: { image: string; title: string }) {
-  const kind = image.includes("blues-amp")
-    ? "amp"
-    : image.includes("lesson-room")
-      ? "lesson"
-      : "stage";
+type GalleryRole = "anchor" | "booking" | "intimate" | "studio" | "archive";
 
-  if (!image.includes("/gallery/")) {
-    return <Image src={image} alt="" width={900} height={780} unoptimized />;
+type PreparedGalleryItem = {
+  item: GalleryItem;
+  image: string;
+  role: GalleryRole;
+  sourceIndex: number;
+};
+
+const legacyGalleryImageMap: Record<string, string> = {
+  "/gallery/jazz-stage.svg": "/events/stage1.jpg",
+  "/gallery/blues-amp.svg": "/events/main2-gallery.jpg",
+  "/gallery/lesson-room.svg": "/events/studio1.jpg"
+};
+
+const galleryFallbackImages = [
+  "/events/stage1.jpg",
+  "/events/hotel2.jpg",
+  "/events/main2-gallery.jpg",
+  "/events/studio1.jpg"
+];
+
+const galleryRoleOrder: GalleryRole[] = ["anchor", "booking", "intimate", "studio", "archive"];
+
+function normalizeGalleryImage(image: string, index: number) {
+  const normalized = legacyGalleryImageMap[image] ?? image;
+
+  if (normalized.startsWith("/") || /^https?:\/\//.test(normalized)) {
+    return normalized;
   }
 
-  return (
-    <span className={`${styles.themedArtwork} ${styles[`${kind}Artwork`]}`} role="img" aria-label={title}>
-      <i className={styles.artOrbOne} />
-      <i className={styles.artOrbTwo} />
-      <i className={styles.artShape} />
-      <i className={styles.artLineOne} />
-      <i className={styles.artLineTwo} />
-      <i className={styles.artBase} />
-      {kind === "amp" ? (
-        <span className={styles.ampFace}>
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-      ) : null}
-      {kind === "lesson" ? <i className={styles.lessonHill} /> : null}
-    </span>
-  );
+  return galleryFallbackImages[index % galleryFallbackImages.length];
+}
+
+function isRemoteGalleryImage(image: string) {
+  return /^https?:\/\//.test(image);
+}
+
+function getPreferredGalleryRole(image: string): Exclude<GalleryRole, "archive"> | undefined {
+  if (image.includes("stage1")) {
+    return "anchor";
+  }
+
+  if (image.includes("hotel2") || image.includes("restaurant1")) {
+    return "booking";
+  }
+
+  if (image.includes("main1-gallery") || image.includes("main2-gallery")) {
+    return "intimate";
+  }
+
+  if (image.includes("studio1")) {
+    return "studio";
+  }
+}
+
+function prepareGalleryItems(items: GalleryItem[]): PreparedGalleryItem[] {
+  if (items.length <= 2) {
+    return items.map((item, sourceIndex) => ({
+      item,
+      image: normalizeGalleryImage(item.image, sourceIndex),
+      role: sourceIndex === 0 ? "anchor" : "booking",
+      sourceIndex
+    }));
+  }
+
+  const availableRoles: Array<Exclude<GalleryRole, "archive">> = [
+    "anchor",
+    "booking",
+    "intimate",
+    "studio"
+  ];
+  const usedRoles = new Set<GalleryRole>();
+
+  return items
+    .map((item, sourceIndex) => {
+      const image = normalizeGalleryImage(item.image, sourceIndex);
+      const preferredRole = getPreferredGalleryRole(image);
+      const role: GalleryRole =
+        preferredRole && !usedRoles.has(preferredRole)
+          ? preferredRole
+          : availableRoles.find((candidate) => !usedRoles.has(candidate)) ?? "archive";
+
+      usedRoles.add(role);
+
+      return { item, image, role, sourceIndex };
+    })
+    .sort((a, b) => galleryRoleOrder.indexOf(a.role) - galleryRoleOrder.indexOf(b.role));
+}
+
+function isStudioGalleryImage(image: string) {
+  return image.includes("studio1");
+}
+
+function isLegacyGallery(items: GalleryItem[]) {
+  return items.some((item) => item.image in legacyGalleryImageMap);
+}
+
+function capitalizeGalleryRole(role: GalleryRole) {
+  return `${role.charAt(0).toUpperCase()}${role.slice(1)}`;
+}
+
+function getGalleryImageSizes(role: GalleryRole) {
+  const desktopSizes: Record<GalleryRole, string> = {
+    anchor: "900px",
+    booking: "560px",
+    intimate: "420px",
+    studio: "700px",
+    archive: "360px"
+  };
+
+  return `(max-width: 620px) ${role === "anchor" || role === "studio" ? "100vw" : role === "booking" ? "84vw" : "72vw"}, (max-width: 860px) ${role === "anchor" ? "76vw" : role === "studio" ? "68vw" : "48vw"}, ${desktopSizes[role]}`;
 }
 
 function formatPackagePrice(price: string, locale: Locale) {

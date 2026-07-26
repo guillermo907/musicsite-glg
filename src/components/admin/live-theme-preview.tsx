@@ -1,149 +1,154 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { normalizeSiteTheme } from "@/lib/theme-contrast";
-import type { SiteContent } from "@/lib/types";
+import type { CSSProperties } from "react";
+import { normalizeSiteTheme, normalizeThemeForStorage, themeCssVariables } from "@/lib/theme-contrast";
+import { buildPreviewThemeMapping } from "@/lib/preview-theme";
+import type { SiteContent, SiteTheme } from "@/lib/types";
 import styles from "./admin-dashboard.module.scss";
 
 type LiveThemePreviewProps = {
   content: SiteContent;
-  activePalette: "dark" | "light";
+  mode: "dark" | "light";
+  theme: SiteTheme;
 };
 
-export function LiveThemePreview({ content, activePalette }: LiveThemePreviewProps) {
-  const latestConfig = useRef({ content, activePalette });
-  const previousObjectUrl = useRef("");
-  const normalizedTheme = normalizeSiteTheme(content.theme);
-  const activeTheme = activePalette === "dark" ? normalizedTheme : normalizedTheme.light;
-  const snapshotTheme = {
-    "--accent": activeTheme.accent,
-    "--accent-alt": activeTheme.accentAlt,
-    "--background": activeTheme.background,
-    "--foreground": activeTheme.foreground,
-    "--muted": activeTheme.muted,
-    "--line": activeTheme.line,
-    "--panel": activeTheme.panel,
-    "--panel-strong": activeTheme.panelStrong,
-    "--ink": activeTheme.ink,
-    "--snapshot-image": activeTheme.backgroundImage ? `url(${activeTheme.backgroundImage})` : "none"
-  } as React.CSSProperties;
-
-  useEffect(() => {
-    if (typeof document === "undefined") {
-      return;
-    }
-
-    latestConfig.current = { content, activePalette };
-    const theme = normalizeSiteTheme(latestConfig.current.content.theme);
-    const vars = {
-      "--accent": theme.accent,
-      "--accent-alt": theme.accentAlt,
-      "--background": theme.background,
-      "--foreground": theme.foreground,
-      "--muted": theme.muted,
-      "--line": theme.line,
-      "--panel": theme.panel,
-      "--panel-strong": theme.panelStrong,
-      "--ink": theme.ink,
-      "--light-accent": theme.light.accent,
-      "--light-accent-alt": theme.light.accentAlt,
-      "--light-background": theme.light.background,
-      "--light-foreground": theme.light.foreground,
-      "--light-muted": theme.light.muted,
-      "--light-line": theme.light.line,
-      "--light-panel": theme.light.panel,
-      "--light-panel-strong": theme.light.panelStrong,
-      "--light-ink": theme.light.ink
-    };
-
-    Object.entries(vars).forEach(([key, value]) => {
-      document.documentElement.style.setProperty(key, value);
-    });
-  }, [content, activePalette]);
-
-  useEffect(() => {
-    const image = activeTheme.backgroundImage;
-
-    if (previousObjectUrl.current && previousObjectUrl.current !== image) {
-      URL.revokeObjectURL(previousObjectUrl.current);
-      previousObjectUrl.current = "";
-    }
-
-    if (image.startsWith("blob:")) {
-      previousObjectUrl.current = image;
-    }
-
-    return () => {
-      if (previousObjectUrl.current) {
-        URL.revokeObjectURL(previousObjectUrl.current);
-        previousObjectUrl.current = "";
-      }
-    };
-  }, [activeTheme.backgroundImage]);
+export function LiveThemePreview({ content, mode, theme }: LiveThemePreviewProps) {
+  const stored = normalizeThemeForStorage(theme);
+  const normalized = normalizeSiteTheme(stored);
+  const active = mode === "dark" ? normalized : normalized.light;
+  const raw = mode === "dark" ? stored : stored.light;
+  const previewMapping = buildPreviewThemeMapping(stored, mode);
+  const style = {
+    ...themeCssVariables(stored),
+    "--accent": active.accent,
+    "--accent-alt": active.accentAlt,
+    "--background": active.background,
+    "--foreground": active.foreground,
+    "--muted": active.muted,
+    "--line": active.line,
+    "--panel": active.panel,
+    "--panel-strong": active.panelStrong,
+    "--ink": active.ink,
+    "--preview-wallpaper": raw.backgroundImage ? `url("${raw.backgroundImage}")` : "none"
+  } as CSSProperties;
+  const mapping = {
+    "data-accent": previewMapping.accent,
+    "data-accent-alt": previewMapping.accentAlt,
+    "data-background": previewMapping.background,
+    "data-contrast": previewMapping.contrast,
+    "data-wallpaper": previewMapping.wallpaper ? "on" : "off",
+    "data-wallpaper-visibility": String(previewMapping.wallpaperVisibility),
+    "data-surface-visibility": String(previewMapping.surfaceVisibility),
+    "data-strong-scrim": String(previewMapping.strongScrim),
+    "data-medium-scrim": String(previewMapping.mediumScrim),
+    "data-radius": String(previewMapping.borderRadius),
+    "data-border-width": String(previewMapping.borderWidth),
+    "data-blur": String(previewMapping.blurStrength)
+  };
 
   return (
-    <div className={styles.deviceStage} style={snapshotTheme}>
-      <div className={styles.deviceSet}>
-        <ThemeDevice
+    <section
+      className={styles.previewStudio}
+      data-testid="live-theme-preview"
+      data-preview-mode={mode}
+      style={style}
+    >
+      <div className={styles.previewIntro}>
+        <div>
+          <span>Live composition</span>
+          <h2>One draft, three real viewports.</h2>
+          <p>
+            Editorial hierarchy, media, testimony, contact, wallpaper, surfaces, borders,
+            scrims, and blur all share the production derivation pipeline.
+          </p>
+        </div>
+        <div className={styles.previewLegend} aria-label="Preview status">
+          <span><i style={{ background: active.accent }} /> Primary</span>
+          <span><i style={{ background: active.accentAlt }} /> Secondary</span>
+          <span>{mode === "dark" ? "Moon" : "Sun"} · {raw.contrast}</span>
+        </div>
+      </div>
+
+      <div className={styles.deviceGrid}>
+        <PreviewDevice
           content={content}
           label="Desktop"
-          className={styles.desktopSnapshot}
-          lines={["Bio", "Services", "Lessons", "Contact"]}
+          viewport="desktop"
+          mapping={mapping}
         />
-        <ThemeDevice
+        <PreviewDevice
           content={content}
           label="Tablet"
-          className={styles.tabletSnapshot}
-          lines={["Services", "Lessons"]}
+          viewport="tablet"
+          mapping={mapping}
         />
-        <ThemeDevice content={content} label="Phone" className={styles.phoneSnapshot} lines={["Menu"]} />
+        <PreviewDevice
+          content={content}
+          label="Mobile"
+          viewport="mobile"
+          mapping={mapping}
+        />
       </div>
-    </div>
+    </section>
   );
 }
 
-function ThemeDevice({
+function PreviewDevice({
   content,
   label,
-  className,
-  lines
+  mapping,
+  viewport
 }: {
   content: SiteContent;
   label: string;
-  className: string;
-  lines: string[];
+  mapping: Record<string, string>;
+  viewport: "desktop" | "tablet" | "mobile";
 }) {
   return (
-    <article className={`${styles.snapshotDevice} ${className}`}>
-      <div className={styles.snapshotTop}>
-        <i />
+    <article
+      className={styles.device}
+      data-viewport={viewport}
+      data-testid={`preview-${viewport}`}
+      {...mapping}
+    >
+      <div className={styles.deviceLabel}>
         <span>{label}</span>
+        <i aria-hidden="true" />
       </div>
-      <div className={styles.snapshotScreen}>
-        <nav className={styles.snapshotNav}>
+      <div className={styles.deviceScreen}>
+        <div className={styles.previewWallpaper} aria-hidden="true" />
+        <div className={styles.previewScrim} aria-hidden="true" />
+        <nav className={styles.sampleNav}>
           <strong>GL</strong>
           <div>
-            {lines.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
+            <span>Bio</span>
+            <span>Events</span>
+            <span>Contact</span>
           </div>
         </nav>
-        <section className={styles.snapshotHero}>
-          <p>Jazz / Blues / Rock</p>
-          <h3>{content.siteTitle}</h3>
-          <span>{content.subtitle}</span>
-          <div>
-            <b>{content.primaryCta}</b>
-            <em>{content.secondaryCta}</em>
+        <div className={styles.sampleHero}>
+          <section>
+            <p>LIVE GUITAR · GUADALAJARA</p>
+            <h3>{content.siteTitle}</h3>
+            <span>{content.subtitle}</span>
+            <button type="button">{content.primaryCta}</button>
+          </section>
+          <div className={styles.sampleMedia} aria-label="Gallery and media sample">
+            <i />
+            <strong>After the downbeat</strong>
+            <span>Stage, studio, and rooms with a pulse.</span>
           </div>
-        </section>
-        <div className={styles.snapshotCards}>
-          {content.services.slice(0, 3).map((service) => (
-            <i key={service.title}>
-              <strong>{service.title}</strong>
-              <span />
-            </i>
-          ))}
+        </div>
+        <div className={styles.sampleLower}>
+          <blockquote>
+            “The room changed as soon as the first phrase landed.”
+            <span>Private event · Guadalajara</span>
+          </blockquote>
+          <aside>
+            <span>CONTACT</span>
+            <strong>Build the right atmosphere.</strong>
+            <i>Book a date ↗</i>
+          </aside>
         </div>
       </div>
     </article>
