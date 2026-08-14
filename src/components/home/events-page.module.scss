@@ -31,6 +31,8 @@
   content: "";
   inset: 0 0 auto;
   height: 44rem;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
   opacity: var(--theme-wallpaper-opacity, 0.56);
   position: absolute;
   z-index: -2;
@@ -56,6 +58,7 @@
   background-size: 82px 82px;
   content: "";
   inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 75%);
   mask-image: linear-gradient(to bottom, #000, transparent 75%);
   pointer-events: none;
   position: absolute;
@@ -92,7 +95,7 @@
 }
 
 .brand span {
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 50%;
   display: grid;
   font-family: var(--font-display);
@@ -119,7 +122,7 @@
 .languageToggle {
   align-items: center;
   background: rgba(255, 247, 234, 0.08);
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 999px;
   color: var(--muted);
   cursor: pointer;
@@ -208,7 +211,7 @@
 }
 
 .secondaryButton {
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   color: var(--foreground);
 }
 
@@ -223,7 +226,7 @@
     linear-gradient(90deg, rgba(255, 250, 240, 0.12) 1px, transparent 1px),
     linear-gradient(rgba(255, 250, 240, 0.1) 1px, transparent 1px);
   background-size: 4.5rem 4.5rem;
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 2.4rem;
   content: "";
   inset: 2rem 0 0 2.8rem;
@@ -231,7 +234,7 @@
 }
 
 .heroMedia img {
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 2rem;
   box-shadow: 0 2rem 6rem rgba(0, 0, 0, 0.42);
   filter: sepia(0.16) saturate(0.82) contrast(1.18) brightness(0.86);
@@ -260,8 +263,8 @@
 }
 
 .statement {
-  border-bottom: 1px solid var(--line);
-  border-top: 1px solid var(--line);
+  border-bottom: var(--theme-border-width, 1px) solid var(--line);
+  border-top: var(--theme-border-width, 1px) solid var(--line);
   display: grid;
   gap: 2rem;
   grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
@@ -293,7 +296,7 @@
 .formatCard,
 .photoWall figure {
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 1.6rem;
   overflow: hidden;
 }
@@ -404,7 +407,7 @@
   background:
     radial-gradient(circle at 18% 14%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 14rem),
     linear-gradient(150deg, rgba(255, 247, 234, 0.08), rgba(255, 247, 234, 0.025));
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 1.8rem;
   grid-column: span 2;
   margin: 0;
@@ -567,7 +570,7 @@
   background:
     radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--accent) 32%, transparent), transparent 16rem),
     linear-gradient(135deg, var(--panel-strong), transparent);
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 2rem;
   content: "";
   inset: 0;

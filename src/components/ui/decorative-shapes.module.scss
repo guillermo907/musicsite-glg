@@ -1,0 +1,275 @@
+.root {
+  color: var(--shape-primary-local);
+  opacity: var(--shape-opacity-local);
+  overflow: visible;
+  pointer-events: none;
+  user-select: none;
+}
+
+.root svg {
+  display: block;
+  height: 100%;
+  overflow: visible;
+  width: 100%;
+}
+
+.root path,
+.root ellipse {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.gallery {
+  --shape-overscan-x: clamp(4rem, 9vw, 11rem);
+
+  animation: shapeDrift 20s ease-in-out infinite alternate;
+  height: 92%;
+  inset-inline: calc(50% - 50vw - var(--shape-overscan-x));
+  overflow: visible;
+  position: absolute;
+  top: -4%;
+}
+
+.services {
+  --shape-overscan-x: clamp(5rem, 10vw, 12rem);
+
+  height: clamp(9rem, 13vw, 12rem);
+  inset-inline: calc(50% - 50vw - var(--shape-overscan-x));
+  max-width: none;
+  position: absolute;
+  top: 1rem;
+  z-index: -1;
+}
+
+.testimonials {
+  --shape-overscan-x: clamp(7rem, 12vw, 14rem);
+  --testimonial-rotation: -1.5deg;
+
+  bottom: clamp(-14rem, -11vw, -10rem);
+  height: clamp(19rem, 27vw, 28rem);
+  inset-inline: calc(50% - 50vw - var(--shape-overscan-x));
+  max-width: none;
+  position: absolute;
+  transform: rotate(var(--testimonial-rotation));
+  transform-origin: center;
+  z-index: -1;
+}
+
+.testimonials[data-shape-preset="orbit"] {
+  --shape-overscan-x: clamp(18rem, 24vw, 30rem);
+  --testimonial-rotation: -5deg;
+
+  bottom: clamp(-16rem, -13vw, -11rem);
+  height: clamp(24rem, 34vw, 34rem);
+}
+
+.testimonials[data-shape-preset="cadence"] {
+  --testimonial-rotation: 1.5deg;
+
+  bottom: clamp(-13rem, -10vw, -9rem);
+  height: clamp(18rem, 24vw, 25rem);
+}
+
+.testimonials[data-shape-preset="fretwork"] {
+  --shape-overscan-x: clamp(8rem, 14vw, 17rem);
+  --testimonial-rotation: 0deg;
+
+  bottom: clamp(-12rem, -9vw, -8rem);
+  height: clamp(19rem, 25vw, 26rem);
+}
+
+.preview {
+  inset: -24% -20%;
+  overflow: visible;
+  position: absolute;
+}
+
+.compact {
+  background:
+    radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--shape-secondary-local) 16%, transparent), transparent 42%),
+    rgba(255, 255, 255, 0.025);
+  border-radius: 14px;
+  height: 9rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.compact svg {
+  -webkit-mask-image: radial-gradient(ellipse 82% 84% at 50% 50%, #000 48%, transparent 100%);
+  mask-image: radial-gradient(ellipse 82% 84% at 50% 50%, #000 48%, transparent 100%);
+  transform: translateX(-10%);
+  width: 125%;
+}
+
+.natural .bloom {
+  opacity: 0.2;
+  stroke-width: 118;
+}
+
+.natural .band {
+  mix-blend-mode: screen;
+  opacity: 0.72;
+  stroke-width: 54;
+}
+
+.natural .core {
+  opacity: 0.92;
+  stroke-width: 3;
+}
+
+.natural .signal {
+  opacity: 0.42;
+  stroke-dasharray: 3 11;
+  stroke-width: 2;
+}
+
+.orbit ellipse {
+  opacity: 0.72;
+  stroke-width: 3;
+}
+
+.orbit ellipse:nth-child(2) {
+  opacity: 0.46;
+  stroke-dasharray: 8 15;
+  stroke-width: 2;
+}
+
+.orbit ellipse:nth-child(3) {
+  opacity: 0.3;
+  stroke-width: 22;
+}
+
+.orbit path {
+  opacity: 0.38;
+  stroke-dasharray: 3 13;
+  stroke-width: 2;
+}
+
+.cadence > path:first-child {
+  opacity: 0.78;
+  stroke-width: 28;
+}
+
+.cadence > path:nth-child(2) {
+  opacity: 0.48;
+  stroke-dasharray: 4 13;
+  stroke-width: 3;
+}
+
+.cadence > path:nth-child(3) {
+  opacity: 0.28;
+  stroke-width: 1.5;
+}
+
+.fretwork > path:first-child {
+  opacity: 0.55;
+  stroke-width: 9;
+}
+
+.fretwork > path:nth-child(2) {
+  opacity: 0.35;
+  stroke-width: 2;
+}
+
+.fretwork > path:nth-child(3) {
+  opacity: 0.9;
+  stroke-width: 4;
+}
+
+.services .natural .bloom,
+.testimonials .natural .bloom {
+  opacity: 0.16;
+  stroke-width: 72;
+}
+
+.services .natural .band,
+.testimonials .natural .band {
+  opacity: 0.5;
+  stroke-width: 28;
+}
+
+.compact .bloom,
+.preview .bloom {
+  opacity: 0.08;
+  stroke-width: 46;
+}
+
+.compact .band,
+.preview .band {
+  opacity: 0.56;
+  stroke-width: 20;
+}
+
+.compact .core,
+.preview .core {
+  stroke-width: 2;
+}
+
+@media (max-width: 620px) {
+  .gallery {
+    --shape-overscan-x: 7rem;
+
+    height: 104%;
+    top: -3%;
+  }
+
+  .gallery .natural .bloom {
+    opacity: 0.16;
+    stroke-width: 84;
+  }
+
+  .gallery .natural .band {
+    opacity: 0.62;
+    stroke-width: 34;
+  }
+
+  .services {
+    --shape-overscan-x: 4rem;
+
+    height: 7.5rem;
+    top: 0.25rem;
+  }
+
+  .testimonials {
+    --shape-overscan-x: 4.5rem;
+
+    bottom: -7rem;
+    height: 15rem;
+  }
+
+  .testimonials[data-shape-preset="orbit"] {
+    --shape-overscan-x: 12rem;
+
+    bottom: -9rem;
+    height: 19rem;
+  }
+
+  .testimonials[data-shape-preset="cadence"] {
+    bottom: -6.5rem;
+    height: 14rem;
+  }
+
+  .testimonials[data-shape-preset="fretwork"] {
+    --shape-overscan-x: 6rem;
+
+    bottom: -6.5rem;
+    height: 16rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery {
+    animation: none;
+  }
+}
+
+@keyframes shapeDrift {
+  from {
+    transform: translate3d(-4px, 0, 0) rotate(-0.2deg);
+  }
+
+  to {
+    transform: translate3d(5px, 4px, 0) rotate(0.35deg);
+  }
+}

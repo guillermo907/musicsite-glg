@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { MoonIcon, SunIcon } from "@/components/ui/vector-icons";
 import styles from "./theme-mode-toggle.module.scss";
 
 type ThemeMode = "dark" | "light";
@@ -86,8 +87,8 @@ export function ThemeModeToggle() {
       data-testid="public-theme-toggle"
     >
       <span className={styles.track} aria-hidden="true">
-        <span className={styles.sun}>☀</span>
-        <span className={styles.moon}>☾</span>
+        <SunIcon className={styles.sun} />
+        <MoonIcon className={styles.moon} />
         <span className={styles.knob} />
       </span>
     </button>

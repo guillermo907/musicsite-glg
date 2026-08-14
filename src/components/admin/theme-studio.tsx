@@ -21,7 +21,13 @@ import {
   sanitizeWallpaperUrl
 } from "@/lib/theme-contrast";
 import { serializeThemeDraft } from "@/lib/theme-payload";
+import {
+  DecorativeShapes,
+  decorativeShapeOptions
+} from "@/components/ui/decorative-shapes";
+import { MoonIcon, OrbitIcon, SunIcon } from "@/components/ui/vector-icons";
 import type {
+  DecorativeShapeSettings,
   SiteContent,
   SiteTheme,
   ThemeContrastMode,
@@ -34,6 +40,7 @@ import styles from "./admin-dashboard.module.scss";
 
 type ThemeStudioProps = {
   content: SiteContent;
+  contentStatus: "draft" | "saved";
   initialTheme: SiteTheme;
   initialHistory: ThemeRevision[];
 };
@@ -122,6 +129,7 @@ const surfaceControls: Array<{
 
 export function ThemeStudio({
   content,
+  contentStatus,
   initialHistory,
   initialTheme
 }: ThemeStudioProps) {
@@ -171,6 +179,16 @@ export function ThemeStudio({
     commitDraft((current) => ({
       ...current,
       surface: { ...current.surface, [key]: value }
+    }));
+  }
+
+  function updateDecorativeShape<K extends keyof DecorativeShapeSettings>(
+    key: K,
+    value: DecorativeShapeSettings[K]
+  ) {
+    commitDraft((current) => ({
+      ...current,
+      decorativeShapes: { ...current.decorativeShapes, [key]: value }
     }));
   }
 
@@ -280,7 +298,7 @@ export function ThemeStudio({
               aria-pressed={mode === "dark"}
               onClick={() => setMode("dark")}
             >
-              <span aria-hidden="true">☾</span> Dark
+              <MoonIcon /> Dark
             </button>
             <button
               type="button"
@@ -288,7 +306,7 @@ export function ThemeStudio({
               aria-pressed={mode === "light"}
               onClick={() => setMode("light")}
             >
-              <span aria-hidden="true">☀</span> Light
+              <SunIcon /> Light
             </button>
           </div>
           <button
@@ -477,7 +495,7 @@ export function ThemeStudio({
 
           <ControlSection
             eyebrow="03"
-            title="Surfaces, shape & blur"
+            title="Surfaces & blur"
             description="Global controls shared by both modes and every public themed surface."
           >
             <div className={styles.sliderGrid}>
@@ -491,16 +509,89 @@ export function ThemeStudio({
               ))}
             </div>
           </ControlSection>
+
+          <ControlSection
+            eyebrow="04"
+            title="Decorative shapes"
+            description="A restrained shared composition for the gallery and selected open spaces."
+          >
+            <div className={styles.shapePresetGrid} data-testid="shape-presets">
+              {decorativeShapeOptions.map((option) => {
+                const optionSettings = {
+                  ...draft.decorativeShapes,
+                  preset: option.preset
+                };
+
+                return (
+                  <button
+                    key={option.preset}
+                    type="button"
+                    aria-pressed={draft.decorativeShapes.preset === option.preset}
+                    data-testid={`shape-preset-${option.preset}`}
+                    onClick={() => updateDecorativeShape("preset", option.preset)}
+                  >
+                    <DecorativeShapes
+                      className={styles.shapeOptionPreview}
+                      placement="compact"
+                      settings={optionSettings}
+                    />
+                    <span>{option.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className={styles.shapeColorGrid}>
+              <ShapeColorControl
+                id="shape-primary"
+                label="Primary color"
+                value={draft.decorativeShapes.primaryColor}
+                onChange={(value) => updateDecorativeShape("primaryColor", value)}
+              />
+              <ShapeColorControl
+                id="shape-secondary"
+                label="Secondary color"
+                value={draft.decorativeShapes.secondaryColor}
+                onChange={(value) => updateDecorativeShape("secondaryColor", value)}
+              />
+              <RangeControl
+                token="intensity"
+                label="Intensity / opacity"
+                helper="Shared vector presence across every selected placement."
+                min={0}
+                max={100}
+                unit="%"
+                value={draft.decorativeShapes.intensity}
+                onChange={(value) => updateDecorativeShape("intensity", value)}
+              />
+            </div>
+            <div className={styles.shapeLivePreview} data-testid="shape-live-preview">
+              <span>Live preview</span>
+              <DecorativeShapes placement="compact" settings={draft.decorativeShapes} />
+            </div>
+          </ControlSection>
         </div>
 
         <div className={styles.previewColumn}>
-          <LiveThemePreview content={content} mode={mode} theme={draft} />
+          <LiveThemePreview
+            content={content}
+            contentStatus={contentStatus}
+            mode={mode}
+            theme={draft}
+          />
 
           <section className={styles.savePanel}>
             <div>
-              <span>{dirty ? "Unsaved draft" : "Saved theme"}</span>
+              <span>
+                {contentStatus === "draft"
+                  ? "Unsaved content"
+                  : dirty
+                    ? "Unsaved theme"
+                    : "Saved configuration"}
+              </span>
               <strong>
-                {dirty
+                {contentStatus === "draft"
+                  ? "The preview includes content that is not public yet."
+                  : dirty
                   ? "Previewing changes that are not public yet."
                   : "The editor and public site agree."}
               </strong>
@@ -626,6 +717,53 @@ function ColorControl({
   );
 }
 
+function ShapeColorControl({
+  id,
+  label,
+  onChange,
+  value
+}: {
+  id: string;
+  label: string;
+  onChange: (value: string) => void;
+  value: string;
+}) {
+  return (
+    <label className={styles.shapeColorControl} htmlFor={id}>
+      <span>{label}</span>
+      <span>
+        <input
+          type="color"
+          value={value}
+          aria-label={`${label} color picker`}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        <input
+          id={id}
+          type="text"
+          inputMode="text"
+          value={value.toUpperCase()}
+          pattern="^#[0-9A-Fa-f]{6}$"
+          maxLength={7}
+          spellCheck={false}
+          data-testid={id}
+          aria-label={`${label} hexadecimal color`}
+          onChange={(event) => {
+            if (/^#[0-9A-Fa-f]{6}$/.test(event.target.value)) {
+              event.currentTarget.setCustomValidity("");
+              onChange(event.target.value);
+            } else {
+              event.currentTarget.setCustomValidity(
+                "Enter a six-digit hexadecimal color, for example #D9A441."
+              );
+            }
+          }}
+        />
+      </span>
+    </label>
+  );
+}
+
 function RangeControl({
   helper,
   label,
@@ -641,7 +779,7 @@ function RangeControl({
   max: number;
   min: number;
   onChange: (value: number) => void;
-  token: keyof ThemeSurfaceSettings;
+  token: keyof ThemeSurfaceSettings | keyof DecorativeShapeSettings;
   unit: string;
   value: number;
 }) {
@@ -701,7 +839,7 @@ function ThemeHistory({
       </header>
       {revisions.length === 0 ? (
         <div className={styles.historyEmpty}>
-          <span aria-hidden="true">◌</span>
+          <OrbitIcon />
           <strong>No previous themes yet.</strong>
           <p>Your first distinct save creates the first recovery point.</p>
         </div>

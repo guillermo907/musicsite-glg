@@ -1,36 +1,30 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { normalizeSiteTheme, normalizeThemeForStorage, themeCssVariables } from "@/lib/theme-contrast";
-import { buildPreviewThemeMapping } from "@/lib/preview-theme";
-import type { SiteContent, SiteTheme } from "@/lib/types";
+import { useState, type CSSProperties } from "react";
+import { DecorativeShapes } from "@/components/ui/decorative-shapes";
+import { ArrowUpRightIcon } from "@/components/ui/vector-icons";
+import { buildHomeViewModel, type HomeViewModel } from "@/lib/home-view-model";
+import { normalizeSiteTheme, normalizeThemeForStorage } from "@/lib/theme-contrast";
+import { buildPreviewThemeMapping, buildPreviewThemeStyle } from "@/lib/preview-theme";
+import type { SiteContent, SiteLocale, SiteTheme } from "@/lib/types";
 import styles from "./admin-dashboard.module.scss";
 
 type LiveThemePreviewProps = {
   content: SiteContent;
+  contentStatus: "draft" | "saved";
   mode: "dark" | "light";
   theme: SiteTheme;
 };
 
-export function LiveThemePreview({ content, mode, theme }: LiveThemePreviewProps) {
+export function LiveThemePreview({ content, contentStatus, mode, theme }: LiveThemePreviewProps) {
+  const [locale, setLocale] = useState<SiteLocale>("es");
   const stored = normalizeThemeForStorage(theme);
   const normalized = normalizeSiteTheme(stored);
   const active = mode === "dark" ? normalized : normalized.light;
   const raw = mode === "dark" ? stored : stored.light;
+  const viewModel = buildHomeViewModel(content, locale);
   const previewMapping = buildPreviewThemeMapping(stored, mode);
-  const style = {
-    ...themeCssVariables(stored),
-    "--accent": active.accent,
-    "--accent-alt": active.accentAlt,
-    "--background": active.background,
-    "--foreground": active.foreground,
-    "--muted": active.muted,
-    "--line": active.line,
-    "--panel": active.panel,
-    "--panel-strong": active.panelStrong,
-    "--ink": active.ink,
-    "--preview-wallpaper": raw.backgroundImage ? `url("${raw.backgroundImage}")` : "none"
-  } as CSSProperties;
+  const style = buildPreviewThemeStyle(stored, mode) as CSSProperties;
   const mapping = {
     "data-accent": previewMapping.accent,
     "data-accent-alt": previewMapping.accentAlt,
@@ -43,12 +37,17 @@ export function LiveThemePreview({ content, mode, theme }: LiveThemePreviewProps
     "data-medium-scrim": String(previewMapping.mediumScrim),
     "data-radius": String(previewMapping.borderRadius),
     "data-border-width": String(previewMapping.borderWidth),
-    "data-blur": String(previewMapping.blurStrength)
+    "data-blur": String(previewMapping.blurStrength),
+    "data-shape-preset": previewMapping.shapePreset,
+    "data-shape-primary": previewMapping.shapePrimary,
+    "data-shape-secondary": previewMapping.shapeSecondary,
+    "data-shape-intensity": String(previewMapping.shapeIntensity)
   };
 
   return (
     <section
       className={styles.previewStudio}
+      data-preview-content-status={contentStatus}
       data-testid="live-theme-preview"
       data-preview-mode={mode}
       style={style}
@@ -66,27 +65,47 @@ export function LiveThemePreview({ content, mode, theme }: LiveThemePreviewProps
           <span><i style={{ background: active.accent }} /> Primary</span>
           <span><i style={{ background: active.accentAlt }} /> Secondary</span>
           <span>{mode === "dark" ? "Moon" : "Sun"} · {raw.contrast}</span>
+          <span className={styles.previewContentStatus} data-status={contentStatus}>
+            {contentStatus === "saved"
+              ? "Saved content · public parity"
+              : "Content draft · not public yet"}
+          </span>
+          <div className={styles.previewLocaleToggle} aria-label="Preview language">
+            {(["es", "en"] as const).map((option) => (
+              <button
+                aria-pressed={locale === option}
+                key={option}
+                onClick={() => setLocale(option)}
+                type="button"
+              >
+                {option.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       <div className={styles.deviceGrid}>
         <PreviewDevice
-          content={content}
           label="Desktop"
           viewport="desktop"
           mapping={mapping}
+          shapeSettings={stored.decorativeShapes}
+          viewModel={viewModel}
         />
         <PreviewDevice
-          content={content}
           label="Tablet"
           viewport="tablet"
           mapping={mapping}
+          shapeSettings={stored.decorativeShapes}
+          viewModel={viewModel}
         />
         <PreviewDevice
-          content={content}
           label="Mobile"
           viewport="mobile"
           mapping={mapping}
+          shapeSettings={stored.decorativeShapes}
+          viewModel={viewModel}
         />
       </div>
     </section>
@@ -94,16 +113,21 @@ export function LiveThemePreview({ content, mode, theme }: LiveThemePreviewProps
 }
 
 function PreviewDevice({
-  content,
   label,
   mapping,
+  shapeSettings,
+  viewModel,
   viewport
 }: {
-  content: SiteContent;
   label: string;
   mapping: Record<string, string>;
+  shapeSettings: SiteTheme["decorativeShapes"];
+  viewModel: HomeViewModel;
   viewport: "desktop" | "tablet" | "mobile";
 }) {
+  const { labels, localized, previewVideo } = viewModel;
+  const testimonial = localized.testimonials[0];
+
   return (
     <article
       className={styles.device}
@@ -121,33 +145,59 @@ function PreviewDevice({
         <nav className={styles.sampleNav}>
           <strong>GL</strong>
           <div>
-            <span>Bio</span>
-            <span>Events</span>
-            <span>Contact</span>
+            <span>{labels.bio}</span>
+            <span>{labels.events}</span>
+            <span>{labels.contact}</span>
           </div>
         </nav>
         <div className={styles.sampleHero}>
           <section>
-            <p>LIVE GUITAR · GUADALAJARA</p>
-            <h3>{content.siteTitle}</h3>
-            <span>{content.subtitle}</span>
-            <button type="button">{content.primaryCta}</button>
+            <p>{labels.kicker}</p>
+            <h3>{localized.siteTitle}</h3>
+            <span>{localized.subtitle}</span>
+            <button tabIndex={-1} type="button">{localized.primaryCta}</button>
           </section>
-          <div className={styles.sampleMedia} aria-label="Gallery and media sample">
-            <i />
-            <strong>After the downbeat</strong>
-            <span>Stage, studio, and rooms with a pulse.</span>
+          <div className={styles.sampleIdentity} aria-label={labels.identityTop}>
+            <i aria-hidden="true" />
+            <i aria-hidden="true" />
+            <i aria-hidden="true" />
+            <p>{labels.identityTop}</p>
+            <strong>{labels.identityMain}</strong>
+            <small>{labels.identitySmall}</small>
           </div>
         </div>
         <div className={styles.sampleLower}>
-          <blockquote>
-            “The room changed as soon as the first phrase landed.”
-            <span>Private event · Guadalajara</span>
-          </blockquote>
+          <DecorativeShapes
+            className={styles.sampleTestimonialRibbon}
+            placement="preview"
+            settings={shapeSettings}
+          />
+          {previewVideo ? (
+            <figure
+              className={styles.sampleVideo}
+              style={{
+                "--sample-video-poster": previewVideo.poster
+                  ? `url("${previewVideo.poster.replaceAll('"', '\\"')}")`
+                  : "none"
+              } as CSSProperties}
+            >
+              <strong>{previewVideo.title}</strong>
+              <span>{previewVideo.eyebrow}</span>
+            </figure>
+          ) : null}
+          {testimonial ? (
+            <blockquote>
+              “{testimonial.quote}”
+              <span>{testimonial.name} · {testimonial.role}</span>
+            </blockquote>
+          ) : null}
           <aside>
-            <span>CONTACT</span>
-            <strong>Build the right atmosphere.</strong>
-            <i>Book a date ↗</i>
+            <span>{labels.contactLabel}</span>
+            <strong>{localized.contactTitle}</strong>
+            <i>
+              {localized.primaryCta}
+              <ArrowUpRightIcon />
+            </i>
           </aside>
         </div>
       </div>

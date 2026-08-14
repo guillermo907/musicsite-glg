@@ -1,4 +1,8 @@
-import { normalizeSiteTheme, normalizeThemeForStorage } from "./theme-contrast";
+import {
+  normalizeSiteTheme,
+  normalizeThemeForStorage,
+  themeCssVariables
+} from "./theme-contrast";
 
 export function buildPreviewThemeMapping(theme: unknown, mode: "dark" | "light") {
   const stored = normalizeThemeForStorage(theme);
@@ -6,6 +10,7 @@ export function buildPreviewThemeMapping(theme: unknown, mode: "dark" | "light")
   const active = mode === "dark" ? normalized : normalized.light;
   const raw = mode === "dark" ? stored : stored.light;
   const surface = stored.surface;
+  const decorativeShapes = stored.decorativeShapes;
 
   return {
     accent: active.accent,
@@ -19,6 +24,32 @@ export function buildPreviewThemeMapping(theme: unknown, mode: "dark" | "light")
     mediumScrim: surface.mediumScrim,
     borderRadius: surface.borderRadius,
     borderWidth: surface.borderWidth,
-    blurStrength: surface.blurStrength
+    blurStrength: surface.blurStrength,
+    shapePreset: decorativeShapes.preset,
+    shapePrimary: decorativeShapes.primaryColor,
+    shapeSecondary: decorativeShapes.secondaryColor,
+    shapeIntensity: decorativeShapes.intensity
+  };
+}
+
+export function buildPreviewThemeStyle(theme: unknown, mode: "dark" | "light") {
+  const stored = normalizeThemeForStorage(theme);
+  const normalized = normalizeSiteTheme(stored);
+  const active = mode === "dark" ? normalized : normalized.light;
+  const variables = themeCssVariables(stored);
+
+  return {
+    ...variables,
+    "--accent": active.accent,
+    "--accent-alt": active.accentAlt,
+    "--background": active.background,
+    "--foreground": active.foreground,
+    "--muted": active.muted,
+    "--line": active.line,
+    "--panel": active.panel,
+    "--panel-strong": active.panelStrong,
+    "--ink": active.ink,
+    "--preview-wallpaper":
+      variables[mode === "dark" ? "--theme-wallpaper-dark" : "--theme-wallpaper-light"]
   };
 }

@@ -1,22 +1,29 @@
 "use client";
 
-import type { GalleryItem, SiteContent } from "@/lib/types";
+import { buildHomeViewModel } from "@/lib/home-view-model";
+import type { GalleryItem, SiteContent, SiteLocale } from "@/lib/types";
+import { getYouTubeEmbedUrl, getYouTubeVideoId } from "@/lib/video";
 import Image from "next/image";
 import { useEffect, useSyncExternalStore } from "react";
+import { DecorativeShapes } from "@/components/ui/decorative-shapes";
+import {
+  ArrowUpRightIcon,
+  NumberMarker,
+  PlayIcon
+} from "@/components/ui/vector-icons";
 import { SignalBurst } from "./signal-burst";
 import { ThemeModeToggle } from "./theme-mode-toggle";
+import { VideoShowcase } from "./video-showcase";
 import styles from "./home-page.module.scss";
 
 type HomePageProps = {
   content: SiteContent;
 };
 
-type Locale = "en" | "es";
-
 let localeHydrated = false;
-let volatileLocale: Locale = "es";
+let volatileLocale: SiteLocale = "es";
 
-function getStoredLocale(): Locale {
+function getStoredLocale(): SiteLocale {
   if (typeof window === "undefined") {
     return "es";
   }
@@ -52,7 +59,7 @@ function subscribeLocale(callback: () => void) {
   };
 }
 
-function setStoredLocale(locale: Locale) {
+function setStoredLocale(locale: SiteLocale) {
   volatileLocale = locale;
 
   try {
@@ -65,128 +72,20 @@ function setStoredLocale(locale: Locale) {
 }
 
 export function HomePage({ content }: HomePageProps) {
-  const locale = useSyncExternalStore<Locale>(subscribeLocale, getStoredLocale, () => "es");
+  const locale = useSyncExternalStore<SiteLocale>(subscribeLocale, getStoredLocale, () => "es");
 
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  const localized: SiteContent = {
-    ...content,
-    ...(locale === "es" ? content.locales?.es : undefined),
-    theme: content.theme,
-    seo: content.seo,
-    socialLinks: content.socialLinks,
-    locales: content.locales
-  };
-
-  const labels =
-    locale === "es"
-      ? {
-          bio: "Bio",
-          services: "Servicios",
-          events: "Eventos",
-          contact: "Contacto",
-          kicker: "Jazz para bodas / música en vivo / trabajo de estudio",
-          bioLabel: "Trayectoria",
-          servicesLabel: "Servicios",
-          servicesTitle: "Formatos pensados para eventos y producción.",
-          galleryLabel: "Galería",
-          galleryTitle: "El espacio cambia cuando entra la guitarra.",
-          galleryArchiveLabel: "Archivo vivo",
-          galleryLegacyIntro:
-            "Escenarios nocturnos, celebraciones, ensayos y sesiones: espacios distintos, un pulso atento.",
-          galleryCredits: {
-            anchor: "EN VIVO / GUADALAJARA",
-            booking: "EVENTO PRIVADO / ENSEMBLE",
-            intimate: "ENTRE TOMAS / ENSAYO",
-            studio: "SESIÓN / ESTUDIO",
-            archive: "ARCHIVO / DETALLE"
-          },
-          galleryLegacyCopy: {
-            anchor: {
-              title: "La noche toma forma.",
-              description: "Guitarra eléctrica, banda y un cuarto que empieza a responder.",
-              alt: "Guillermo toca guitarra eléctrica con una banda bajo luces violetas en un foro nocturno."
-            },
-            intimate: {
-              title: "Entre tomas.",
-              description: "Ensayo, arreglos y conversación musical.",
-              alt: "Guillermo ensaya guitarra de cerca con otros músicos en un espacio íntimo."
-            },
-            studio: {
-              title: "Detrás del vidrio.",
-              description: "Sesión, escucha y oficio compartido.",
-              alt: "Vista en blanco y negro desde el control mientras Guillermo graba guitarra con un ensamble."
-            }
-          },
-          galleryInvitation: "¿Qué clase de noche estás imaginando?",
-          galleryInvitationDetail: "Cuéntame el espacio, la fecha y el pulso.",
-          galleryInvitationLink: "Hablemos de la música",
-          galleryEmpty: "Nuevas fotografías en preparación.",
-          galleryLinkLabel: "Ver más fotografías de presentaciones",
-          videoLabel: "Video",
-          contactLabel: "Contacto",
-          identitySmall: "Bodas, fiesta, arreglos y sesión",
-          identityTop: "Guitarra con criterio",
-          identityMain: "Jazz / Latin / Popular",
-          languageLabel: "Cambiar idioma"
-        }
-      : {
-          bio: "Bio",
-          services: "Services",
-          events: "Events",
-          contact: "Contact",
-          kicker: "Wedding jazz / live music / studio guitar",
-          bioLabel: "Background",
-          servicesLabel: "Services",
-          servicesTitle: "Formats built for events and production.",
-          galleryLabel: "Gallery",
-          galleryTitle: "The room changes when the guitar enters.",
-          galleryArchiveLabel: "Living archive",
-          galleryLegacyIntro:
-            "Late-night stages, celebrations, rehearsals, and sessions — different rooms, one attentive pulse.",
-          galleryCredits: {
-            anchor: "LIVE / GUADALAJARA",
-            booking: "PRIVATE EVENT / ENSEMBLE",
-            intimate: "BETWEEN TAKES / REHEARSAL",
-            studio: "SESSION / STUDIO",
-            archive: "ARCHIVE / DETAIL"
-          },
-          galleryLegacyCopy: {
-            anchor: {
-              title: "The night takes shape.",
-              description: "Electric guitar, a band, and a room beginning to answer.",
-              alt: "Guillermo plays electric guitar with a band under violet light at a late-night venue."
-            },
-            intimate: {
-              title: "Between takes.",
-              description: "Rehearsal, arrangements, and musical conversation.",
-              alt: "Guillermo rehearses guitar at close range with fellow musicians in an intimate room."
-            },
-            studio: {
-              title: "Behind the glass.",
-              description: "Session work, listening, and shared craft.",
-              alt: "A black-and-white view through the control-room glass as Guillermo records with an ensemble."
-            }
-          },
-          galleryInvitation: "What kind of night are you imagining?",
-          galleryInvitationDetail: "Tell me the room, the date, and the pulse.",
-          galleryInvitationLink: "Talk about the music",
-          galleryEmpty: "New photographs are being prepared.",
-          galleryLinkLabel: "View more performance photographs",
-          videoLabel: "Video",
-          contactLabel: "Contact",
-          identitySmall: "Weddings, parties, arrangements, session work",
-          identityTop: "Tasteful guitar work",
-          identityMain: "Jazz / Latin / Popular",
-          languageLabel: "Change language"
-        };
+  const { labels, localized } = buildHomeViewModel(content, locale);
   const hasLessons = localized.lessonPackages.length > 0;
+  const hasVideos = localized.videos.length > 0;
   const galleryItems = prepareGalleryItems(localized.gallery);
+  const shapeSettings = localized.theme.decorativeShapes;
 
   return (
-    <main className={styles.page} data-theme-scope>
+    <main className={styles.page} data-locale={locale} data-theme-scope>
       <nav className={styles.nav} aria-label="Main navigation">
         <a className={styles.brand} href="#top">
           <span>GL</span>
@@ -196,7 +95,8 @@ export function HomePage({ content }: HomePageProps) {
           <a href="#bio">{labels.bio}</a>
           <a href="#services">{labels.services}</a>
           <a href="/events">{labels.events}</a>
-          {hasLessons ? <a href="#lessons">{locale === "es" ? "Clases" : "Lessons"}</a> : null}
+          {hasLessons ? <a href="#lessons">{labels.lessons}</a> : null}
+          {hasVideos ? <a href="#performances">{labels.videos}</a> : null}
           <a href="#contact">{labels.contact}</a>
           <LanguageToggle locale={locale} onChange={setStoredLocale} label={labels.languageLabel} />
           <ThemeModeToggle />
@@ -267,7 +167,8 @@ export function HomePage({ content }: HomePageProps) {
         </div>
       </section>
 
-      <section id="services" className={styles.section}>
+      <section id="services" className={`${styles.section} ${styles.decoratedSection}`}>
+        <DecorativeShapes placement="services" settings={shapeSettings} />
         <div className={styles.sectionHeader}>
           <p className={styles.sectionLabel}>{labels.servicesLabel}</p>
           <h2>{labels.servicesTitle}</h2>
@@ -312,60 +213,28 @@ export function HomePage({ content }: HomePageProps) {
         <p className={styles.bookingInfo}>{localized.bookingInfo}</p>
       )}
 
-      {localized.videoUrl ? (
-        <section className={`${styles.section} ${styles.videoSection}`} aria-label={localized.videoTitle}>
-          <div className={styles.videoCopy}>
-            <p className={styles.sectionLabel}>{labels.videoLabel}</p>
-            <h2>{localized.videoTitle}</h2>
-            <p>{localized.videoText}</p>
-          </div>
-          <VideoEmbed title={localized.videoTitle} url={localized.videoUrl} />
-        </section>
-      ) : null}
+      <VideoShowcase
+        intro={localized.videoText}
+        label={labels.videoLabel}
+        locale={locale}
+        title={localized.videoTitle}
+        videos={localized.videos}
+      />
 
       <section
         id="work"
         className={`${styles.section} ${styles.gallerySection}`}
         data-gallery-count={Math.min(galleryItems.length, 5)}
+        data-shape-preset={shapeSettings.preset}
       >
         <div className={styles.galleryAtmosphere} aria-hidden="true">
-          <span className={styles.galleryBloom} />
-          <span className={styles.galleryAperture} />
-          <svg
-            className={styles.galleryRibbon}
-            viewBox="0 0 1600 1180"
-            preserveAspectRatio="none"
-          >
-            <defs>
-              <linearGradient id="galleryRibbonColor" x1="0%" y1="30%" x2="100%" y2="70%">
-                <stop offset="0%" stopColor="var(--g-cyan)" />
-                <stop offset="24%" stopColor="var(--g-violet)" />
-                <stop offset="55%" stopColor="var(--g-magenta)" />
-                <stop offset="82%" stopColor="var(--g-coral)" />
-                <stop offset="100%" stopColor="var(--g-lime)" />
-              </linearGradient>
-              <filter id="galleryRibbonBlur" x="-25%" y="-25%" width="150%" height="150%">
-                <feGaussianBlur stdDeviation="44" />
-              </filter>
-            </defs>
-            <path
-              className={styles.galleryRibbonBloom}
-              d="M-180 150 C180 -40 390 95 515 340 C685 674 840 785 1070 530 C1280 298 1405 30 1770 250"
-              filter="url(#galleryRibbonBlur)"
-            />
-            <path
-              className={styles.galleryRibbonBand}
-              d="M-180 150 C180 -40 390 95 515 340 C685 674 840 785 1070 530 C1280 298 1405 30 1770 250"
-            />
-            <path
-              className={styles.galleryRibbonCore}
-              d="M-180 150 C180 -40 390 95 515 340 C685 674 840 785 1070 530 C1280 298 1405 30 1770 250"
-            />
-            <path
-              className={styles.gallerySignalLine}
-              d="M-120 235 C215 82 370 182 487 400 C650 705 834 860 1118 575 C1325 366 1450 160 1710 300"
-            />
-          </svg>
+          {shapeSettings.preset === "natural" ? (
+            <>
+              <span className={styles.galleryBloom} />
+              <span className={styles.galleryAperture} />
+            </>
+          ) : null}
+          <DecorativeShapes placement="gallery" settings={shapeSettings} />
         </div>
 
         <div className={styles.galleryShell}>
@@ -417,7 +286,10 @@ export function HomePage({ content }: HomePageProps) {
                     <span className={styles.galleryGrain} aria-hidden="true" />
                   </a>
                   <figcaption>
-                    <span className={styles.galleryNumber}>{String(index + 1).padStart(2, "0")}</span>
+                    <NumberMarker
+                      className={styles.galleryNumber}
+                      value={String(index + 1).padStart(2, "0")}
+                    />
                     <div>
                       <span className={styles.galleryCredit}>
                         {labels.galleryCredits[role]}
@@ -445,13 +317,14 @@ export function HomePage({ content }: HomePageProps) {
             </p>
             <a href={`mailto:${localized.contactEmail}?subject=${encodeURIComponent(locale === "es" ? "Música para mi evento" : "Music for my event")}`}>
               {labels.galleryInvitationLink}
-              <span aria-hidden="true">↗</span>
+              <ArrowUpRightIcon className={styles.inlineIcon} />
             </a>
           </div>
         </div>
       </section>
 
       <section className={styles.testimonials} aria-label="Testimonials">
+        <DecorativeShapes placement="testimonials" settings={shapeSettings} />
         {localized.testimonials.map((testimonial) => (
           <figure key={testimonial.name}>
             <blockquote>{testimonial.quote}</blockquote>
@@ -596,7 +469,7 @@ function getGalleryImageSizes(role: GalleryRole) {
   return `(max-width: 620px) ${role === "anchor" || role === "studio" ? "100vw" : role === "booking" ? "84vw" : "72vw"}, (max-width: 860px) ${role === "anchor" ? "76vw" : role === "studio" ? "68vw" : "48vw"}, ${desktopSizes[role]}`;
 }
 
-function formatPackagePrice(price: string, locale: Locale) {
+function formatPackagePrice(price: string, locale: SiteLocale) {
   if (locale !== "es") {
     return price;
   }
@@ -614,7 +487,11 @@ function formatPackagePrice(price: string, locale: Locale) {
 
 function VideoEmbed({ title, url }: { title: string; url: string }) {
   const videoId = getYouTubeVideoId(url);
-  const embedUrl = getYouTubeEmbedUrl(videoId, getYouTubeStartSeconds(url));
+  const embedUrl = getYouTubeEmbedUrl(url);
+
+  if (!videoId || !embedUrl) {
+    return null;
+  }
 
   return (
     <details className={styles.videoFrame}>
@@ -623,7 +500,10 @@ function VideoEmbed({ title, url }: { title: string; url: string }) {
           "--video-poster": `url(https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg)`
         } as React.CSSProperties}
       >
-        <span>Play</span>
+        <span>
+          <PlayIcon />
+          <small>Play</small>
+        </span>
       </summary>
       <iframe
         title={title}
@@ -637,66 +517,14 @@ function VideoEmbed({ title, url }: { title: string; url: string }) {
   );
 }
 
-function getYouTubeVideoId(url: string) {
-  const fallbackId = "AZGrF-8FmM4";
-
-  try {
-    const parsed = new URL(url);
-    const videoId =
-      parsed.hostname.includes("youtu.be")
-        ? parsed.pathname.slice(1)
-        : parsed.searchParams.get("v") ?? parsed.pathname.split("/").filter(Boolean).at(-1);
-
-    return videoId || fallbackId;
-  } catch {
-    return fallbackId;
-  }
-}
-
-function getYouTubeStartSeconds(url: string) {
-  try {
-    const parsed = new URL(url);
-    const rawStart = parsed.searchParams.get("t") ?? parsed.searchParams.get("start");
-
-    if (!rawStart) {
-      return 0;
-    }
-
-    const parsedStart = Number.parseInt(rawStart.replace("s", ""), 10);
-
-    return Number.isFinite(parsedStart) ? Math.max(0, parsedStart) : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function getYouTubeEmbedUrl(videoId: string, start = 0) {
-  const params = new URLSearchParams({
-    autoplay: "1",
-    controls: "0",
-    rel: "0",
-    modestbranding: "1",
-    playsinline: "1",
-    iv_load_policy: "3",
-    disablekb: "1",
-    fs: "0"
-  });
-
-  if (start > 0) {
-    params.set("start", String(start));
-  }
-
-  return `https://www.youtube-nocookie.com/embed/${videoId}?${params.toString()}`;
-}
-
 function LanguageToggle({
   locale,
   label,
   onChange
 }: {
-  locale: Locale;
+  locale: SiteLocale;
   label: string;
-  onChange: (locale: Locale) => void;
+  onChange: (locale: SiteLocale) => void;
 }) {
   return (
     <button

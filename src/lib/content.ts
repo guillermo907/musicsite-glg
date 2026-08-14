@@ -4,9 +4,76 @@ import { head, put } from "@vercel/blob";
 import { defaultContent } from "./default-content";
 import { normalizeThemeHistory } from "./theme-history";
 import { normalizeThemeForStorage } from "./theme-contrast";
-import type { SiteContent, SiteTheme, ThemeRevision } from "./types";
+import { createLegacyShowcaseVideo, normalizeShowcaseVideos } from "./video";
+import type { ShowcaseVideo, SiteContent, SiteTheme, ThemeRevision } from "./types";
 
 const blobKey = "site-content.json";
+const currentVideoShowcaseVersion = 3;
+const versionTwoVideoIds = new Set([
+  "jazzual-chameleon",
+  "jazzual-smooth-operator",
+  "jazzual-live-blues"
+]);
+const versionTwoDescriptions: Record<string, readonly string[]> = {
+  "jazzual-sheriff": [
+    "Jazzual reshapes the familiar reggae pulse through an elastic ensemble dialogue: guitar, bass, saxophone, and drums listening forward together.",
+    "Jazzual transforma el pulso conocido del reggae en un diálogo elástico: guitarra, bajo, saxofón y batería escuchando hacia delante."
+  ],
+  "jazzual-bass-day": [
+    "A longer live set where the guitar shares the center with saxophone and rhythm section, moving between arranged passages and spontaneous response.",
+    "Un set extendido donde la guitarra comparte el centro con saxofón y sección rítmica, entre pasajes arreglados y respuesta espontánea."
+  ],
+  "eryka-lua-alicia-keys": [
+    "A vocal-led performance with Eryka Lua, supported by warm electric-guitar phrasing that leaves the melody room to breathe.",
+    "Una interpretación guiada por la voz de Eryka Lua, sostenida por una guitarra eléctrica cálida que deja respirar la melodía."
+  ],
+  "jazzual-chameleon": [
+    "A compact live take built on a deep funk pocket, with the guitar shaping rhythmic space and answering the ensemble in real time.",
+    "Una toma compacta construida sobre un pulso funk profundo, con la guitarra abriendo espacio rítmico y respondiendo al ensamble en tiempo real."
+  ],
+  "jazzual-smooth-operator": [
+    "A restrained live arrangement with clean guitar phrasing, a steady pulse, and the understated atmosphere of a late-night set.",
+    "Un arreglo en vivo contenido, con fraseo limpio de guitarra, pulso estable y la atmósfera discreta de un set nocturno."
+  ],
+  "jazzual-live-blues": [
+    "An extended blues performance where the guitar moves from conversational comping into a more open, expressive live statement.",
+    "Un blues extendido donde la guitarra pasa del acompañamiento conversacional a una declaración en vivo más abierta y expresiva."
+  ]
+};
+
+function appendVersionTwoVideos(
+  videos: ShowcaseVideo[],
+  defaults: ShowcaseVideo[],
+  shouldMigrate: boolean
+) {
+  if (!shouldMigrate) return videos;
+
+  const existingIds = new Set(videos.map((video) => video.id));
+  const additions = defaults.filter(
+    (video) => versionTwoVideoIds.has(video.id) && !existingIds.has(video.id)
+  );
+
+  return [...videos, ...additions.map((video) => ({ ...video }))];
+}
+
+function upgradeVersionThreeVideoCopy(
+  videos: ShowcaseVideo[],
+  defaults: ShowcaseVideo[],
+  shouldMigrate: boolean
+) {
+  if (!shouldMigrate) return videos;
+
+  const defaultsById = new Map(defaults.map((video) => [video.id, video]));
+
+  return videos.map((video) => {
+    const replacement = defaultsById.get(video.id);
+    const knownPreviousDescriptions = versionTwoDescriptions[video.id];
+
+    if (!replacement || !knownPreviousDescriptions?.includes(video.description)) return video;
+
+    return { ...video, description: replacement.description };
+  });
+}
 
 function getContentPath() {
   const testPath =
@@ -26,10 +93,95 @@ export function normalizeSiteContent(value: unknown): SiteContent {
   const raw = isRecord(value) ? (value as Partial<SiteContent>) : {};
   const rawTheme: Record<string, unknown> = isRecord(raw.theme) ? raw.theme : {};
   const rawLight: Record<string, unknown> = isRecord(rawTheme.light) ? rawTheme.light : {};
+  const savedVideoShowcaseVersion =
+    typeof raw.videoShowcaseVersion === "number" && Number.isFinite(raw.videoShowcaseVersion)
+      ? raw.videoShowcaseVersion
+      : 1;
+  const hasCustomLegacyVideo =
+    typeof raw.videoUrl === "string" && raw.videoUrl !== defaultContent.videoUrl;
+  const rootVideoFallback = hasCustomLegacyVideo
+    ? createLegacyShowcaseVideo(
+        typeof raw.videoTitle === "string" ? raw.videoTitle : defaultContent.videoTitle,
+        typeof raw.videoText === "string" ? raw.videoText : defaultContent.videoText,
+        raw.videoUrl ?? ""
+      )
+    : defaultContent.videos;
+  const normalizedVideos = normalizeShowcaseVideos(raw.videos, rootVideoFallback);
+  const videos = upgradeVersionThreeVideoCopy(
+    appendVersionTwoVideos(
+      normalizedVideos,
+      defaultContent.videos,
+      savedVideoShowcaseVersion < 2 && Array.isArray(raw.videos) && raw.videos.length > 0
+    ),
+    defaultContent.videos,
+    savedVideoShowcaseVersion < 3
+  );
+  const rawLocales = isRecord(raw.locales) ? raw.locales : {};
+  const locales: SiteContent["locales"] = {
+    ...defaultContent.locales,
+    ...Object.fromEntries(
+      Object.entries(rawLocales).map(([locale, copy]) => {
+        const localeDefaults = defaultContent.locales?.[locale as keyof typeof defaultContent.locales];
+        const rawCopy = isRecord(copy) ? copy : {};
+        const customLegacyLocaleVideo =
+          typeof rawCopy.videoUrl === "string" && rawCopy.videoUrl !== localeDefaults?.videoUrl;
+        const localizedFallback = customLegacyLocaleVideo
+          ? createLegacyShowcaseVideo(
+              typeof rawCopy.videoTitle === "string"
+                ? rawCopy.videoTitle
+                : localeDefaults?.videoTitle ?? defaultContent.videoTitle,
+              typeof rawCopy.videoText === "string"
+                ? rawCopy.videoText
+                : localeDefaults?.videoText ?? defaultContent.videoText,
+              typeof rawCopy.videoUrl === "string" ? rawCopy.videoUrl : ""
+            )
+          : localeDefaults?.videos ?? videos;
+        const normalizedLocalizedVideos = normalizeShowcaseVideos(rawCopy.videos, localizedFallback);
+        const localizedVideos = upgradeVersionThreeVideoCopy(
+          appendVersionTwoVideos(
+            normalizedLocalizedVideos,
+            localeDefaults?.videos ?? defaultContent.videos,
+            savedVideoShowcaseVersion < 2 &&
+              Array.isArray(rawCopy.videos) &&
+              rawCopy.videos.length > 0
+          ),
+          localeDefaults?.videos ?? defaultContent.videos,
+          savedVideoShowcaseVersion < 3
+        );
+
+        return [
+          locale,
+          {
+            ...localeDefaults,
+            ...rawCopy,
+            videos: localizedVideos
+          }
+        ];
+      })
+    )
+  };
+  const rawSpanishCopy = isRecord(rawLocales.es) ? rawLocales.es : {};
+  const savedRootTitle = typeof raw.siteTitle === "string" ? raw.siteTitle.trim() : "";
+  const spanishTitleStillUsesLegacyDefault =
+    typeof rawSpanishCopy.siteTitle !== "string" ||
+    rawSpanishCopy.siteTitle === defaultContent.locales?.es?.siteTitle;
+
+  if (
+    savedRootTitle &&
+    savedRootTitle !== defaultContent.siteTitle &&
+    spanishTitleStillUsesLegacyDefault
+  ) {
+    locales.es = {
+      ...locales.es,
+      siteTitle: savedRootTitle
+    };
+  }
 
   return {
     ...defaultContent,
     ...raw,
+    videoShowcaseVersion: currentVideoShowcaseVersion,
+    videos,
     credentials: Array.isArray(raw.credentials) ? raw.credentials : defaultContent.credentials,
     services: Array.isArray(raw.services) ? raw.services : defaultContent.services,
     lessonPackages: Array.isArray(raw.lessonPackages)
@@ -60,18 +212,7 @@ export function normalizeSiteContent(value: unknown): SiteContent {
       ...defaultContent.socialLinks,
       ...(isRecord(raw.socialLinks) ? raw.socialLinks : {})
     },
-    locales: {
-      ...defaultContent.locales,
-      ...Object.fromEntries(
-        Object.entries(isRecord(raw.locales) ? raw.locales : {}).map(([locale, copy]) => [
-          locale,
-          {
-            ...defaultContent.locales?.[locale as keyof typeof defaultContent.locales],
-            ...(isRecord(copy) ? copy : {})
-          }
-        ])
-      )
-    }
+    locales
   };
 }
 

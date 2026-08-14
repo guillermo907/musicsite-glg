@@ -41,10 +41,91 @@ export const defaultContent: SiteContent = {
   lessonPackages: [],
   bookingInfo:
     "Each event is quoted according to ensemble size, repertoire, location, and production needs. Arrangements and remote recording can also be booked per project.",
-  videoTitle: "Hear the touch before the first note is booked.",
+  videoShowcaseVersion: 3,
+  videoTitle: "Three rooms. One musical instinct.",
   videoText:
-    "A focused performance window: tone, phrasing, time feel, and the kind of musical presence that translates from intimate rooms to full productions.",
+    "A short set of ensemble, vocal, and live-stage performances—different contexts, the same attention to time, tone, and the room.",
   videoUrl: "https://www.youtube.com/watch?v=AZGrF-8FmM4",
+  videos: [
+    {
+      id: "jazzual-sheriff",
+      sourceType: "mp4",
+      eyebrow: "Jazzual · live ensemble",
+      duration: "1:38",
+      title: "Jazzual · I Shot the Sheriff",
+      description:
+        "Jazzual performs Bob Marley’s “I Shot the Sheriff” as a four-piece ensemble with guitar, saxophone, bass, and drums. A familiar, polished groove that brings restaurants, terraces, and cocktail hours to life without competing with conversation.",
+      url: "/videos/jazzual-i-shot-the-sheriff.mp4",
+      poster: "/videos/jazzual-i-shot-the-sheriff.jpg",
+      contextLabel: "Discover Jazzual",
+      contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+    },
+    {
+      id: "jazzual-bass-day",
+      sourceType: "mp4",
+      eyebrow: "Live archive · Bass Day",
+      duration: "7:14",
+      title: "Bass Day · Promotional concert",
+      description:
+        "Guitar, saxophone, bass, and drums come together in a concert-format performance designed for festivals, brand activations, and events that need live energy with a professional stage presence.",
+      url: "/videos/jazzual-bass-day.mp4",
+      poster: "/videos/jazzual-bass-day.jpg",
+      contextLabel: "",
+      contextUrl: ""
+    },
+    {
+      id: "eryka-lua-alicia-keys",
+      sourceType: "mp4",
+      eyebrow: "Vocal collaboration · Eryka Lua",
+      duration: "3:50",
+      title: "With Eryka Lua · If I Ain’t Got You",
+      description:
+        "Eryka Lua and Guillermo perform Alicia Keys’ “If I Ain’t Got You” in a voice-led arrangement with warm electric guitar. An elegant fit for dinners, ceremonies, and receptions that call for emotion without excess volume.",
+      url: "/videos/eryka-lua-if-i-aint-got-you.mp4",
+      poster: "/videos/eryka-lua-if-i-aint-got-you.jpg",
+      contextLabel: "Visit Eryka Lua",
+      contextUrl: "https://www.facebook.com/eryka.lua"
+    },
+    {
+      id: "jazzual-chameleon",
+      sourceType: "mp4",
+      eyebrow: "Jazzual · live funk dialogue",
+      duration: "0:28",
+      title: "Jazzual · Chameleon",
+      description:
+        "Jazzual performs Herbie Hancock’s “Chameleon” as a four-piece band. Its immediate funk-jazz groove raises the energy in restaurants, terraces, and events without falling back on generic background music.",
+      url: "/videos/jazzual-chameleon.mp4",
+      poster: "/videos/jazzual-chameleon.jpg",
+      contextLabel: "Discover Jazzual",
+      contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+    },
+    {
+      id: "jazzual-smooth-operator",
+      sourceType: "mp4",
+      eyebrow: "Jazzual · late-night arrangement",
+      duration: "0:40",
+      title: "Jazzual · Smooth Operator",
+      description:
+        "Jazzual brings “Smooth Operator,” made famous by Sade, to a polished four-piece format. A natural choice for dinners, hotels, cocktail hours, and events looking for a sophisticated late-night atmosphere.",
+      url: "/videos/jazzual-smooth-operator.mp4",
+      poster: "/videos/jazzual-smooth-operator.jpg",
+      contextLabel: "Discover Jazzual",
+      contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+    },
+    {
+      id: "jazzual-live-blues",
+      sourceType: "mp4",
+      eyebrow: "Jazzual · extended blues",
+      duration: "2:21",
+      title: "Jazzual · Blues after hours",
+      description:
+        "Jazzual presents a live blues in a four-piece format, leaving room for improvisation and real ensemble interaction. Ideal for bars, restaurants, and events that want an authentic, engaging musical experience.",
+      url: "/videos/jazzual-live-blues.mp4",
+      poster: "/videos/jazzual-live-blues.jpg",
+      contextLabel: "Discover Jazzual",
+      contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+    }
+  ],
   galleryIntro:
     "Stage, studio, and quieter rooms — a practice built on listening to the space before filling it.",
   gallery: [
@@ -112,6 +193,12 @@ export const defaultContent: SiteContent = {
       borderWidth: 1,
       blurStrength: 14
     },
+    decorativeShapes: {
+      preset: "natural",
+      primaryColor: "#ff5c35",
+      secondaryColor: "#36e6d1",
+      intensity: 72
+    },
     light: {
       accent: "#6200EE",
       accentAlt: "#018786",
@@ -174,10 +261,90 @@ export const defaultContent: SiteContent = {
       lessonPackages: [],
       bookingInfo:
         "Cada evento se cotiza según formato, repertorio, locación y necesidades de producción. También se puede trabajar por proyecto para arreglos y grabaciones remotas.",
-      videoTitle: "Escucha el toque antes de reservar la primera nota.",
+      videoTitle: "Tres escenarios. Un mismo criterio musical.",
       videoText:
-        "Una ventana sobria de performance: sonido, fraseo, pulso y la presencia musical que funciona tanto en espacios íntimos como en producciones completas.",
+        "Una selección breve de ensamble, canción y escenario en vivo: contextos distintos, la misma atención al pulso, el sonido y el espacio.",
       videoUrl: "https://www.youtube.com/watch?v=AZGrF-8FmM4",
+      videos: [
+        {
+          id: "jazzual-sheriff",
+          sourceType: "mp4",
+          eyebrow: "Jazzual · ensamble en vivo",
+          duration: "1:38",
+          title: "Jazzual · I Shot the Sheriff",
+          description:
+            "Jazzual interpreta “I Shot the Sheriff”, de Bob Marley, en cuarteto de guitarra, saxofón, bajo y batería. Un groove reconocible y elegante que anima restaurantes, terrazas y cocteles sin quitarle espacio a la conversación.",
+          url: "/videos/jazzual-i-shot-the-sheriff.mp4",
+          poster: "/videos/jazzual-i-shot-the-sheriff.jpg",
+          contextLabel: "Conoce a Jazzual",
+          contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+        },
+        {
+          id: "jazzual-bass-day",
+          sourceType: "mp4",
+          eyebrow: "Archivo en vivo · Bass Day",
+          duration: "7:14",
+          title: "Bass Day · Concierto promocional",
+          description:
+            "Guitarra, saxofón, bajo y batería se presentan en un formato de concierto pensado para festivales, activaciones de marca y eventos que necesitan energía en vivo con presencia profesional de escenario.",
+          url: "/videos/jazzual-bass-day.mp4",
+          poster: "/videos/jazzual-bass-day.jpg",
+          contextLabel: "",
+          contextUrl: ""
+        },
+        {
+          id: "eryka-lua-alicia-keys",
+          sourceType: "mp4",
+          eyebrow: "Colaboración vocal · Eryka Lua",
+          duration: "3:50",
+          title: "Con Eryka Lua · If I Ain’t Got You",
+          description:
+            "Eryka Lua y Guillermo interpretan “If I Ain’t Got You”, de Alicia Keys, en un arreglo centrado en la voz y acompañado por guitarra eléctrica cálida. Ideal para cenas, ceremonias y recepciones que buscan emoción sin exceso de volumen.",
+          url: "/videos/eryka-lua-if-i-aint-got-you.mp4",
+          poster: "/videos/eryka-lua-if-i-aint-got-you.jpg",
+          contextLabel: "Visita a Eryka Lua",
+          contextUrl: "https://www.facebook.com/eryka.lua"
+        },
+        {
+          id: "jazzual-chameleon",
+          sourceType: "mp4",
+          eyebrow: "Jazzual · diálogo funk en vivo",
+          duration: "0:28",
+          title: "Jazzual · Chameleon",
+          description:
+            "Jazzual interpreta “Chameleon”, de Herbie Hancock, en formato de cuarteto. Su groove de funk-jazz levanta la energía de restaurantes, terrazas y eventos sin recurrir a música de fondo genérica.",
+          url: "/videos/jazzual-chameleon.mp4",
+          poster: "/videos/jazzual-chameleon.jpg",
+          contextLabel: "Conoce a Jazzual",
+          contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+        },
+        {
+          id: "jazzual-smooth-operator",
+          sourceType: "mp4",
+          eyebrow: "Jazzual · arreglo nocturno",
+          duration: "0:40",
+          title: "Jazzual · Smooth Operator",
+          description:
+            "Jazzual lleva “Smooth Operator”, popularizada por Sade, a un formato de cuarteto pulido y nocturno. Una elección natural para cenas, hoteles, cocteles y eventos que buscan una atmósfera sofisticada.",
+          url: "/videos/jazzual-smooth-operator.mp4",
+          poster: "/videos/jazzual-smooth-operator.jpg",
+          contextLabel: "Conoce a Jazzual",
+          contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+        },
+        {
+          id: "jazzual-live-blues",
+          sourceType: "mp4",
+          eyebrow: "Jazzual · blues extendido",
+          duration: "2:21",
+          title: "Jazzual · Blues después de hora",
+          description:
+            "Jazzual presenta un blues en formato de cuarteto, con espacio para la improvisación y la interacción real del ensamble. Ideal para bares, restaurantes y eventos que buscan una experiencia musical auténtica, cercana y dinámica.",
+          url: "/videos/jazzual-live-blues.mp4",
+          poster: "/videos/jazzual-live-blues.jpg",
+          contextLabel: "Conoce a Jazzual",
+          contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+        }
+      ],
       galleryIntro:
         "Escenario, estudio y espacios íntimos: un oficio hecho de escuchar el lugar antes de llenarlo.",
       gallery: [

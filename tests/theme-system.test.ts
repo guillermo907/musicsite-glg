@@ -1,26 +1,52 @@
 import assert from "node:assert/strict";
+import { readFileSync, statSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { defaultContent } from "../src/lib/default-content";
 import {
+  getSiteContent,
   mergeThemeIntoContentDocument,
   mergeThemeIntoContent,
-  normalizeSiteContent
+  normalizeSiteContent,
+  saveSiteContent
 } from "../src/lib/content";
 import {
   buildThemeHistory,
   normalizeThemeHistory,
   restoreThemeFromHistory
 } from "../src/lib/theme-history";
-import { buildPreviewThemeMapping } from "../src/lib/preview-theme";
+import {
+  buildHomeViewModel,
+  getLocalizedSiteCopy,
+  updateLocalizedSiteCopy
+} from "../src/lib/home-view-model";
+import {
+  buildPreviewThemeMapping,
+  buildPreviewThemeStyle
+} from "../src/lib/preview-theme";
 import {
   DEFAULT_SITE_THEME,
   contrastRatio,
+  normalizeDecorativeShapes,
   normalizeSiteTheme,
   normalizeThemeForStorage,
-  sanitizeWallpaperUrl
+  sanitizeWallpaperUrl,
+  themeCssVariables
 } from "../src/lib/theme-contrast";
 import { serializeThemeDraft } from "../src/lib/theme-payload";
-import type { SiteTheme, ThemeContrastMode } from "../src/lib/types";
+import {
+  getYouTubeEmbedUrl,
+  getYouTubeStartSeconds,
+  getYouTubeVideoId,
+  isSafeMp4Url
+} from "../src/lib/video";
+import type {
+  DecorativeShapePreset,
+  SiteTheme,
+  ThemeContrastMode
+} from "../src/lib/types";
 
 function withAccent(theme: SiteTheme, accent: string): SiteTheme {
   return { ...theme, accent };
@@ -78,8 +104,93 @@ test("old and malformed content loads through defaults without losing copy", () 
   assert.equal(old.siteTitle, "Legacy title");
   assert.equal(old.theme.accent, "#aabbcc");
   assert.equal(old.theme.surface.borderRadius, 22);
+  assert.equal(old.theme.decorativeShapes.preset, "natural");
   assert.equal(old.themeHistory?.length, 1);
   assert.equal(old.services.length, defaultContent.services.length);
+});
+
+test("decorative settings migrate to Natural and clamp malformed saved values", () => {
+  assert.deepEqual(normalizeDecorativeShapes(undefined), {
+    preset: "natural",
+    primaryColor: "#ff5c35",
+    secondaryColor: "#36e6d1",
+    intensity: 72
+  });
+
+  assert.deepEqual(
+    normalizeDecorativeShapes({
+      preset: "unknown",
+      primaryColor: "#abc",
+      secondaryColor: "not-a-color",
+      intensity: 500
+    }),
+    {
+      preset: "natural",
+      primaryColor: "#aabbcc",
+      secondaryColor: "#36e6d1",
+      intensity: 100
+    }
+  );
+});
+
+test("all four decorative presets survive save serialization and reload", () => {
+  for (const preset of ["natural", "orbit", "cadence", "fretwork"] as const) {
+    const draft = {
+      ...DEFAULT_SITE_THEME,
+      decorativeShapes: {
+        preset,
+        primaryColor: "#b65c3a",
+        secondaryColor: "#2a7f73",
+        intensity: 47
+      }
+    };
+    const payload = JSON.parse(serializeThemeDraft(draft)) as SiteTheme;
+    const reloaded = normalizeSiteContent({ ...defaultContent, theme: payload });
+
+    assert.equal(reloaded.theme.decorativeShapes.preset, preset);
+    assert.equal(reloaded.theme.decorativeShapes.primaryColor, "#b65c3a");
+    assert.equal(reloaded.theme.decorativeShapes.secondaryColor, "#2a7f73");
+    assert.equal(reloaded.theme.decorativeShapes.intensity, 47);
+  }
+});
+
+test("decorative and border settings persist through the real file save pipeline", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "guitar-theme-"));
+  const contentPath = join(directory, "site-content.json");
+  const previousPath = process.env.SITE_CONTENT_FILE;
+  process.env.SITE_CONTENT_FILE = contentPath;
+
+  try {
+    await saveSiteContent({
+      ...defaultContent,
+      theme: {
+        ...DEFAULT_SITE_THEME,
+        surface: { ...DEFAULT_SITE_THEME.surface, borderWidth: 0 },
+        decorativeShapes: {
+          preset: "fretwork",
+          primaryColor: "#a14c32",
+          secondaryColor: "#24766b",
+          intensity: 38
+        }
+      }
+    });
+    const reloaded = await getSiteContent();
+
+    assert.equal(reloaded.theme.surface.borderWidth, 0);
+    assert.deepEqual(reloaded.theme.decorativeShapes, {
+      preset: "fretwork",
+      primaryColor: "#a14c32",
+      secondaryColor: "#24766b",
+      intensity: 38
+    });
+  } finally {
+    if (previousPath === undefined) {
+      delete process.env.SITE_CONTENT_FILE;
+    } else {
+      process.env.SITE_CONTENT_FILE = previousPath;
+    }
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test("history retains exactly three previous distinct themes", () => {
@@ -219,6 +330,12 @@ test("preview mappings expose every control for all three device consumers", () 
       borderRadius: 31,
       borderWidth: 3,
       blurStrength: 24
+    },
+    decorativeShapes: {
+      preset: "cadence",
+      primaryColor: "#b65c3a",
+      secondaryColor: "#2a7f73",
+      intensity: 63
     }
   });
   const dark = buildPreviewThemeMapping(theme, "dark");
@@ -232,7 +349,422 @@ test("preview mappings expose every control for all three device consumers", () 
   assert.equal(dark.borderRadius, 31);
   assert.equal(dark.borderWidth, 3);
   assert.equal(dark.blurStrength, 24);
+  assert.equal(dark.shapePreset, "cadence");
+  assert.equal(dark.shapePrimary, "#b65c3a");
+  assert.equal(dark.shapeSecondary, "#2a7f73");
+  assert.equal(dark.shapeIntensity, 63);
   assert.notEqual(dark.accent, light.accent);
+});
+
+test("admin preview and public page share the same localized content view model", () => {
+  const content = normalizeSiteContent({
+    ...defaultContent,
+    siteTitle: "EN sentinel title",
+    subtitle: "EN sentinel subtitle",
+    primaryCta: "EN sentinel CTA",
+    testimonials: [
+      { name: "EN sentinel name", role: "EN sentinel role", quote: "EN sentinel quote" }
+    ],
+    locales: {
+      es: {
+        ...defaultContent.locales?.es,
+        siteTitle: "ES sentinel title",
+        subtitle: "ES sentinel subtitle",
+        primaryCta: "ES sentinel CTA",
+        testimonials: [
+          { name: "ES sentinel name", role: "ES sentinel role", quote: "ES sentinel quote" }
+        ]
+      }
+    }
+  });
+  const en = buildHomeViewModel(content, "en");
+  const es = buildHomeViewModel(content, "es");
+
+  assert.equal(en.localized.siteTitle, "EN sentinel title");
+  assert.equal(en.localized.primaryCta, "EN sentinel CTA");
+  assert.equal(en.localized.testimonials[0].quote, "EN sentinel quote");
+  assert.equal(es.localized.siteTitle, "ES sentinel title");
+  assert.equal(es.localized.primaryCta, "ES sentinel CTA");
+  assert.equal(es.localized.testimonials[0].quote, "ES sentinel quote");
+  assert.equal(en.labels.services, "Services");
+  assert.equal(es.labels.services, "Servicios");
+
+  const publicPage = readFileSync(
+    new URL("../src/components/home/home-page.tsx", import.meta.url),
+    "utf8"
+  );
+  const adminPreview = readFileSync(
+    new URL("../src/components/admin/live-theme-preview.tsx", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(publicPage, /buildHomeViewModel\(content, locale\)/);
+  assert.match(adminPreview, /buildHomeViewModel\(content, locale\)/);
+  assert.doesNotMatch(adminPreview, /One draft, three real viewports\.[\s\S]*?Live guitar · Guadalajara/);
+  assert.match(adminPreview, /contentStatus === "saved"[\s\S]*?public parity/);
+});
+
+test("admin content edits target the selected locale and match the public homepage", () => {
+  const original = normalizeSiteContent(defaultContent);
+  const spanishDraft = updateLocalizedSiteCopy(
+    original,
+    "es",
+    "siteTitle",
+    "Guillermo Lopez Garcia"
+  );
+  const englishDraft = updateLocalizedSiteCopy(
+    spanishDraft,
+    "en",
+    "siteTitle",
+    "Guillermo Lopez Garcia · Guitar"
+  );
+
+  assert.equal(getLocalizedSiteCopy(englishDraft, "es").siteTitle, "Guillermo Lopez Garcia");
+  assert.equal(
+    buildHomeViewModel(englishDraft, "es").localized.siteTitle,
+    "Guillermo Lopez Garcia"
+  );
+  assert.equal(
+    buildHomeViewModel(englishDraft, "en").localized.siteTitle,
+    "Guillermo Lopez Garcia · Guitar"
+  );
+  assert.equal(englishDraft.locales?.es?.siteTitle, "Guillermo Lopez Garcia");
+
+  const editor = readFileSync(
+    new URL("../src/components/admin/admin-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  assert.match(editor, /useState<SiteLocale>\("es"\)/);
+  assert.match(editor, /getLocalizedSiteCopy\(content, contentLocale\)/);
+  assert.match(editor, /updateLocalizedSiteCopy\(current, contentLocale, key, value\)/);
+  assert.match(editor, /value=\{activeCopy\.siteTitle\}/);
+});
+
+test("legacy root title edits are promoted to the default Spanish homepage once", () => {
+  const migrated = normalizeSiteContent({
+    ...defaultContent,
+    siteTitle: "Guillermo Lopez Garcia",
+    locales: {
+      es: {
+        ...defaultContent.locales?.es,
+        siteTitle: defaultContent.locales?.es?.siteTitle
+      }
+    }
+  });
+  const explicitlyLocalized = normalizeSiteContent({
+    ...defaultContent,
+    siteTitle: "Guillermo Lopez Garcia",
+    locales: {
+      es: {
+        ...defaultContent.locales?.es,
+        siteTitle: "Nombre español personalizado"
+      }
+    }
+  });
+
+  assert.equal(buildHomeViewModel(migrated, "es").localized.siteTitle, "Guillermo Lopez Garcia");
+  assert.equal(
+    buildHomeViewModel(explicitlyLocalized, "es").localized.siteTitle,
+    "Nombre español personalizado"
+  );
+});
+
+test("localized content survives the real save and reload pipeline", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "guitar-content-locale-"));
+  const contentPath = join(directory, "site-content.json");
+  const previousPath = process.env.SITE_CONTENT_FILE;
+  process.env.SITE_CONTENT_FILE = contentPath;
+
+  try {
+    const spanishDraft = updateLocalizedSiteCopy(
+      normalizeSiteContent(defaultContent),
+      "es",
+      "siteTitle",
+      "Guillermo López García"
+    );
+    const bilingualDraft = updateLocalizedSiteCopy(
+      spanishDraft,
+      "en",
+      "siteTitle",
+      "Guillermo Lopez Garcia · Guitar"
+    );
+
+    await saveSiteContent(bilingualDraft);
+    const reloaded = await getSiteContent();
+
+    assert.equal(buildHomeViewModel(reloaded, "es").localized.siteTitle, "Guillermo López García");
+    assert.equal(
+      buildHomeViewModel(reloaded, "en").localized.siteTitle,
+      "Guillermo Lopez Garcia · Guitar"
+    );
+    assert.deepEqual(reloaded.theme, bilingualDraft.theme);
+  } finally {
+    if (previousPath === undefined) {
+      delete process.env.SITE_CONTENT_FILE;
+    } else {
+      process.env.SITE_CONTENT_FILE = previousPath;
+    }
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("preview theme style is identical to public variables for every affected setting", () => {
+  const presets: DecorativeShapePreset[] = ["natural", "orbit", "cadence", "fretwork"];
+
+  for (const preset of presets) {
+    for (const mode of ["dark", "light"] as const) {
+      for (const intensity of [0, 50, 100]) {
+        for (const borderWidth of [0, 3, 6]) {
+          const draft: SiteTheme = {
+            ...DEFAULT_SITE_THEME,
+            accent: "#b65c3a",
+            accentAlt: "#2a7f73",
+            backgroundImage: "/events/stage1.jpg",
+            light: {
+              ...DEFAULT_SITE_THEME.light,
+              accent: "#245c78",
+              accentAlt: "#9d6c13",
+              backgroundImage: "/events/hotel2.jpg"
+            },
+            surface: {
+              wallpaperVisibility: 61,
+              surfaceVisibility: 37,
+              strongScrim: 91,
+              mediumScrim: 52,
+              borderRadius: 31,
+              borderWidth,
+              blurStrength: 24
+            },
+            decorativeShapes: {
+              preset,
+              primaryColor: "#b65c3a",
+              secondaryColor: "#2a7f73",
+              intensity
+            }
+          };
+          const saved = JSON.parse(serializeThemeDraft(draft)) as SiteTheme;
+          const publicVariables = themeCssVariables(saved);
+          const previewStyle = buildPreviewThemeStyle(saved, mode);
+
+          for (const [property, value] of Object.entries(publicVariables)) {
+            assert.equal(
+              previewStyle[property as keyof typeof previewStyle],
+              value,
+              `${preset}/${mode}/${intensity}/${borderWidth}: ${property}`
+            );
+          }
+
+          const mapping = buildPreviewThemeMapping(saved, mode);
+          assert.equal(mapping.shapePreset, preset);
+          assert.equal(mapping.shapeIntensity, intensity);
+          assert.equal(mapping.borderWidth, borderWidth);
+          assert.equal(previewStyle["--shape-opacity"], String(intensity / 100));
+          assert.equal(previewStyle["--theme-border-width"], `${borderWidth}px`);
+        }
+      }
+    }
+  }
+});
+
+test("global border width emits exact zero, intermediate, and maximum values", () => {
+  for (const borderWidth of [0, 3, 6]) {
+    const variables = themeCssVariables({
+      ...DEFAULT_SITE_THEME,
+      surface: { ...DEFAULT_SITE_THEME.surface, borderWidth }
+    });
+
+    assert.equal(variables["--theme-border-width"], `${borderWidth}px`);
+  }
+});
+
+test("responsive hero card uses compact content-balanced tablet and phone rules", () => {
+  const stylesheet = readFileSync(
+    new URL("../src/components/home/home-page.module.scss", import.meta.url),
+    "utf8"
+  );
+  const responsiveHero = stylesheet.slice(stylesheet.indexOf("@media (max-width: 860px)"));
+
+  assert.match(responsiveHero, /\.heroCard\s*\{[\s\S]*?aspect-ratio:\s*16\s*\/\s*9/);
+  assert.match(responsiveHero, /justify-content:\s*flex-start/);
+  assert.match(responsiveHero, /max-width:\s*30rem/);
+  assert.match(responsiveHero, /min-height:\s*0/);
+  assert.match(responsiveHero, /@media \(max-width: 620px\)[\s\S]*?aspect-ratio:\s*1\.55/);
+});
+
+test("hero establishes the intended card, copy, and navigation layer order", () => {
+  const stylesheet = readFileSync(
+    new URL("../src/components/home/home-page.module.scss", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(stylesheet, /\.hero\s*\{[^}]*isolation:\s*isolate;[^}]*position:\s*relative;/);
+  assert.match(stylesheet, /\.heroCopy\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*2;/);
+  assert.match(stylesheet, /\.heroCard\s*\{[\s\S]*?inset-inline-start:\s*clamp\(-10rem,\s*-9vw,\s*-6rem\);[\s\S]*?z-index:\s*1;/);
+  assert.match(stylesheet, /\.nav\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*4;/);
+  assert.match(stylesheet, /\.heroCard\s*>\s*div,[\s\S]*?\.heroCard\s*>\s*small\s*\{[^}]*z-index:\s*1;/);
+  assert.match(stylesheet, /@media \(max-width:\s*860px\)[\s\S]*?\.heroCard\s*\{[^}]*inset-inline-start:\s*0;/);
+});
+
+test("Spanish is the explicit default hero composition and keeps card copy out of the headline path", () => {
+  const page = readFileSync(
+    new URL("../src/components/home/home-page.tsx", import.meta.url),
+    "utf8"
+  );
+  const stylesheet = readFileSync(
+    new URL("../src/components/home/home-page.module.scss", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(page, /useSyncExternalStore<SiteLocale>\([\s\S]*?\(\) => "es"\)/);
+  assert.match(page, /data-locale=\{locale\}/);
+  assert.match(
+    stylesheet,
+    /@media \(min-width: 861px\)[\s\S]*?\.heroCard > div,[\s\S]*?\.heroCard > small\s*\{[^}]*align-self:\s*flex-end;[^}]*width:\s*min\(62%,\s*18rem\);/
+  );
+  assert.match(
+    stylesheet,
+    /\.page\[data-locale="es"\] \.hero h1\s*\{[^}]*font-size:\s*clamp\(4rem,\s*10\.75vw,\s*9\.5rem\);/
+  );
+  assert.match(
+    stylesheet,
+    /@media \(max-width: 860px\)[\s\S]*?\.heroCard > div,[\s\S]*?\.heroCard > small\s*\{[^}]*align-self:\s*stretch;[^}]*width:\s*auto;/
+  );
+});
+
+test("decorative presets stay off the hero banner and only adorn body sections", () => {
+  const homePage = readFileSync(
+    new URL("../src/components/home/home-page.tsx", import.meta.url),
+    "utf8"
+  );
+  const shapeComponent = readFileSync(
+    new URL("../src/components/ui/decorative-shapes.tsx", import.meta.url),
+    "utf8"
+  );
+  const shapeStyles = readFileSync(
+    new URL("../src/components/ui/decorative-shapes.module.scss", import.meta.url),
+    "utf8"
+  );
+
+  assert.doesNotMatch(homePage, /placement="hero"/);
+  assert.doesNotMatch(shapeComponent, /\|\s*"hero"/);
+  assert.match(homePage, /placement="services"/);
+  assert.match(homePage, /placement="testimonials"/);
+  assert.match(
+    shapeStyles,
+    /\.services\s*\{[^}]*--shape-overscan-x:[^}]*inset-inline:\s*calc\(50%\s*-\s*50vw\s*-\s*var\(--shape-overscan-x\)\)/
+  );
+  assert.match(
+    shapeStyles,
+    /\.gallery\s*\{[^}]*--shape-overscan-x:[^}]*inset-inline:\s*calc\(50%\s*-\s*50vw\s*-\s*var\(--shape-overscan-x\)\)/
+  );
+  assert.match(shapeStyles, /\.root\s*\{[^}]*overflow:\s*visible;/);
+  assert.doesNotMatch(shapeStyles, /\.services\s*\{[^}]*overflow:\s*hidden;/);
+});
+
+test("decorative artwork uses overscan, expanded SVG filters, and soft preview edges", () => {
+  const shapeComponent = readFileSync(
+    new URL("../src/components/ui/decorative-shapes.tsx", import.meta.url),
+    "utf8"
+  );
+  const shapeStyles = readFileSync(
+    new URL("../src/components/ui/decorative-shapes.module.scss", import.meta.url),
+    "utf8"
+  );
+  const homeStyles = readFileSync(
+    new URL("../src/components/home/home-page.module.scss", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(shapeComponent, /filterUnits="userSpaceOnUse"/);
+  assert.match(shapeComponent, /primitiveUnits="userSpaceOnUse"/);
+  assert.match(shapeComponent, /x="-560"[\s\S]*?y="-520"[\s\S]*?width="2720"[\s\S]*?height="2220"/);
+  assert.match(shapeComponent, /colorInterpolationFilters="sRGB"/);
+  assert.match(
+    shapeStyles,
+    /\.testimonials\s*\{[^}]*--shape-overscan-x:[^}]*inset-inline:\s*calc\(50%\s*-\s*50vw\s*-\s*var\(--shape-overscan-x\)\)[^}]*transform:\s*rotate\(var\(--testimonial-rotation\)\)/
+  );
+  assert.doesNotMatch(shapeStyles, /\.testimonials\s*\{[^}]*width:\s*calc\(100vw/);
+  for (const preset of ["orbit", "cadence", "fretwork"]) {
+    assert.match(
+      shapeStyles,
+      new RegExp(`\\.testimonials\\[data-shape-preset="${preset}"\\]`)
+    );
+  }
+  assert.match(shapeComponent, /data-shape-dominant="true"/);
+  assert.match(shapeComponent, /M-360 300H1960/);
+  assert.doesNotMatch(shapeStyles, /\.preview svg\s*\{[^}]*mask-image:/);
+  assert.match(shapeStyles, /\.compact svg\s*\{[^}]*-webkit-mask-image:\s*radial-gradient/);
+  assert.match(homeStyles, /\.page::before[\s\S]*?-webkit-mask-image:\s*linear-gradient/);
+});
+
+test("admin device preview includes a lower ribbon behind testimonial surfaces", () => {
+  const preview = readFileSync(
+    new URL("../src/components/admin/live-theme-preview.tsx", import.meta.url),
+    "utf8"
+  );
+  const previewStyles = readFileSync(
+    new URL("../src/components/admin/admin-dashboard.module.scss", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(preview, /className=\{styles\.sampleTestimonialRibbon\}[\s\S]*?placement="preview"/);
+  assert.match(previewStyles, /\.sampleLower\s*\{[^}]*isolation:\s*isolate;[^}]*position:\s*relative;/);
+  assert.match(previewStyles, /\.sampleTestimonialRibbon\s*\{[^}]*width:\s*230%;[^}]*z-index:\s*-1;/);
+  assert.match(preview, /buildHomeViewModel\(content, locale\)/);
+  assert.match(preview, /data-preview-content-status=\{contentStatus\}/);
+  assert.match(previewStyles, /\.sampleIdentity\s*\{[\s\S]*?border-radius:\s*var\(--theme-border-radius\)/);
+});
+
+test("decorative shape intensity is applied without preview-only attenuation", () => {
+  const component = readFileSync(
+    new URL("../src/components/ui/decorative-shapes.tsx", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(component, /"--shape-opacity-local":\s*String\(settings\.intensity\s*\/\s*100\)/);
+  assert.doesNotMatch(component, /placementOpacity|\*\s*0\.8/);
+});
+
+test("public structural separators and preview frames honor border width zero", () => {
+  const signalStyles = readFileSync(
+    new URL("../src/components/home/signal-burst.module.scss", import.meta.url),
+    "utf8"
+  );
+  const homeStyles = readFileSync(
+    new URL("../src/components/home/home-page.module.scss", import.meta.url),
+    "utf8"
+  );
+  const previewStyles = readFileSync(
+    new URL("../src/components/admin/admin-dashboard.module.scss", import.meta.url),
+    "utf8"
+  );
+
+  assert.doesNotMatch(signalStyles, /border-(?:top|bottom):\s*1px/);
+  assert.match(signalStyles, /height:\s*var\(--theme-border-width,\s*1px\)/);
+  assert.match(homeStyles, /\.contact::before[\s\S]*?var\(--theme-border-width,\s*1px\)/);
+  assert.doesNotMatch(previewStyles, /max\(1px,\s*var\(--theme-border-width\)\)/);
+  assert.match(previewStyles, /\.deviceScreen[\s\S]*?border:\s*var\(--theme-border-width\)/);
+});
+
+test("reusable UI icons are inline vectors without browser glyph fallbacks", () => {
+  const icons = readFileSync(
+    new URL("../src/components/ui/vector-icons.tsx", import.meta.url),
+    "utf8"
+  );
+  const publicComponents = [
+    "../src/components/home/home-page.tsx",
+    "../src/components/home/theme-mode-toggle.tsx",
+    "../src/components/admin/live-theme-preview.tsx",
+    "../src/components/admin/admin-dashboard.tsx",
+    "../src/components/admin/theme-studio.tsx"
+  ]
+    .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+    .join("\n");
+
+  assert.match(icons, /viewBox="0 0 24 24"/);
+  assert.match(icons, /stroke:\s*"currentColor"/);
+  assert.match(icons, /"aria-hidden":\s*true/);
+  assert.doesNotMatch(publicComponents, /[☀☾↗▶►◌]/u);
 });
 
 test("save payload serialization uses the latest normalized draft", () => {
@@ -255,4 +787,193 @@ test("wallpaper URLs require a local asset or secure remote source", () => {
   );
   assert.equal(sanitizeWallpaperUrl("http://images.example.com/stage.jpg"), "");
   assert.equal(sanitizeWallpaperUrl("//images.example.com/stage.jpg"), "");
+});
+
+test("video showcase defaults and localized editorial links migrate safely", () => {
+  const normalized = normalizeSiteContent({});
+  const spanish = buildHomeViewModel(normalized, "es");
+
+  assert.equal(normalized.videoShowcaseVersion, 3);
+  assert.equal(normalized.videos.length, 6);
+  assert.equal(spanish.localized.videos.length, 6);
+  assert.equal(normalized.videos[0].sourceType, "mp4");
+  assert.equal(normalized.videos[0].contextUrl, "https://www.facebook.com/search/top?q=jazzual");
+  assert.equal(spanish.localized.videos[2].contextUrl, "https://www.facebook.com/eryka.lua");
+
+  const legacy = normalizeSiteContent({
+    videoTitle: "Legacy feature",
+    videoText: "Preserved legacy description",
+    videoUrl: "https://youtu.be/WVzK-OVU2ys?t=42s"
+  });
+
+  assert.equal(legacy.videos.length, 1);
+  assert.equal(legacy.videos[0].sourceType, "youtube");
+  assert.equal(legacy.videos[0].title, "Legacy feature");
+  assert.equal(legacy.videos[0].description, "Preserved legacy description");
+  assert.deepEqual(normalizeSiteContent({ ...defaultContent, videos: [] }).videos, []);
+});
+
+test("video showcase migrations append new performances and apply the latest sales copy once", () => {
+  const spanishDefaults = defaultContent.locales?.es?.videos ?? [];
+  const migrated = normalizeSiteContent({
+    ...defaultContent,
+    videoShowcaseVersion: 1,
+    videos: defaultContent.videos.slice(0, 3),
+    locales: {
+      es: {
+        ...defaultContent.locales?.es,
+        videos: spanishDefaults.slice(0, 3)
+      }
+    }
+  });
+  const expectedNewIds = [
+    "jazzual-chameleon",
+    "jazzual-smooth-operator",
+    "jazzual-live-blues"
+  ];
+
+  assert.equal(migrated.videoShowcaseVersion, 3);
+  assert.equal(migrated.videos.length, 6);
+  assert.equal(migrated.locales?.es?.videos?.length, 6);
+  assert.deepEqual(migrated.videos.slice(3).map((video) => video.id), expectedNewIds);
+  assert.deepEqual(
+    migrated.locales?.es?.videos?.slice(3).map((video) => video.id),
+    expectedNewIds
+  );
+  assert.equal(new Set(migrated.videos.map((video) => video.id)).size, 6);
+
+  const reloaded = normalizeSiteContent(migrated);
+  assert.equal(reloaded.videos.length, 6);
+  assert.equal(new Set(reloaded.videos.map((video) => video.id)).size, 6);
+});
+
+test("video showcase version three upgrades known copy without replacing admin edits", () => {
+  const spanishDefaults = defaultContent.locales?.es?.videos ?? [];
+  const customDescription = "Custom description written in the admin.";
+  const migrated = normalizeSiteContent({
+    ...defaultContent,
+    videoShowcaseVersion: 2,
+    videos: defaultContent.videos.map((video) => ({
+      ...video,
+      description:
+        video.id === "jazzual-chameleon"
+          ? "A compact live take built on a deep funk pocket, with the guitar shaping rhythmic space and answering the ensemble in real time."
+          : video.id === "jazzual-smooth-operator"
+            ? customDescription
+            : video.description
+    })),
+    locales: {
+      es: {
+        ...defaultContent.locales?.es,
+        videos: spanishDefaults.map((video) => ({
+          ...video,
+          description:
+            video.id === "jazzual-sheriff"
+              ? "Jazzual transforma el pulso conocido del reggae en un diálogo elástico: guitarra, bajo, saxofón y batería escuchando hacia delante."
+              : video.description
+        }))
+      }
+    }
+  });
+
+  assert.equal(migrated.videoShowcaseVersion, 3);
+  assert.equal(
+    migrated.videos.find((video) => video.id === "jazzual-chameleon")?.description,
+    defaultContent.videos.find((video) => video.id === "jazzual-chameleon")?.description
+  );
+  assert.equal(
+    migrated.locales?.es?.videos?.find((video) => video.id === "jazzual-sheriff")?.description,
+    spanishDefaults.find((video) => video.id === "jazzual-sheriff")?.description
+  );
+  assert.equal(
+    migrated.videos.find((video) => video.id === "jazzual-smooth-operator")?.description,
+    customDescription
+  );
+});
+
+test("video sources validate privacy embeds, start times, and safe MP4 paths", () => {
+  assert.equal(getYouTubeVideoId("https://youtu.be/WVzK-OVU2ys?t=42s"), "WVzK-OVU2ys");
+  assert.equal(getYouTubeVideoId("https://www.youtube.com/shorts/WVzK-OVU2ys"), "WVzK-OVU2ys");
+  assert.equal(getYouTubeStartSeconds("https://youtube.com/watch?v=WVzK-OVU2ys&t=42s"), 42);
+  assert.match(
+    getYouTubeEmbedUrl("https://youtube.com/watch?v=WVzK-OVU2ys&t=42s") ?? "",
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/WVzK-OVU2ys\?.*start=42/
+  );
+  assert.equal(getYouTubeVideoId("https://example.com/watch?v=WVzK-OVU2ys"), null);
+  assert.equal(getYouTubeEmbedUrl("javascript:alert(1)"), null);
+  assert.equal(isSafeMp4Url("/videos/performance.mp4"), true);
+  assert.equal(isSafeMp4Url("/../private/performance.mp4"), false);
+  assert.equal(isSafeMp4Url("http://example.com/performance.mp4"), false);
+});
+
+test("video collection survives the real save and reload pipeline in order", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "guitar-videos-"));
+  const contentPath = join(directory, "site-content.json");
+  const previousPath = process.env.SITE_CONTENT_FILE;
+  process.env.SITE_CONTENT_FILE = contentPath;
+  const videos = [
+    { ...defaultContent.videos[2], title: "First sentinel" },
+    {
+      ...defaultContent.videos[0],
+      id: "youtube-sentinel",
+      sourceType: "youtube" as const,
+      title: "Second sentinel",
+      url: "https://www.youtube.com/watch?v=WVzK-OVU2ys&t=12s",
+      poster: ""
+    }
+  ];
+
+  try {
+    await saveSiteContent({ ...defaultContent, videos });
+    const reloaded = await getSiteContent();
+
+    assert.deepEqual(reloaded.videos, videos);
+    assert.deepEqual(buildHomeViewModel(reloaded, "en").localized.videos, videos);
+  } finally {
+    if (previousPath === undefined) delete process.env.SITE_CONTENT_FILE;
+    else process.env.SITE_CONTENT_FILE = previousPath;
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("video player, responsive rail, and admin preview share the public model", () => {
+  const showcase = readFileSync(
+    new URL("../src/components/home/video-showcase.tsx", import.meta.url),
+    "utf8"
+  );
+  const showcaseStyles = readFileSync(
+    new URL("../src/components/home/video-showcase.module.scss", import.meta.url),
+    "utf8"
+  );
+  const publicPage = readFileSync(
+    new URL("../src/components/home/home-page.tsx", import.meta.url),
+    "utf8"
+  );
+  const adminPreview = readFileSync(
+    new URL("../src/components/admin/live-theme-preview.tsx", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(showcase, /<video[\s\S]*?controls[\s\S]*?playsInline[\s\S]*?preload="metadata"/);
+  assert.doesNotMatch(showcase, /autoPlay/);
+  assert.match(showcase, /youtube-nocookie|from "@\/lib\/video"/);
+  assert.match(showcaseStyles, /@media \(max-width: 620px\)[\s\S]*?grid-auto-flow:\s*column;[\s\S]*?scroll-snap-type:\s*inline mandatory/);
+  assert.match(showcaseStyles, /@media \(min-width: 1024px\)[\s\S]*?max-height:\s*clamp\(23rem,\s*32vw,\s*31rem\);[\s\S]*?overflow-y:\s*auto/);
+  assert.match(publicPage, /<VideoShowcase[\s\S]*?videos=\{localized\.videos\}/);
+  assert.match(adminPreview, /const \{ labels, localized, previewVideo \} = viewModel/);
+  assert.match(adminPreview, /previewVideo\.title/);
+  assert.match(adminPreview, /previewVideo\.poster/);
+});
+
+test("shipped video assets have compact posters and production media files", () => {
+  for (const video of defaultContent.videos) {
+    assert.equal(video.sourceType, "mp4");
+    const media = statSync(new URL(`../public${video.url}`, import.meta.url));
+    const poster = statSync(new URL(`../public${video.poster}`, import.meta.url));
+
+    assert.ok(media.size > 100_000, `${video.id} media is unexpectedly small`);
+    assert.ok(media.size < 25_000_000, `${video.id} media is too large for the page`);
+    assert.ok(poster.size > 5_000, `${video.id} poster is unexpectedly small`);
+    assert.ok(poster.size < 500_000, `${video.id} poster is too large`);
+  }
 });

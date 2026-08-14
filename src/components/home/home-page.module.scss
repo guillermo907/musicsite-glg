@@ -30,6 +30,8 @@
   content: "";
   inset: 0 0 auto;
   height: 46rem;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
   opacity: var(--theme-wallpaper-opacity, 0.56);
   position: absolute;
   z-index: -2;
@@ -55,6 +57,7 @@
   background-size: 72px 72px;
   content: "";
   inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 70%);
   mask-image: linear-gradient(to bottom, #000, transparent 70%);
   pointer-events: none;
   position: absolute;
@@ -83,6 +86,8 @@
   display: flex;
   justify-content: space-between;
   padding: 1.4rem 0;
+  position: relative;
+  z-index: 4;
 }
 
 .brand {
@@ -92,7 +97,7 @@
 }
 
 .brand span {
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 50%;
   display: grid;
   font-family: var(--font-display);
@@ -119,7 +124,7 @@
 .languageToggle {
   align-items: center;
   background: rgba(255, 247, 234, 0.08);
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 999px;
   color: var(--muted);
   cursor: pointer;
@@ -146,12 +151,20 @@
   display: grid;
   gap: 3rem;
   grid-template-columns: minmax(0, 1.08fr) minmax(18rem, 0.72fr);
+  isolation: isolate;
   min-height: 720px;
   padding: 4rem 0 7rem;
+  position: relative;
 }
 
 .heroCopy {
   max-width: 760px;
+  position: relative;
+  z-index: 2;
+}
+
+.heroCopy > :not(.heroActions) {
+  text-shadow: 0 0.12em 0.55em color-mix(in srgb, var(--background) 72%, transparent);
 }
 
 .kicker,
@@ -203,6 +216,11 @@
   margin-top: 2rem;
 }
 
+.heroActions {
+  position: relative;
+  z-index: 1;
+}
+
 .primaryButton,
 .secondaryButton {
   border-radius: 999px;
@@ -218,7 +236,7 @@
 }
 
 .secondaryButton {
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   color: var(--foreground);
 }
 
@@ -227,15 +245,17 @@
   background:
     radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--accent) 44%, transparent), transparent 24%),
     linear-gradient(150deg, rgba(255, 247, 234, 0.16), rgba(255, 247, 234, 0.04));
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 2rem;
   box-shadow: 0 2rem 7rem rgba(0, 0, 0, 0.35);
   display: flex;
   flex-direction: column;
+  inset-inline-start: clamp(-10rem, -9vw, -6rem);
   justify-content: flex-end;
   overflow: hidden;
   padding: 2rem;
   position: relative;
+  z-index: 1;
 }
 
 :global(html[data-theme="light"]) .heroCard {
@@ -251,6 +271,7 @@
   position: absolute;
   top: -10%;
   width: 1px;
+  z-index: 0;
 }
 
 :global(html[data-theme="light"]) .stringLine {
@@ -274,6 +295,12 @@
   color: var(--muted);
 }
 
+.heroCard > div,
+.heroCard > small {
+  position: relative;
+  z-index: 1;
+}
+
 .heroCard strong {
   display: block;
   font-family: var(--font-display);
@@ -283,9 +310,21 @@
   max-width: 7ch;
 }
 
+@media (min-width: 861px) {
+  .heroCard > div,
+  .heroCard > small {
+    align-self: flex-end;
+    width: min(62%, 18rem);
+  }
+
+  .page[data-locale="es"] .hero h1 {
+    font-size: clamp(4rem, 10.75vw, 9.5rem);
+  }
+}
+
 .bio {
-  border-bottom: 1px solid var(--line);
-  border-top: 1px solid var(--line);
+  border-bottom: var(--theme-border-width, 1px) solid var(--line);
+  border-top: var(--theme-border-width, 1px) solid var(--line);
   display: grid;
   gap: 2rem;
   grid-template-columns: 0.8fr 1.2fr;
@@ -319,7 +358,7 @@
   background:
     radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 13rem),
     linear-gradient(145deg, color-mix(in srgb, var(--panel-strong) 88%, transparent), color-mix(in srgb, var(--panel) 82%, transparent));
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 1.5rem;
   display: grid;
   gap: 1rem;
@@ -373,6 +412,16 @@
   padding: 6rem 0 0;
 }
 
+.decoratedSection {
+  isolation: isolate;
+  position: relative;
+}
+
+.decoratedSection > :not([aria-hidden="true"]) {
+  position: relative;
+  z-index: 1;
+}
+
 .sectionHeader {
   max-width: 780px;
 }
@@ -391,7 +440,7 @@
 .packageCard,
 .testimonials figure {
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 1.6rem;
   padding: 1.5rem;
 }
@@ -429,7 +478,7 @@
 }
 
 .bookingInfo {
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 1.2rem;
   color: var(--foreground);
   margin: 1rem 0 0;
@@ -461,7 +510,7 @@
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--panel-strong) 86%, transparent), color-mix(in srgb, var(--panel) 72%, transparent)),
     #050403;
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 1.8rem;
   box-shadow: 0 2rem 7rem rgba(0, 0, 0, 0.28);
   overflow: hidden;
@@ -510,7 +559,7 @@
 .videoFrame summary span {
   align-items: center;
   background: color-mix(in srgb, var(--accent) 92%, #000);
-  border: 1px solid color-mix(in srgb, var(--accent) 62%, #fff);
+  border: var(--theme-border-width, 1px) solid color-mix(in srgb, var(--accent) 62%, #fff);
   border-radius: 999px;
   color: var(--ink);
   display: inline-grid;
@@ -521,6 +570,16 @@
   place-items: center;
   text-transform: uppercase;
   width: 4.1rem;
+}
+
+.videoFrame summary span svg {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.videoFrame summary span small {
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
 }
 
 .videoFrame iframe {
@@ -558,7 +617,7 @@
 .gallerySection::before {
   background: linear-gradient(90deg, transparent 2%, rgba(255, 247, 237, 0.18) 18%, rgba(255, 247, 237, 0.04) 72%, transparent);
   content: "";
-  height: 1px;
+  height: var(--theme-border-width, 1px);
   left: max(1rem, calc((100vw - 1280px) / 2));
   position: absolute;
   right: max(1rem, calc((100vw - 1280px) / 2));
@@ -591,6 +650,7 @@
   background-size: 72px 72px;
   content: "";
   inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 86%, transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 86%, transparent);
   opacity: 0.62;
   position: absolute;
@@ -690,7 +750,7 @@
 
 .galleryHeader > div:first-child {
   align-self: start;
-  border-left: 2px solid var(--g-coral);
+  border-left: var(--theme-border-width, 1px) solid var(--g-coral);
   display: flex;
   flex-direction: column;
   gap: clamp(6rem, 18vw, 14rem);
@@ -725,7 +785,7 @@
 }
 
 .galleryHeader > div:last-child > p {
-  border-left: 1px solid rgba(255, 247, 237, 0.28);
+  border-left: var(--theme-border-width, 1px) solid rgba(255, 247, 237, 0.28);
   color: rgba(255, 247, 237, 0.88);
   font-size: clamp(1rem, 1.5vw, 1.16rem);
   line-height: 1.7;
@@ -749,7 +809,7 @@
   background: linear-gradient(90deg, var(--g-cyan), var(--g-violet) 26%, var(--g-magenta) 58%, var(--g-coral) 86%, transparent);
   content: "";
   grid-column: 1 / 13;
-  height: 2px;
+  height: var(--theme-border-width, 1px);
   opacity: 0.82;
   position: relative;
   z-index: 5;
@@ -815,7 +875,7 @@
   background: color-mix(in oklab, var(--g-base) 82%, #000);
   box-shadow:
     0 1.6rem 4rem rgba(5, 2, 7, 0.34),
-    0 0 0 1px rgba(255, 247, 237, 0.12);
+    0 0 0 var(--theme-border-width, 1px) rgba(255, 247, 237, 0.12);
   clip-path: polygon(0 0, 100% 0, 100% 96%, 95% 100%, 0 100%);
   display: block;
   overflow: hidden;
@@ -823,7 +883,7 @@
 }
 
 .galleryImageFrame::before {
-  border: 1px solid rgba(255, 247, 237, 0.2);
+  border: var(--theme-border-width, 1px) solid rgba(255, 247, 237, 0.2);
   content: "";
   inset: 0.65rem;
   pointer-events: none;
@@ -944,11 +1004,32 @@
 }
 
 .galleryNumber {
+  align-items: center;
   color: var(--g-lime);
+  display: inline-grid;
   font-size: 0.68rem;
   font-weight: 900;
+  height: 3.55rem;
+  justify-items: center;
   letter-spacing: 0.16em;
-  padding-bottom: 0.3rem;
+  position: relative;
+  width: 2.85rem;
+}
+
+.galleryNumber svg,
+.galleryNumber > span {
+  grid-area: 1 / 1;
+}
+
+.galleryNumber svg {
+  color: var(--g-cyan);
+  height: 100%;
+  transform: rotate(-8deg);
+  width: 100%;
+}
+
+.galleryNumber > span {
+  transform: translateX(0.05em);
 }
 
 .galleryCredit {
@@ -989,8 +1070,8 @@
   background:
     linear-gradient(110deg, color-mix(in oklab, var(--g-violet) 13%, transparent), transparent 44%),
     rgba(255, 247, 237, 0.025);
-  border-bottom: 1px solid rgba(255, 247, 237, 0.16);
-  border-top: 1px solid rgba(255, 247, 237, 0.16);
+  border-bottom: var(--theme-border-width, 1px) solid rgba(255, 247, 237, 0.16);
+  border-top: var(--theme-border-width, 1px) solid rgba(255, 247, 237, 0.16);
   color: rgba(255, 247, 237, 0.72);
   display: flex;
   gap: 1rem;
@@ -1015,7 +1096,7 @@
 .galleryInvitation > span {
   background: linear-gradient(90deg, var(--g-cyan), var(--g-violet), var(--g-magenta), var(--g-coral), transparent);
   box-shadow: 0 0 1.5rem color-mix(in oklab, var(--g-magenta) 30%, transparent);
-  height: 2px;
+  height: var(--theme-border-width, 1px);
 }
 
 .galleryInvitation p {
@@ -1037,7 +1118,7 @@
 
 .galleryInvitation a {
   align-items: center;
-  border-bottom: 1px solid var(--g-cyan);
+  border-bottom: var(--theme-border-width, 1px) solid var(--g-cyan);
   color: var(--g-paper);
   display: inline-flex;
   font-size: 0.76rem;
@@ -1049,9 +1130,10 @@
   text-transform: uppercase;
 }
 
-.galleryInvitation a span {
+.galleryInvitation a .inlineIcon {
   color: var(--g-lime);
-  font-size: 1rem;
+  height: 1rem;
+  width: 1rem;
 }
 
 :global(html[data-theme="light"]) .gallerySection {
@@ -1119,7 +1201,7 @@
 .gallerySection + .testimonials::before {
   background: linear-gradient(90deg, transparent, var(--accent-alt) 18%, var(--accent) 54%, transparent);
   content: "";
-  height: 1px;
+  height: var(--theme-border-width, 1px);
   left: 0;
   opacity: 0.66;
   position: absolute;
@@ -1128,7 +1210,7 @@
 }
 
 .gallerySection + .testimonials figure {
-  border-top: 1px solid var(--line);
+  border-top: var(--theme-border-width, 1px) solid var(--line);
   padding-top: 1.5rem;
 }
 
@@ -1165,11 +1247,15 @@
 }
 
 .testimonials {
+  isolation: isolate;
   padding-top: 6rem;
+  position: relative;
 }
 
 .testimonials figure {
   margin: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .testimonials blockquote {
@@ -1201,7 +1287,7 @@
   background:
     radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--accent) 32%, transparent), transparent 16rem),
     linear-gradient(135deg, var(--panel-strong), transparent);
-  border: 1px solid var(--line);
+  border: var(--theme-border-width, 1px) solid var(--line);
   border-radius: 2rem;
   content: "";
   inset: 0;
@@ -1257,11 +1343,23 @@
   }
 
   .heroCard {
-    aspect-ratio: 1.35;
+    aspect-ratio: 16 / 9;
     border-radius: 1.3rem;
     box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.22);
-    min-height: 13rem;
-    padding: 1.15rem;
+    gap: clamp(1.5rem, 5vw, 2.5rem);
+    inset-inline-start: 0;
+    justify-content: flex-start;
+    justify-self: end;
+    max-width: 30rem;
+    min-height: 0;
+    padding: clamp(1.1rem, 3vw, 1.5rem);
+    width: 100%;
+  }
+
+  .heroCard > div,
+  .heroCard > small {
+    align-self: stretch;
+    width: auto;
   }
 
   .heroCard strong {
@@ -1289,7 +1387,7 @@
   .galleryHeader > div:first-child {
     align-items: center;
     border-left: 0;
-    border-top: 2px solid var(--g-coral);
+    border-top: var(--theme-border-width, 1px) solid var(--g-coral);
     flex-direction: row;
     gap: 1rem;
     justify-content: space-between;
@@ -1371,6 +1469,12 @@
 }
 
 @media (max-width: 620px) {
+  .heroCard {
+    aspect-ratio: 1.55;
+    justify-self: stretch;
+    max-width: none;
+  }
+
   .gallerySection {
     padding-top: 6rem;
   }

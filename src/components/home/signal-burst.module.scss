@@ -11,8 +11,8 @@
       transparent 38%
     ),
     var(--background);
-  border-bottom: 1px solid var(--line);
-  border-top: 1px solid var(--line);
+  border-bottom: var(--theme-border-width, 1px) solid var(--line);
+  border-top: var(--theme-border-width, 1px) solid var(--line);
   color: var(--foreground);
   isolation: isolate;
   margin-top: clamp(6rem, 10vw, 9rem);
@@ -31,8 +31,8 @@
     transparent
   );
   content: "";
-  height: 1px;
-  inset: -1px 0 auto;
+  height: var(--theme-border-width, 1px);
+  inset: 0 0 auto;
   opacity: 0.82;
   position: absolute;
   z-index: 3;

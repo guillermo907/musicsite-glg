@@ -15,6 +15,7 @@ import type { SiteContent, SiteTheme, ThemeRevision } from "@/lib/types";
 export type SaveState = {
   ok: boolean;
   message: string;
+  content?: SiteContent;
   theme?: SiteTheme;
   themeHistory?: ThemeRevision[];
 };
@@ -42,13 +43,18 @@ export async function saveSiteContentAction(
     const parsed = normalizeSiteContent(JSON.parse(raw) as SiteContent);
     const currentDocument = await getSiteContentDocument();
     const current = normalizeSiteContent(currentDocument);
-    await saveSiteContent({
+    const nextContent = normalizeSiteContent({
       ...parsed,
       theme: current.theme,
       themeHistory: current.themeHistory
     });
+    await saveSiteContent(nextContent);
     revalidateSite();
-    return { ok: true, message: "Saved. The homepage is updated." };
+    return {
+      ok: true,
+      message: "Saved. The homepage and preview now use this exact content.",
+      content: nextContent
+    };
   } catch (error) {
     return {
       ok: false,

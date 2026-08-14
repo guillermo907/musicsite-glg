@@ -1,4 +1,6 @@
 import type {
+  DecorativeShapePreset,
+  DecorativeShapeSettings,
   SiteTheme,
   ThemeContrastMode,
   ThemeSettings,
@@ -31,6 +33,7 @@ export type NormalizedPalette = ThemeSettings &
 export type NormalizedSiteTheme = NormalizedPalette & {
   light: NormalizedPalette;
   surface: ThemeSurfaceSettings;
+  decorativeShapes: DecorativeShapeSettings;
 };
 
 export const DEFAULT_THEME_SURFACE: ThemeSurfaceSettings = {
@@ -43,6 +46,13 @@ export const DEFAULT_THEME_SURFACE: ThemeSurfaceSettings = {
   blurStrength: 14
 };
 
+export const DEFAULT_DECORATIVE_SHAPES: DecorativeShapeSettings = {
+  preset: "natural",
+  primaryColor: "#ff5c35",
+  secondaryColor: "#36e6d1",
+  intensity: 72
+};
+
 export const DEFAULT_SITE_THEME: SiteTheme = {
   accent: "#6200ee",
   accentAlt: "#03dac6",
@@ -50,6 +60,7 @@ export const DEFAULT_SITE_THEME: SiteTheme = {
   backgroundImage: "",
   contrast: "balanced",
   surface: DEFAULT_THEME_SURFACE,
+  decorativeShapes: DEFAULT_DECORATIVE_SHAPES,
   light: {
     accent: "#6200ee",
     accentAlt: "#018786",
@@ -60,6 +71,12 @@ export const DEFAULT_SITE_THEME: SiteTheme = {
 };
 
 const contrastModes = new Set<ThemeContrastMode>(["soft", "balanced", "high", "editorial"]);
+const decorativeShapePresets = new Set<DecorativeShapePreset>([
+  "natural",
+  "orbit",
+  "cadence",
+  "fretwork"
+]);
 const lightText = "#fffaf2";
 const darkText = "#130f0c";
 const dataUrlLimit = 700_000;
@@ -256,6 +273,34 @@ export function normalizeThemeSurface(value: unknown): ThemeSurfaceSettings {
   };
 }
 
+export function normalizeDecorativeShapes(value: unknown): DecorativeShapeSettings {
+  const shapes =
+    value && typeof value === "object"
+      ? (value as Partial<DecorativeShapeSettings>)
+      : {};
+  const preset = decorativeShapePresets.has(shapes.preset as DecorativeShapePreset)
+    ? (shapes.preset as DecorativeShapePreset)
+    : DEFAULT_DECORATIVE_SHAPES.preset;
+
+  return {
+    preset,
+    primaryColor: normalizeHex(
+      shapes.primaryColor,
+      DEFAULT_DECORATIVE_SHAPES.primaryColor
+    ),
+    secondaryColor: normalizeHex(
+      shapes.secondaryColor,
+      DEFAULT_DECORATIVE_SHAPES.secondaryColor
+    ),
+    intensity: normalizeNumber(
+      shapes.intensity,
+      DEFAULT_DECORATIVE_SHAPES.intensity,
+      0,
+      100
+    )
+  };
+}
+
 export function sanitizeWallpaperUrl(value: unknown) {
   const raw = String(value ?? "").trim();
 
@@ -302,6 +347,7 @@ export function normalizeThemeForStorage(value: unknown): SiteTheme {
   return {
     ...normalizePaletteForStorage(theme, DEFAULT_SITE_THEME),
     surface: normalizeThemeSurface(theme.surface),
+    decorativeShapes: normalizeDecorativeShapes(theme.decorativeShapes),
     light: normalizePaletteForStorage(theme.light, DEFAULT_SITE_THEME.light)
   };
 }
@@ -392,7 +438,8 @@ export function normalizeSiteTheme(value: unknown): NormalizedSiteTheme {
   return {
     ...normalizeThemePalette(stored, DEFAULT_SITE_THEME, "dark"),
     light: normalizeThemePalette(stored.light, DEFAULT_SITE_THEME.light, "light"),
-    surface: stored.surface
+    surface: stored.surface,
+    decorativeShapes: stored.decorativeShapes
   };
 }
 
@@ -408,6 +455,7 @@ export function themeCssVariables(value: unknown) {
   const stored = normalizeThemeForStorage(value);
   const normalized = normalizeSiteTheme(stored);
   const surface = normalized.surface;
+  const decorativeShapes = normalized.decorativeShapes;
 
   return {
     "--dark-accent": normalized.accent,
@@ -436,7 +484,10 @@ export function themeCssVariables(value: unknown) {
     "--theme-medium-scrim": `${surface.mediumScrim}%`,
     "--theme-border-radius": `${surface.borderRadius}px`,
     "--theme-border-width": `${surface.borderWidth}px`,
-    "--theme-blur-strength": `${surface.blurStrength}px`
+    "--theme-blur-strength": `${surface.blurStrength}px`,
+    "--shape-primary": decorativeShapes.primaryColor,
+    "--shape-secondary": decorativeShapes.secondaryColor,
+    "--shape-opacity": String(decorativeShapes.intensity / 100)
   };
 }
 

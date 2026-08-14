@@ -2,16 +2,24 @@
 
 import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
+import { ArrowUpRightIcon } from "@/components/ui/vector-icons";
 import {
   saveSiteContentAction,
   signOutAction,
   type SaveState
 } from "@/app/actions/site-content";
+import {
+  getLocalizedSiteCopy,
+  updateLocalizedSiteCopy
+} from "@/lib/home-view-model";
 import type {
   GalleryItem,
   LessonPackage,
   ServiceCard,
+  ShowcaseVideo,
   SiteContent,
+  SiteCopy,
+  SiteLocale,
   Testimonial
 } from "@/lib/types";
 import { ThemeStudio } from "./theme-studio";
@@ -26,10 +34,14 @@ const emptyState: SaveState = { ok: false, message: "" };
 
 export function AdminDashboard({ initialContent, userEmail }: AdminDashboardProps) {
   const [area, setArea] = useState<"appearance" | "content">("appearance");
+  const [contentLocale, setContentLocale] = useState<SiteLocale>("es");
   const [content, setContent] = useState(initialContent);
   const contentRef = useRef(initialContent);
   const payloadRef = useRef<HTMLInputElement>(null);
   const [saveState, saveAction, saving] = useActionState(saveSiteContentAction, emptyState);
+  const savedContent = saveState.ok && saveState.content ? saveState.content : initialContent;
+  const contentDirty = JSON.stringify(content) !== JSON.stringify(savedContent);
+  const activeCopy = getLocalizedSiteCopy(content, contentLocale);
 
   function updateContent(updater: SiteContent | ((current: SiteContent) => SiteContent)) {
     setContent((current) => {
@@ -39,8 +51,8 @@ export function AdminDashboard({ initialContent, userEmail }: AdminDashboardProp
     });
   }
 
-  function update<K extends keyof SiteContent>(key: K, value: SiteContent[K]) {
-    updateContent((current) => ({ ...current, [key]: value }));
+  function updateCopy<K extends keyof SiteCopy>(key: K, value: SiteCopy[K]) {
+    updateContent((current) => updateLocalizedSiteCopy(current, contentLocale, key, value));
   }
 
   function updateSeo<K extends keyof SiteContent["seo"]>(
@@ -73,7 +85,10 @@ export function AdminDashboard({ initialContent, userEmail }: AdminDashboardProp
         </div>
         <div className={styles.adminMeta}>
           <span>{userEmail}</span>
-          <Link href="/">View public site ↗</Link>
+          <Link href="/">
+            View public site
+            <ArrowUpRightIcon />
+          </Link>
           <form action={signOutAction}>
             <button type="submit">Sign out</button>
           </form>
@@ -106,6 +121,7 @@ export function AdminDashboard({ initialContent, userEmail }: AdminDashboardProp
       {area === "appearance" ? (
         <ThemeStudio
           content={content}
+          contentStatus={contentDirty ? "draft" : "saved"}
           initialTheme={initialContent.theme}
           initialHistory={initialContent.themeHistory ?? []}
         />
@@ -128,59 +144,87 @@ export function AdminDashboard({ initialContent, userEmail }: AdminDashboardProp
               <h2>Edit the story without disturbing the theme.</h2>
               <p>
                 Content saves preserve the current theme and all theme revisions on the server.
-                Spanish locale data remains intact unless a dedicated locale editor changes it.
+                Edit Spanish—the public default—or switch to English before saving both together.
               </p>
             </div>
             <span>Draft / explicit save</span>
           </div>
 
+          <div className={styles.contentLocaleBar}>
+            <div>
+              <span>Editing language</span>
+              <strong>
+                {contentLocale === "es"
+                  ? "Español · idioma predeterminado del sitio"
+                  : "English · alternate site language"}
+              </strong>
+            </div>
+            <div aria-label="Content language" role="group">
+              <button
+                aria-pressed={contentLocale === "es"}
+                onClick={() => setContentLocale("es")}
+                type="button"
+              >
+                Español
+              </button>
+              <button
+                aria-pressed={contentLocale === "en"}
+                onClick={() => setContentLocale("en")}
+                type="button"
+              >
+                English
+              </button>
+            </div>
+          </div>
+
           <div className={styles.contentGrid}>
             <EditorSection title="Hero & identity" open>
-              <Field label="Site title" value={content.siteTitle} onChange={(value) => update("siteTitle", value)} />
-              <Field label="Subtitle" value={content.subtitle} onChange={(value) => update("subtitle", value)} />
-              <Field label="Hero copy" value={content.heroText} multiline onChange={(value) => update("heroText", value)} />
+              <Field label="Site title" value={activeCopy.siteTitle} onChange={(value) => updateCopy("siteTitle", value)} />
+              <Field label="Subtitle" value={activeCopy.subtitle} onChange={(value) => updateCopy("subtitle", value)} />
+              <Field label="Hero copy" value={activeCopy.heroText} multiline onChange={(value) => updateCopy("heroText", value)} />
               <div className={styles.twoColumn}>
-                <Field label="Primary CTA" value={content.primaryCta} onChange={(value) => update("primaryCta", value)} />
-                <Field label="Secondary CTA" value={content.secondaryCta} onChange={(value) => update("secondaryCta", value)} />
+                <Field label="Primary CTA" value={activeCopy.primaryCta} onChange={(value) => updateCopy("primaryCta", value)} />
+                <Field label="Secondary CTA" value={activeCopy.secondaryCta} onChange={(value) => updateCopy("secondaryCta", value)} />
               </div>
             </EditorSection>
 
             <EditorSection title="Bio & credentials">
-              <Field label="Bio title" value={content.bioTitle} onChange={(value) => update("bioTitle", value)} />
-              <Field label="Bio text" value={content.bioText} multiline onChange={(value) => update("bioText", value)} />
-              <ArrayField label="Credentials" items={content.credentials} onChange={(items) => update("credentials", items)} />
+              <Field label="Bio title" value={activeCopy.bioTitle} onChange={(value) => updateCopy("bioTitle", value)} />
+              <Field label="Bio text" value={activeCopy.bioText} multiline onChange={(value) => updateCopy("bioText", value)} />
+              <ArrayField label="Credentials" items={activeCopy.credentials} onChange={(items) => updateCopy("credentials", items)} />
             </EditorSection>
 
             <EditorSection title="Services">
-              <Field label="Services intro" value={content.servicesIntro} multiline onChange={(value) => update("servicesIntro", value)} />
-              <ServiceEditor items={content.services} onChange={(items) => update("services", items)} />
+              <Field label="Services intro" value={activeCopy.servicesIntro} multiline onChange={(value) => updateCopy("servicesIntro", value)} />
+              <ServiceEditor items={activeCopy.services} onChange={(items) => updateCopy("services", items)} />
             </EditorSection>
 
             <EditorSection title="Lessons & booking">
-              <Field label="Lesson intro" value={content.lessonIntro} multiline onChange={(value) => update("lessonIntro", value)} />
-              <PackageEditor items={content.lessonPackages} onChange={(items) => update("lessonPackages", items)} />
-              <Field label="Booking information" value={content.bookingInfo} multiline onChange={(value) => update("bookingInfo", value)} />
+              <Field label="Lesson intro" value={activeCopy.lessonIntro} multiline onChange={(value) => updateCopy("lessonIntro", value)} />
+              <PackageEditor items={activeCopy.lessonPackages} onChange={(items) => updateCopy("lessonPackages", items)} />
+              <Field label="Booking information" value={activeCopy.bookingInfo} multiline onChange={(value) => updateCopy("bookingInfo", value)} />
             </EditorSection>
 
-            <EditorSection title="Artist video">
-              <Field label="Video title" value={content.videoTitle} onChange={(value) => update("videoTitle", value)} />
-              <Field label="Video description" value={content.videoText} multiline onChange={(value) => update("videoText", value)} />
-              <Field label="YouTube URL" value={content.videoUrl} onChange={(value) => update("videoUrl", value)} />
+            <EditorSection title="Performance showcase">
+              <Field label="Section title" value={activeCopy.videoTitle} onChange={(value) => updateCopy("videoTitle", value)} />
+              <Field label="Section introduction" value={activeCopy.videoText} multiline onChange={(value) => updateCopy("videoText", value)} />
+              <Field label="Legacy fallback URL (used only without a showcase)" value={activeCopy.videoUrl} onChange={(value) => updateCopy("videoUrl", value)} />
+              <VideoEditor items={activeCopy.videos} onChange={(items) => updateCopy("videos", items)} />
             </EditorSection>
 
             <EditorSection title="Gallery">
-              <Field label="Gallery intro" value={content.galleryIntro} multiline onChange={(value) => update("galleryIntro", value)} />
-              <GalleryEditor items={content.gallery} onChange={(items) => update("gallery", items)} />
+              <Field label="Gallery intro" value={activeCopy.galleryIntro} multiline onChange={(value) => updateCopy("galleryIntro", value)} />
+              <GalleryEditor items={activeCopy.gallery} onChange={(items) => updateCopy("gallery", items)} />
             </EditorSection>
 
             <EditorSection title="Testimonials">
-              <TestimonialEditor items={content.testimonials} onChange={(items) => update("testimonials", items)} />
+              <TestimonialEditor items={activeCopy.testimonials} onChange={(items) => updateCopy("testimonials", items)} />
             </EditorSection>
 
             <EditorSection title="Contact, SEO & social">
-              <Field label="Contact title" value={content.contactTitle} onChange={(value) => update("contactTitle", value)} />
-              <Field label="Contact copy" value={content.contactText} multiline onChange={(value) => update("contactText", value)} />
-              <Field label="Contact email" value={content.contactEmail} onChange={(value) => update("contactEmail", value)} />
+              <Field label="Contact title" value={activeCopy.contactTitle} onChange={(value) => updateCopy("contactTitle", value)} />
+              <Field label="Contact copy" value={activeCopy.contactText} multiline onChange={(value) => updateCopy("contactText", value)} />
+              <Field label="Contact email" value={activeCopy.contactEmail} onChange={(value) => updateCopy("contactEmail", value)} />
               <Field label="SEO title" value={content.seo.title} onChange={(value) => updateSeo("title", value)} />
               <Field label="SEO description" value={content.seo.description} multiline onChange={(value) => updateSeo("description", value)} />
               <Field label="Open Graph image" value={content.seo.ogImage} onChange={(value) => updateSeo("ogImage", value)} />
@@ -244,6 +288,29 @@ function Field({
       ) : (
         <input value={value} onChange={(event) => onChange(event.target.value)} />
       )}
+    </label>
+  );
+}
+
+function SelectField({
+  label,
+  onChange,
+  options,
+  value
+}: {
+  label: string;
+  onChange: (value: string) => void;
+  options: Array<{ label: string; value: string }>;
+  value: string;
+}) {
+  return (
+    <label className={styles.field}>
+      <span>{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>{option.label}</option>
+        ))}
+      </select>
     </label>
   );
 }
@@ -358,6 +425,67 @@ function GalleryEditor({
           <Field label="Image URL" value={item.image} onChange={(value) => patch(index, { image: value })} />
           <Field label="Alt text" value={item.alt ?? ""} onChange={(value) => patch(index, { alt: value })} />
           <Field label="Description" value={item.description} multiline onChange={(value) => patch(index, { description: value })} />
+          <RemoveButton onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))} />
+        </div>
+      ))}
+    </Collection>
+  );
+}
+
+function VideoEditor({
+  items,
+  onChange
+}: {
+  items: ShowcaseVideo[];
+  onChange: (items: ShowcaseVideo[]) => void;
+}) {
+  const patch = (index: number, value: Partial<ShowcaseVideo>) =>
+    onChange(items.map((item, itemIndex) => itemIndex === index ? { ...item, ...value } : item));
+
+  return (
+    <Collection
+      onAdd={() => onChange([
+        ...items,
+        {
+          id: `video-${items.length + 1}`,
+          sourceType: "mp4",
+          eyebrow: "Live performance",
+          duration: "",
+          title: "New performance",
+          description: "",
+          url: "/videos/performance.mp4",
+          poster: "",
+          contextLabel: "",
+          contextUrl: ""
+        }
+      ])}
+    >
+      {items.map((item, index) => (
+        <div className={styles.collectionItem} key={`${item.id}-${index}`}>
+          <div className={styles.twoColumn}>
+            <Field label="Stable ID" value={item.id} onChange={(value) => patch(index, { id: value })} />
+            <SelectField
+              label="Source type"
+              value={item.sourceType}
+              options={[
+                { label: "Local MP4", value: "mp4" },
+                { label: "YouTube", value: "youtube" }
+              ]}
+              onChange={(value) => patch(index, { sourceType: value as ShowcaseVideo["sourceType"] })}
+            />
+          </div>
+          <div className={styles.twoColumn}>
+            <Field label="Editorial label" value={item.eyebrow} onChange={(value) => patch(index, { eyebrow: value })} />
+            <Field label="Duration" value={item.duration} onChange={(value) => patch(index, { duration: value })} />
+          </div>
+          <Field label="Title" value={item.title} onChange={(value) => patch(index, { title: value })} />
+          <Field label="Description" value={item.description} multiline onChange={(value) => patch(index, { description: value })} />
+          <Field label="Video URL or local path" value={item.url} onChange={(value) => patch(index, { url: value })} />
+          <Field label="Poster URL or local path" value={item.poster} onChange={(value) => patch(index, { poster: value })} />
+          <div className={styles.twoColumn}>
+            <Field label="Context link label" value={item.contextLabel} onChange={(value) => patch(index, { contextLabel: value })} />
+            <Field label="Context link URL" value={item.contextUrl} onChange={(value) => patch(index, { contextUrl: value })} />
+          </div>
           <RemoveButton onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))} />
         </div>
       ))}

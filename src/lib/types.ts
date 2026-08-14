@@ -25,6 +25,19 @@ export type Testimonial = {
   role: string;
 };
 
+export type ShowcaseVideo = {
+  id: string;
+  sourceType: "mp4" | "youtube";
+  eyebrow: string;
+  duration: string;
+  title: string;
+  description: string;
+  url: string;
+  poster: string;
+  contextLabel: string;
+  contextUrl: string;
+};
+
 export type SiteCopy = {
   siteTitle: string;
   subtitle: string;
@@ -42,6 +55,7 @@ export type SiteCopy = {
   videoTitle: string;
   videoText: string;
   videoUrl: string;
+  videos: ShowcaseVideo[];
   galleryIntro: string;
   gallery: GalleryItem[];
   testimonials: Testimonial[];
@@ -66,6 +80,15 @@ export type ThemeSurfaceSettings = {
   blurStrength: number;
 };
 
+export type DecorativeShapePreset = "natural" | "orbit" | "cadence" | "fretwork";
+
+export type DecorativeShapeSettings = {
+  preset: DecorativeShapePreset;
+  primaryColor: string;
+  secondaryColor: string;
+  intensity: number;
+};
+
 export type ThemeSettings = {
   accent: string;
   accentAlt: string;
@@ -77,6 +100,7 @@ export type ThemeSettings = {
 export type SiteTheme = ThemeSettings & {
   light: ThemeSettings;
   surface: ThemeSurfaceSettings;
+  decorativeShapes: DecorativeShapeSettings;
 };
 
 export type ThemeRevision = {
@@ -86,6 +110,7 @@ export type ThemeRevision = {
 };
 
 export type SiteContent = SiteCopy & {
+  videoShowcaseVersion: number;
   theme: SiteTheme;
   themeHistory?: ThemeRevision[];
   seo: {
