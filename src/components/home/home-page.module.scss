@@ -485,6 +485,75 @@
   padding: 1.2rem;
 }
 
+.eventPackageTeaser {
+  align-items: end;
+  background:
+    radial-gradient(circle at 84% 14%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 16rem),
+    color-mix(in srgb, var(--panel-strong) var(--theme-surface-visibility, 42%), transparent);
+  border: var(--theme-border-width, 1px) solid var(--line);
+  border-radius: var(--theme-border-radius, 22px);
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  grid-template-columns: minmax(0, 1.35fr) minmax(14rem, 0.65fr);
+  margin: 1rem auto 0;
+  max-width: 1200px;
+  padding: clamp(1.5rem, 3.4vw, 2.8rem);
+  width: min(calc(100% - 2rem), 1200px);
+}
+
+.eventPackageTeaser span,
+.eventPackageTeaser small {
+  color: var(--accent-alt);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.eventPackageTeaser h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4.8vw, 4.7rem);
+  letter-spacing: -0.06em;
+  line-height: 0.95;
+  margin: 0.8rem 0 1rem;
+}
+
+.eventPackageTeaser p {
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 0;
+  max-width: 44rem;
+}
+
+.eventPackageTeaser > div:last-child {
+  display: grid;
+  justify-items: start;
+}
+
+.eventPackageTeaser strong {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.5vw, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  margin: 0.45rem 0 1rem;
+}
+
+.eventPackageTeaser a {
+  align-items: center;
+  color: var(--accent);
+  display: inline-flex;
+  font-size: 0.78rem;
+  font-weight: 900;
+  gap: 0.35rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.eventPackageTeaser a .inlineIcon {
+  height: 1rem;
+  width: 1rem;
+}
+
 .videoSection {
   align-items: center;
   display: grid;
@@ -1307,6 +1376,14 @@
   max-width: 680px;
 }
 
+.contactEmail {
+  color: var(--muted);
+  display: block;
+  margin: 1rem auto 0;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
 .socials {
   justify-content: center;
 }
@@ -1330,6 +1407,7 @@
   .bio,
   .bioInterview,
   .videoSection,
+  .eventPackageTeaser,
   .serviceGrid,
   .packageGrid,
   .gallery,

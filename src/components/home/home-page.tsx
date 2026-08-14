@@ -1,6 +1,7 @@
 "use client";
 
 import { buildHomeViewModel } from "@/lib/home-view-model";
+import { buildWhatsAppContactUrl, hasConfiguredBusinessEmail } from "@/lib/contact";
 import type { GalleryItem, SiteContent, SiteLocale } from "@/lib/types";
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from "@/lib/video";
 import Image from "next/image";
@@ -83,6 +84,8 @@ export function HomePage({ content }: HomePageProps) {
   const hasVideos = localized.videos.length > 0;
   const galleryItems = prepareGalleryItems(localized.gallery);
   const shapeSettings = localized.theme.decorativeShapes;
+  const whatsappUrl = buildWhatsAppContactUrl(content.socialLinks.whatsapp, locale);
+  const showContactEmail = hasConfiguredBusinessEmail(localized.contactEmail);
 
   return (
     <main className={styles.page} data-locale={locale} data-theme-scope>
@@ -110,7 +113,7 @@ export function HomePage({ content }: HomePageProps) {
           <h2>{localized.subtitle}</h2>
           <p>{localized.heroText}</p>
           <div className={styles.heroActions}>
-            <a className={styles.primaryButton} href={`mailto:${localized.contactEmail}`}>
+            <a className={styles.primaryButton} href={whatsappUrl} target="_blank" rel="noreferrer">
               {localized.primaryCta}
             </a>
             <a className={styles.secondaryButton} href="#services">
@@ -185,6 +188,24 @@ export function HomePage({ content }: HomePageProps) {
         </div>
       </section>
 
+      {localized.eventPackages.length > 0 ? (
+        <aside className={styles.eventPackageTeaser} aria-labelledby="event-package-teaser-title">
+          <div>
+            <span>{locale === "es" ? "Paquetes para eventos" : "Event packages"}</span>
+            <h2 id="event-package-teaser-title">{localized.eventPackagesTitle}</h2>
+            <p>{localized.bookingInfo}</p>
+          </div>
+          <div>
+            <small>{locale === "es" ? "Precio inicial" : "Starting price"}</small>
+            <strong>{localized.eventPackages[0].price}</strong>
+            <a href="/events#packages">
+              {locale === "es" ? "Ver paquetes y precios" : "View packages and pricing"}
+              <ArrowUpRightIcon className={styles.inlineIcon} />
+            </a>
+          </div>
+        </aside>
+      ) : null}
+
       {hasLessons ? (
         <section id="lessons" className={styles.section}>
           <div className={styles.sectionHeader}>
@@ -209,9 +230,9 @@ export function HomePage({ content }: HomePageProps) {
           </div>
           <p className={styles.bookingInfo}>{localized.bookingInfo}</p>
         </section>
-      ) : (
+      ) : localized.eventPackages.length === 0 ? (
         <p className={styles.bookingInfo}>{localized.bookingInfo}</p>
-      )}
+      ) : null}
 
       <VideoShowcase
         intro={localized.videoText}
@@ -315,7 +336,7 @@ export function HomePage({ content }: HomePageProps) {
               <strong>{labels.galleryInvitation}</strong>
               {labels.galleryInvitationDetail}
             </p>
-            <a href={`mailto:${localized.contactEmail}?subject=${encodeURIComponent(locale === "es" ? "Música para mi evento" : "Music for my event")}`}>
+            <a href={whatsappUrl} target="_blank" rel="noreferrer">
               {labels.galleryInvitationLink}
               <ArrowUpRightIcon className={styles.inlineIcon} />
             </a>
@@ -342,13 +363,28 @@ export function HomePage({ content }: HomePageProps) {
         <p className={styles.sectionLabel}>{labels.contactLabel}</p>
         <h2>{localized.contactTitle}</h2>
         <p>{localized.contactText}</p>
-        <a className={styles.primaryButton} href={`mailto:${localized.contactEmail}`}>
-          {localized.contactEmail}
+        <a className={styles.primaryButton} href={whatsappUrl} target="_blank" rel="noreferrer">
+          {locale === "es" ? "Escribir por WhatsApp" : "Message on WhatsApp"}
         </a>
+        {showContactEmail ? (
+          <a className={styles.contactEmail} href={`mailto:${localized.contactEmail}`}>
+            {localized.contactEmail}
+          </a>
+        ) : null}
         <div className={styles.socials}>
-          <a href={content.socialLinks.instagram}>Instagram</a>
-          <a href={content.socialLinks.youtube}>YouTube</a>
-          <a href={content.socialLinks.spotify}>Spotify</a>
+          {([
+            ["Instagram", content.socialLinks.instagram],
+            ["Facebook", content.socialLinks.facebook],
+            ["YouTube", content.socialLinks.youtube],
+            ["Spotify", content.socialLinks.spotify],
+            ["WhatsApp", whatsappUrl]
+          ] as const)
+            .filter(([, url]) => Boolean(url))
+            .map(([label, url]) => (
+              <a href={url} key={label} target="_blank" rel="noreferrer">
+                {label}
+              </a>
+            ))}
         </div>
       </section>
     </main>

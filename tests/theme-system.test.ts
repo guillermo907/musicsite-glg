@@ -6,6 +6,12 @@ import { join } from "node:path";
 import test from "node:test";
 import { defaultContent } from "../src/lib/default-content";
 import {
+  buildWhatsAppContactUrl,
+  DEFAULT_WHATSAPP_URL,
+  hasConfiguredBusinessEmail,
+  normalizeWhatsAppUrl
+} from "../src/lib/contact";
+import {
   getSiteContent,
   mergeThemeIntoContentDocument,
   mergeThemeIntoContent,
@@ -37,6 +43,7 @@ import {
 } from "../src/lib/theme-contrast";
 import { serializeThemeDraft } from "../src/lib/theme-payload";
 import {
+  getVideoContextLinks,
   getYouTubeEmbedUrl,
   getYouTubeStartSeconds,
   getYouTubeVideoId,
@@ -508,6 +515,150 @@ test("localized content survives the real save and reload pipeline", async () =>
   }
 });
 
+test("global social profiles normalize placeholders and retain editable business links", () => {
+  const placeholders = normalizeSiteContent({
+    ...defaultContent,
+    socialLinks: {
+      instagram: "https://instagram.com/",
+      facebook: "",
+      youtube: "https://www.youtube.com/@comando9072",
+      spotify: "https://spotify.com/",
+      whatsapp: ""
+    }
+  });
+  const configured = normalizeSiteContent({
+    ...defaultContent,
+    socialLinks: {
+      instagram: "https://www.instagram.com/guillermo.example/",
+      facebook: "https://www.facebook.com/guillermo.example/",
+      youtube: "https://www.youtube.com/@comando9072",
+      spotify: "https://open.spotify.com/artist/example",
+      whatsapp: "https://wa.me/5213312345678"
+    }
+  });
+
+  assert.equal(placeholders.socialLinks.instagram, "");
+  assert.equal(placeholders.socialLinks.spotify, "");
+  assert.equal(placeholders.socialLinks.whatsapp, DEFAULT_WHATSAPP_URL);
+  assert.equal(configured.socialLinks.instagram, "https://www.instagram.com/guillermo.example/");
+  assert.equal(configured.socialLinks.facebook, "https://www.facebook.com/guillermo.example/");
+  assert.equal(configured.socialLinks.whatsapp, "https://wa.me/5213312345678");
+});
+
+test("WhatsApp is the preferred bilingual contact with a useful prefilled brief", () => {
+  assert.equal(normalizeWhatsAppUrl("3312116601"), DEFAULT_WHATSAPP_URL);
+  assert.equal(normalizeWhatsAppUrl("+52 33 1211 6601"), DEFAULT_WHATSAPP_URL);
+
+  const spanish = new URL(buildWhatsAppContactUrl(DEFAULT_WHATSAPP_URL, "es"));
+  const english = new URL(buildWhatsAppContactUrl(DEFAULT_WHATSAPP_URL, "en"));
+
+  assert.equal(spanish.origin + spanish.pathname, DEFAULT_WHATSAPP_URL);
+  assert.match(spanish.searchParams.get("text") ?? "", /cotización de música en vivo/);
+  assert.match(spanish.searchParams.get("text") ?? "", /Fecha:/);
+  assert.match(english.searchParams.get("text") ?? "", /quote for live music/);
+  assert.match(english.searchParams.get("text") ?? "", /Location:/);
+  assert.equal(hasConfiguredBusinessEmail("booking@guillermolopezguitar.com"), false);
+  assert.equal(hasConfiguredBusinessEmail("hola@guillermolopez.mx"), true);
+
+  const packageLead = new URL(
+    buildWhatsAppContactUrl(DEFAULT_WHATSAPP_URL, "es", "Cuarteto Jazzual")
+  );
+  assert.match(packageLead.searchParams.get("text") ?? "", /formato “Cuarteto Jazzual”/);
+});
+
+test("event packages migrate with a profitable price ladder and explicit travel terms", () => {
+  const normalized = normalizeSiteContent({});
+  const spanish = buildHomeViewModel(normalized, "es").localized;
+
+  assert.deepEqual(
+    spanish.eventPackages.map((eventPackage) => eventPackage.price),
+    [
+      "Desde $4,000 MXN",
+      "Desde $8,000 MXN",
+      "Desde $12,000 MXN",
+      "Desde $16,000 MXN",
+      "Desde $20,000 MXN"
+    ]
+  );
+  assert.equal(spanish.eventPackages.filter((eventPackage) => eventPackage.featured).length, 1);
+  assert.equal(spanish.eventPackages.find((eventPackage) => eventPackage.featured)?.title, "Cuarteto Jazzual");
+  assert.match(spanish.eventPackagesNote, /Fuera del Periférico/);
+  assert.match(spanish.eventPackagesNote, /anticipo del 50%/);
+});
+
+test("event package edits survive save and reload in both languages", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "guitar-event-packages-"));
+  const contentPath = join(directory, "site-content.json");
+  const previousPath = process.env.SITE_CONTENT_FILE;
+
+  try {
+    process.env.SITE_CONTENT_FILE = contentPath;
+    const draft = structuredClone(defaultContent);
+    draft.eventPackages[0].price = "From $4,500 MXN";
+    draft.locales!.es!.eventPackages![0].price = "Desde $4,500 MXN";
+    draft.eventPackagesNote = "EN event terms sentinel";
+    draft.locales!.es!.eventPackagesNote = "ES condiciones sentinel";
+
+    await saveSiteContent(draft);
+    const reloaded = await getSiteContent();
+
+    assert.equal(buildHomeViewModel(reloaded, "en").localized.eventPackages[0].price, "From $4,500 MXN");
+    assert.equal(buildHomeViewModel(reloaded, "es").localized.eventPackages[0].price, "Desde $4,500 MXN");
+    assert.equal(buildHomeViewModel(reloaded, "en").localized.eventPackagesNote, "EN event terms sentinel");
+    assert.equal(buildHomeViewModel(reloaded, "es").localized.eventPackagesNote, "ES condiciones sentinel");
+  } finally {
+    if (previousPath === undefined) {
+      delete process.env.SITE_CONTENT_FILE;
+    } else {
+      process.env.SITE_CONTENT_FILE = previousPath;
+    }
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("event pricing funnel is shared by homepage, events page, admin editor, and preview", () => {
+  const homePage = readFileSync("src/components/home/home-page.tsx", "utf8");
+  const eventsPage = readFileSync("src/components/home/events-page.tsx", "utf8");
+  const eventsStyles = readFileSync("src/components/home/events-page.module.scss", "utf8");
+  const admin = readFileSync("src/components/admin/admin-dashboard.tsx", "utf8");
+  const preview = readFileSync("src/components/admin/live-theme-preview.tsx", "utf8");
+
+  assert.match(homePage, /href="\/events#packages"/);
+  assert.match(eventsPage, /id="packages"/);
+  assert.match(eventsPage, /buildWhatsAppContactUrl\(content\.socialLinks\.whatsapp, locale, eventPackage\.title\)/);
+  assert.match(eventsStyles, /\.packageCard[\s\S]*?var\(--theme-border-width,\s*1px\)/);
+  assert.match(admin, /Event packages & pricing/);
+  assert.match(admin, /Pricing, travel & reservation terms/);
+  assert.match(preview, /eventPackage\.title.*eventPackage\.price/);
+});
+
+test("event photography uses a distinct asset for every visible role", () => {
+  const eventsPage = readFileSync("src/components/home/events-page.tsx", "utf8");
+  const englishBlock = eventsPage.split("  en: {")[1]?.split("\n  es: {")[0] ?? "";
+  const spanishBlock = eventsPage.split("\n  es: {")[1]?.split("\n};")[0] ?? "";
+  const heroImages = ["/events/main1-gallery.jpg", "/events/main2-gallery.jpg"];
+
+  for (const localeBlock of [englishBlock, spanishBlock]) {
+    const localizedImages = [...localeBlock.matchAll(/"(\/events\/[^\"]+)"/g)].map(
+      (match) => match[1]
+    );
+
+    assert.ok(localizedImages.length > 0);
+    assert.equal(new Set(localizedImages).size, localizedImages.length);
+    assert.equal(heroImages.some((image) => localizedImages.includes(image)), false);
+    assert.ok(localizedImages.length >= 15);
+    assert.match(localeBlock, /image: "\/events\/guillermo-stage-les-paul\.jpg"/);
+    assert.match(localeBlock, /images: \["\/events\/guillermo-stage-les-paul-alt\.jpg"\]/);
+    assert.match(localeBlock, /image: "\/events\/live-trio-restaurant\.jpg"/);
+    assert.match(localeBlock, /image: "\/events\/venue-setup-night\.jpg"/);
+    assert.match(localeBlock, /image: "\/events\/outdoor-event-setup\.jpg"/);
+    assert.match(localeBlock, /image: "\/events\/guillermo-purple-live\.jpg"/);
+    assert.doesNotMatch(localeBlock, /guillermo-outdoor-guitar/);
+    assert.doesNotMatch(localeBlock, /beach-ceremony-quartet-v2/);
+    assert.match(localeBlock, /images: \["\/events\/gold-strat-tone-detail\.jpg"\]/);
+  }
+});
+
 test("preview theme style is identical to public variables for every affected setting", () => {
   const presets: DecorativeShapePreset[] = ["natural", "orbit", "cadence", "fretwork"];
 
@@ -793,12 +944,16 @@ test("video showcase defaults and localized editorial links migrate safely", () 
   const normalized = normalizeSiteContent({});
   const spanish = buildHomeViewModel(normalized, "es");
 
-  assert.equal(normalized.videoShowcaseVersion, 3);
+  assert.equal(normalized.videoShowcaseVersion, 4);
   assert.equal(normalized.videos.length, 6);
   assert.equal(spanish.localized.videos.length, 6);
   assert.equal(normalized.videos[0].sourceType, "mp4");
   assert.equal(normalized.videos[0].contextUrl, "https://www.facebook.com/search/top?q=jazzual");
   assert.equal(spanish.localized.videos[2].contextUrl, "https://www.facebook.com/eryka.lua");
+  assert.equal(
+    spanish.localized.videos[2].contextLinks[0]?.url,
+    "https://www.instagram.com/eryka.lua/"
+  );
 
   const legacy = normalizeSiteContent({
     videoTitle: "Legacy feature",
@@ -832,7 +987,7 @@ test("video showcase migrations append new performances and apply the latest sal
     "jazzual-live-blues"
   ];
 
-  assert.equal(migrated.videoShowcaseVersion, 3);
+  assert.equal(migrated.videoShowcaseVersion, 4);
   assert.equal(migrated.videos.length, 6);
   assert.equal(migrated.locales?.es?.videos?.length, 6);
   assert.deepEqual(migrated.videos.slice(3).map((video) => video.id), expectedNewIds);
@@ -876,7 +1031,7 @@ test("video showcase version three upgrades known copy without replacing admin e
     }
   });
 
-  assert.equal(migrated.videoShowcaseVersion, 3);
+  assert.equal(migrated.videoShowcaseVersion, 4);
   assert.equal(
     migrated.videos.find((video) => video.id === "jazzual-chameleon")?.description,
     defaultContent.videos.find((video) => video.id === "jazzual-chameleon")?.description
@@ -889,6 +1044,40 @@ test("video showcase version three upgrades known copy without replacing admin e
     migrated.videos.find((video) => video.id === "jazzual-smooth-operator")?.description,
     customDescription
   );
+});
+
+test("video showcase version four adds artist credits without duplicating saved links", () => {
+  const legacyVideos = defaultContent.videos.map((video) => ({
+    ...video,
+    contextLabel: video.id === "jazzual-bass-day" ? "" : video.contextLabel,
+    contextUrl: video.id === "jazzual-bass-day" ? "" : video.contextUrl,
+    contextLinks: []
+  }));
+  const migrated = normalizeSiteContent({
+    ...defaultContent,
+    videoShowcaseVersion: 3,
+    videos: legacyVideos,
+    locales: {
+      es: {
+        ...defaultContent.locales?.es,
+        videos: legacyVideos
+      }
+    }
+  });
+  const eryka = migrated.videos.find((video) => video.id === "eryka-lua-alicia-keys");
+  const bassDay = migrated.videos.find((video) => video.id === "jazzual-bass-day");
+  const jazzual = migrated.videos.filter((video) => video.id.startsWith("jazzual-") && video.id !== "jazzual-bass-day");
+
+  assert.equal(migrated.videoShowcaseVersion, 4);
+  assert.equal(bassDay?.contextUrl, "https://www.instagram.com/erickgio27/?hl=en");
+  assert.deepEqual(getVideoContextLinks(eryka!), [
+    { label: "Visit Eryka Lua", url: "https://www.facebook.com/eryka.lua" },
+    { label: "Eryka Lua · Instagram", url: "https://www.instagram.com/eryka.lua/" }
+  ]);
+  assert.ok(jazzual.every((video) => video.contextUrl.includes("facebook.com/search/top")));
+
+  const reloaded = normalizeSiteContent(migrated);
+  assert.deepEqual(getVideoContextLinks(reloaded.videos[2]), getVideoContextLinks(eryka!));
 });
 
 test("video sources validate privacy embeds, start times, and safe MP4 paths", () => {

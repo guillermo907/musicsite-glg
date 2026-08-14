@@ -1,4 +1,4 @@
-import type { ShowcaseVideo } from "./types";
+import type { ShowcaseVideo, VideoContextLink } from "./types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
@@ -32,6 +32,24 @@ function safeExternalUrl(value: unknown) {
   } catch {
     return "";
   }
+}
+
+function normalizeContextLinks(value: unknown): VideoContextLink[] {
+  if (!Array.isArray(value)) return [];
+
+  const seen = new Set<string>();
+
+  return value.flatMap((entry) => {
+    if (!isRecord(entry)) return [];
+
+    const label = safeText(entry.label);
+    const url = safeExternalUrl(entry.url);
+
+    if (!label || !url || seen.has(url)) return [];
+
+    seen.add(url);
+    return [{ label, url }];
+  });
 }
 
 function safeId(value: unknown, fallback: string) {
@@ -119,7 +137,8 @@ export function createLegacyShowcaseVideo(
       url,
       poster: "",
       contextLabel: "",
-      contextUrl: ""
+      contextUrl: "",
+      contextLinks: []
     }];
   }
 
@@ -131,7 +150,10 @@ export function normalizeShowcaseVideos(
   fallback: ShowcaseVideo[]
 ): ShowcaseVideo[] {
   if (!Array.isArray(value)) {
-    return fallback.map((video) => ({ ...video }));
+    return fallback.map((video) => ({
+      ...video,
+      contextLinks: video.contextLinks.map((link) => ({ ...link }))
+    }));
   }
 
   const ids = new Set<string>();
@@ -171,7 +193,27 @@ export function normalizeShowcaseVideos(
       url: sourceType === "mp4" ? safeAssetUrl(url) : url,
       poster: safeAssetUrl(entry.poster),
       contextLabel: safeText(entry.contextLabel),
-      contextUrl: safeExternalUrl(entry.contextUrl)
+      contextUrl: safeExternalUrl(entry.contextUrl),
+      contextLinks: normalizeContextLinks(entry.contextLinks)
     }];
   });
+}
+
+export function getVideoContextLinks(video: ShowcaseVideo): VideoContextLink[] {
+  const links: VideoContextLink[] = [];
+  const seen = new Set<string>();
+  const primaryUrl = safeExternalUrl(video.contextUrl);
+
+  if (video.contextLabel.trim() && primaryUrl) {
+    links.push({ label: video.contextLabel.trim(), url: primaryUrl });
+    seen.add(primaryUrl);
+  }
+
+  for (const link of normalizeContextLinks(video.contextLinks)) {
+    if (seen.has(link.url)) continue;
+    links.push(link);
+    seen.add(link.url);
+  }
+
+  return links;
 }

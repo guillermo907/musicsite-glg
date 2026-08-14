@@ -127,6 +127,7 @@ function PreviewDevice({
 }) {
   const { labels, localized, previewVideo } = viewModel;
   const testimonial = localized.testimonials[0];
+  const eventPackage = localized.eventPackages.find((item) => item.featured) ?? localized.eventPackages[0];
 
   return (
     <article
@@ -194,6 +195,9 @@ function PreviewDevice({
           <aside>
             <span>{labels.contactLabel}</span>
             <strong>{localized.contactTitle}</strong>
+            {eventPackage ? (
+              <em>{eventPackage.title} · {eventPackage.price}</em>
+            ) : null}
             <i>
               {localized.primaryCta}
               <ArrowUpRightIcon />

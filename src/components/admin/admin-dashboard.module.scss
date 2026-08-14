@@ -1197,6 +1197,13 @@
       font-weight: 400;
     }
 
+    em {
+      color: var(--muted);
+      font-size: clamp(0.25rem, 0.4vw, 0.35rem);
+      font-style: normal;
+      line-height: 1.25;
+    }
+
     i {
       display: inline-flex;
       align-items: center;

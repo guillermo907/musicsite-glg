@@ -12,6 +12,15 @@ export type LessonPackage = {
   features: string[];
 };
 
+export type EventPackage = {
+  eyebrow: string;
+  title: string;
+  price: string;
+  description: string;
+  features: string[];
+  featured: boolean;
+};
+
 export type GalleryItem = {
   title: string;
   description: string;
@@ -36,6 +45,12 @@ export type ShowcaseVideo = {
   poster: string;
   contextLabel: string;
   contextUrl: string;
+  contextLinks: VideoContextLink[];
+};
+
+export type VideoContextLink = {
+  label: string;
+  url: string;
 };
 
 export type SiteCopy = {
@@ -52,6 +67,10 @@ export type SiteCopy = {
   lessonIntro: string;
   lessonPackages: LessonPackage[];
   bookingInfo: string;
+  eventPackagesTitle: string;
+  eventPackagesIntro: string;
+  eventPackages: EventPackage[];
+  eventPackagesNote: string;
   videoTitle: string;
   videoText: string;
   videoUrl: string;
@@ -120,8 +139,10 @@ export type SiteContent = SiteCopy & {
   };
   socialLinks: {
     instagram: string;
+    facebook: string;
     youtube: string;
     spotify: string;
+    whatsapp: string;
   };
   locales?: Partial<Record<Exclude<SiteLocale, "en">, LocalizedSiteCopy>>;
 };

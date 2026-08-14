@@ -41,7 +41,79 @@ export const defaultContent: SiteContent = {
   lessonPackages: [],
   bookingInfo:
     "Each event is quoted according to ensemble size, repertoire, location, and production needs. Arrangements and remote recording can also be booked per project.",
-  videoShowcaseVersion: 3,
+  eventPackagesTitle: "A clear starting point for every kind of room.",
+  eventPackagesIntro:
+    "Choose the ensemble size that fits the occasion. Each starting price keeps the first conversation concrete while leaving room to shape repertoire, timing, and production around the event.",
+  eventPackages: [
+    {
+      eyebrow: "1 musician",
+      title: "Solo atmosphere",
+      price: "From $4,000 MXN",
+      description:
+        "Refined solo guitar for restaurants, intimate dinners, ceremonies, arrivals, and cocktail hours where the music should support the room with warmth and restraint.",
+      features: [
+        "Solo guitar performance",
+        "Repertoire curated for the setting",
+        "Base rate within Guadalajara’s Periférico"
+      ],
+      featured: false
+    },
+    {
+      eyebrow: "2 musicians",
+      title: "Duo conversation",
+      price: "From $8,000 MXN",
+      description:
+        "Guitar with a complementary voice or instrument for spaces that need more color while preserving an intimate, conversational scale.",
+      features: [
+        "Guitar plus voice or complementary instrument",
+        "Ideal for dinners, ceremonies, and cocktail sets",
+        "Format tailored to the desired atmosphere"
+      ],
+      featured: false
+    },
+    {
+      eyebrow: "3 musicians",
+      title: "Trio with pulse",
+      price: "From $12,000 MXN",
+      description:
+        "A fuller ensemble sound with rhythmic definition for weddings, terraces, corporate events, and social settings that need presence without excess volume.",
+      features: [
+        "Three-piece ensemble",
+        "Jazz, Latin, bolero, and popular repertoire",
+        "Balanced for ambience and attentive listening"
+      ],
+      featured: false
+    },
+    {
+      eyebrow: "4 musicians · recommended",
+      title: "Jazzual quartet",
+      price: "From $16,000 MXN",
+      description:
+        "Guitar, saxophone, bass, and drums in the signature Jazzual format: a polished live sound for restaurants, weddings, brand events, and stages that benefit from real ensemble chemistry.",
+      features: [
+        "Guitar, saxophone, bass, and drums",
+        "Jazz, funk, Latin, blues, and familiar arrangements",
+        "A complete live-band presence"
+      ],
+      featured: true
+    },
+    {
+      eyebrow: "5 musicians",
+      title: "Full celebration",
+      price: "From $20,000 MXN",
+      description:
+        "An expanded band for receptions, parties, and larger programs that need a broader repertoire, more impact, and a clear transition from ambience to celebration.",
+      features: [
+        "Five-piece ensemble",
+        "Expanded instrumental or vocal possibilities",
+        "Built for higher-energy moments"
+      ],
+      featured: false
+    }
+  ],
+  eventPackagesNote:
+    "Reference starting prices for events within Guadalajara’s Periférico. The final total depends on date, schedule, performance length, repertoire, audio and production requirements, venue access, and logistics. Outside the Periférico, transportation is calculated according to distance; tolls and, when applicable, travel expenses or lodging are quoted separately. A 50% deposit is required to reserve the date; availability is not guaranteed before it is received.",
+  videoShowcaseVersion: 4,
   videoTitle: "Three rooms. One musical instinct.",
   videoText:
     "A short set of ensemble, vocal, and live-stage performances—different contexts, the same attention to time, tone, and the room.",
@@ -58,7 +130,8 @@ export const defaultContent: SiteContent = {
       url: "/videos/jazzual-i-shot-the-sheriff.mp4",
       poster: "/videos/jazzual-i-shot-the-sheriff.jpg",
       contextLabel: "Discover Jazzual",
-      contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+      contextUrl: "https://www.facebook.com/search/top?q=jazzual",
+      contextLinks: []
     },
     {
       id: "jazzual-bass-day",
@@ -70,8 +143,9 @@ export const defaultContent: SiteContent = {
         "Guitar, saxophone, bass, and drums come together in a concert-format performance designed for festivals, brand activations, and events that need live energy with a professional stage presence.",
       url: "/videos/jazzual-bass-day.mp4",
       poster: "/videos/jazzual-bass-day.jpg",
-      contextLabel: "",
-      contextUrl: ""
+      contextLabel: "Musicast Gio · Instagram",
+      contextUrl: "https://www.instagram.com/erickgio27/?hl=en",
+      contextLinks: []
     },
     {
       id: "eryka-lua-alicia-keys",
@@ -84,7 +158,13 @@ export const defaultContent: SiteContent = {
       url: "/videos/eryka-lua-if-i-aint-got-you.mp4",
       poster: "/videos/eryka-lua-if-i-aint-got-you.jpg",
       contextLabel: "Visit Eryka Lua",
-      contextUrl: "https://www.facebook.com/eryka.lua"
+      contextUrl: "https://www.facebook.com/eryka.lua",
+      contextLinks: [
+        {
+          label: "Eryka Lua · Instagram",
+          url: "https://www.instagram.com/eryka.lua/"
+        }
+      ]
     },
     {
       id: "jazzual-chameleon",
@@ -97,7 +177,8 @@ export const defaultContent: SiteContent = {
       url: "/videos/jazzual-chameleon.mp4",
       poster: "/videos/jazzual-chameleon.jpg",
       contextLabel: "Discover Jazzual",
-      contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+      contextUrl: "https://www.facebook.com/search/top?q=jazzual",
+      contextLinks: []
     },
     {
       id: "jazzual-smooth-operator",
@@ -110,7 +191,8 @@ export const defaultContent: SiteContent = {
       url: "/videos/jazzual-smooth-operator.mp4",
       poster: "/videos/jazzual-smooth-operator.jpg",
       contextLabel: "Discover Jazzual",
-      contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+      contextUrl: "https://www.facebook.com/search/top?q=jazzual",
+      contextLinks: []
     },
     {
       id: "jazzual-live-blues",
@@ -123,7 +205,8 @@ export const defaultContent: SiteContent = {
       url: "/videos/jazzual-live-blues.mp4",
       poster: "/videos/jazzual-live-blues.jpg",
       contextLabel: "Discover Jazzual",
-      contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+      contextUrl: "https://www.facebook.com/search/top?q=jazzual",
+      contextLinks: []
     }
   ],
   galleryIntro:
@@ -215,9 +298,11 @@ export const defaultContent: SiteContent = {
     ogImage: "/opengraph-image"
   },
   socialLinks: {
-    instagram: "https://instagram.com/",
+    instagram: "",
+    facebook: "",
     youtube: "https://www.youtube.com/@comando9072",
-    spotify: "https://spotify.com/"
+    spotify: "",
+    whatsapp: "https://wa.me/523312116601"
   },
   locales: {
     es: {
@@ -261,6 +346,78 @@ export const defaultContent: SiteContent = {
       lessonPackages: [],
       bookingInfo:
         "Cada evento se cotiza según formato, repertorio, locación y necesidades de producción. También se puede trabajar por proyecto para arreglos y grabaciones remotas.",
+      eventPackagesTitle: "Un punto de partida claro para cada tipo de espacio.",
+      eventPackagesIntro:
+        "Elige el tamaño de ensamble que mejor acompaña la ocasión. Cada precio inicial vuelve concreta la primera conversación y deja margen para diseñar repertorio, horarios y producción alrededor del evento.",
+      eventPackages: [
+        {
+          eyebrow: "1 músico",
+          title: "Atmósfera solista",
+          price: "Desde $4,000 MXN",
+          description:
+            "Guitarra solista refinada para restaurantes, cenas íntimas, ceremonias, recepciones y cocteles donde la música debe acompañar con calidez y buen gusto.",
+          features: [
+            "Presentación de guitarra solista",
+            "Repertorio curado para el espacio",
+            "Precio base dentro del Periférico de Guadalajara"
+          ],
+          featured: false
+        },
+        {
+          eyebrow: "2 músicos",
+          title: "Conversación a dúo",
+          price: "Desde $8,000 MXN",
+          description:
+            "Guitarra con voz o instrumento complementario para espacios que buscan más color sin perder una escala íntima y conversacional.",
+          features: [
+            "Guitarra más voz o instrumento complementario",
+            "Ideal para cenas, ceremonias y cocteles",
+            "Formato adaptado al ambiente deseado"
+          ],
+          featured: false
+        },
+        {
+          eyebrow: "3 músicos",
+          title: "Trío con pulso",
+          price: "Desde $12,000 MXN",
+          description:
+            "Un sonido de ensamble más completo y con definición rítmica para bodas, terrazas, eventos corporativos y reuniones que necesitan presencia sin exceso de volumen.",
+          features: [
+            "Ensamble de tres músicos",
+            "Jazz, latin, bolero y repertorio popular",
+            "Equilibrio entre ambiente y escucha atenta"
+          ],
+          featured: false
+        },
+        {
+          eyebrow: "4 músicos · recomendado",
+          title: "Cuarteto Jazzual",
+          price: "Desde $16,000 MXN",
+          description:
+            "Guitarra, saxofón, bajo y batería en el formato distintivo de Jazzual: sonido pulido para restaurantes, bodas, eventos de marca y escenarios que se benefician de una química real de ensamble.",
+          features: [
+            "Guitarra, saxofón, bajo y batería",
+            "Jazz, funk, latin, blues y arreglos reconocibles",
+            "Presencia completa de banda en vivo"
+          ],
+          featured: true
+        },
+        {
+          eyebrow: "5 músicos",
+          title: "Celebración completa",
+          price: "Desde $20,000 MXN",
+          description:
+            "Una banda ampliada para recepciones, fiestas y programas de mayor escala que necesitan más repertorio, impacto y una transición clara del ambiente a la celebración.",
+          features: [
+            "Ensamble de cinco músicos",
+            "Posibilidades instrumentales o vocales ampliadas",
+            "Pensado para momentos de mayor energía"
+          ],
+          featured: false
+        }
+      ],
+      eventPackagesNote:
+        "Precios iniciales de referencia para eventos dentro del Periférico de Guadalajara. El total final depende de la fecha, horario, duración, repertorio, necesidades de audio y producción, acceso al venue y logística. Fuera del Periférico, el transporte se calcula según la distancia; casetas y, cuando corresponda, viáticos u hospedaje se cotizan por separado. Se requiere un anticipo del 50% para reservar la fecha; antes de recibirlo la disponibilidad no está garantizada.",
       videoTitle: "Tres escenarios. Un mismo criterio musical.",
       videoText:
         "Una selección breve de ensamble, canción y escenario en vivo: contextos distintos, la misma atención al pulso, el sonido y el espacio.",
@@ -277,7 +434,8 @@ export const defaultContent: SiteContent = {
           url: "/videos/jazzual-i-shot-the-sheriff.mp4",
           poster: "/videos/jazzual-i-shot-the-sheriff.jpg",
           contextLabel: "Conoce a Jazzual",
-          contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+          contextUrl: "https://www.facebook.com/search/top?q=jazzual",
+          contextLinks: []
         },
         {
           id: "jazzual-bass-day",
@@ -289,8 +447,9 @@ export const defaultContent: SiteContent = {
             "Guitarra, saxofón, bajo y batería se presentan en un formato de concierto pensado para festivales, activaciones de marca y eventos que necesitan energía en vivo con presencia profesional de escenario.",
           url: "/videos/jazzual-bass-day.mp4",
           poster: "/videos/jazzual-bass-day.jpg",
-          contextLabel: "",
-          contextUrl: ""
+          contextLabel: "Musicast Gio · Instagram",
+          contextUrl: "https://www.instagram.com/erickgio27/?hl=en",
+          contextLinks: []
         },
         {
           id: "eryka-lua-alicia-keys",
@@ -303,7 +462,13 @@ export const defaultContent: SiteContent = {
           url: "/videos/eryka-lua-if-i-aint-got-you.mp4",
           poster: "/videos/eryka-lua-if-i-aint-got-you.jpg",
           contextLabel: "Visita a Eryka Lua",
-          contextUrl: "https://www.facebook.com/eryka.lua"
+          contextUrl: "https://www.facebook.com/eryka.lua",
+          contextLinks: [
+            {
+              label: "Eryka Lua · Instagram",
+              url: "https://www.instagram.com/eryka.lua/"
+            }
+          ]
         },
         {
           id: "jazzual-chameleon",
@@ -316,7 +481,8 @@ export const defaultContent: SiteContent = {
           url: "/videos/jazzual-chameleon.mp4",
           poster: "/videos/jazzual-chameleon.jpg",
           contextLabel: "Conoce a Jazzual",
-          contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+          contextUrl: "https://www.facebook.com/search/top?q=jazzual",
+          contextLinks: []
         },
         {
           id: "jazzual-smooth-operator",
@@ -329,7 +495,8 @@ export const defaultContent: SiteContent = {
           url: "/videos/jazzual-smooth-operator.mp4",
           poster: "/videos/jazzual-smooth-operator.jpg",
           contextLabel: "Conoce a Jazzual",
-          contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+          contextUrl: "https://www.facebook.com/search/top?q=jazzual",
+          contextLinks: []
         },
         {
           id: "jazzual-live-blues",
@@ -342,7 +509,8 @@ export const defaultContent: SiteContent = {
           url: "/videos/jazzual-live-blues.mp4",
           poster: "/videos/jazzual-live-blues.jpg",
           contextLabel: "Conoce a Jazzual",
-          contextUrl: "https://www.facebook.com/search/top?q=jazzual"
+          contextUrl: "https://www.facebook.com/search/top?q=jazzual",
+          contextLinks: []
         }
       ],
       galleryIntro:

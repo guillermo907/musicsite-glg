@@ -5,10 +5,11 @@ import { defaultContent } from "./default-content";
 import { normalizeThemeHistory } from "./theme-history";
 import { normalizeThemeForStorage } from "./theme-contrast";
 import { createLegacyShowcaseVideo, normalizeShowcaseVideos } from "./video";
+import { normalizeWhatsAppUrl } from "./contact";
 import type { ShowcaseVideo, SiteContent, SiteTheme, ThemeRevision } from "./types";
 
 const blobKey = "site-content.json";
-const currentVideoShowcaseVersion = 3;
+const currentVideoShowcaseVersion = 4;
 const versionTwoVideoIds = new Set([
   "jazzual-chameleon",
   "jazzual-smooth-operator",
@@ -75,6 +76,35 @@ function upgradeVersionThreeVideoCopy(
   });
 }
 
+function upgradeVersionFourVideoCredits(
+  videos: ShowcaseVideo[],
+  defaults: ShowcaseVideo[],
+  shouldMigrate: boolean
+) {
+  if (!shouldMigrate) return videos;
+
+  const defaultsById = new Map(defaults.map((video) => [video.id, video]));
+
+  return videos.map((video) => {
+    const replacement = defaultsById.get(video.id);
+
+    if (!replacement) return video;
+
+    const seen = new Set(video.contextLinks.map((link) => link.url));
+    const additions = replacement.contextLinks.filter((link) => !seen.has(link.url));
+
+    return {
+      ...video,
+      contextLabel: video.contextLabel || replacement.contextLabel,
+      contextUrl: video.contextUrl || replacement.contextUrl,
+      contextLinks: [
+        ...video.contextLinks,
+        ...additions.map((link) => ({ ...link }))
+      ]
+    };
+  });
+}
+
 function getContentPath() {
   const testPath =
     process.env.NODE_ENV !== "production" ? process.env.SITE_CONTENT_FILE?.trim() : "";
@@ -87,6 +117,39 @@ function shouldUseBlobStorage() {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function safeSocialUrl(value: unknown) {
+  if (typeof value !== "string") return "";
+
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" ? url.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
+function normalizeSocialLinks(value: unknown): SiteContent["socialLinks"] {
+  const raw = isRecord(value) ? value : {};
+  const legacyPlaceholders = new Set([
+    "https://instagram.com/",
+    "https://www.instagram.com/",
+    "https://spotify.com/",
+    "https://www.spotify.com/"
+  ]);
+  const normalize = (entry: unknown) => {
+    const url = safeSocialUrl(entry);
+    return legacyPlaceholders.has(url) ? "" : url;
+  };
+
+  return {
+    instagram: normalize(raw.instagram ?? defaultContent.socialLinks.instagram),
+    facebook: normalize(raw.facebook ?? defaultContent.socialLinks.facebook),
+    youtube: normalize(raw.youtube ?? defaultContent.socialLinks.youtube),
+    spotify: normalize(raw.spotify ?? defaultContent.socialLinks.spotify),
+    whatsapp: normalizeWhatsAppUrl(raw.whatsapp) || defaultContent.socialLinks.whatsapp
+  };
 }
 
 export function normalizeSiteContent(value: unknown): SiteContent {
@@ -107,14 +170,18 @@ export function normalizeSiteContent(value: unknown): SiteContent {
       )
     : defaultContent.videos;
   const normalizedVideos = normalizeShowcaseVideos(raw.videos, rootVideoFallback);
-  const videos = upgradeVersionThreeVideoCopy(
-    appendVersionTwoVideos(
-      normalizedVideos,
+  const videos = upgradeVersionFourVideoCredits(
+    upgradeVersionThreeVideoCopy(
+      appendVersionTwoVideos(
+        normalizedVideos,
+        defaultContent.videos,
+        savedVideoShowcaseVersion < 2 && Array.isArray(raw.videos) && raw.videos.length > 0
+      ),
       defaultContent.videos,
-      savedVideoShowcaseVersion < 2 && Array.isArray(raw.videos) && raw.videos.length > 0
+      savedVideoShowcaseVersion < 3
     ),
     defaultContent.videos,
-    savedVideoShowcaseVersion < 3
+    savedVideoShowcaseVersion < 4
   );
   const rawLocales = isRecord(raw.locales) ? raw.locales : {};
   const locales: SiteContent["locales"] = {
@@ -137,16 +204,20 @@ export function normalizeSiteContent(value: unknown): SiteContent {
             )
           : localeDefaults?.videos ?? videos;
         const normalizedLocalizedVideos = normalizeShowcaseVideos(rawCopy.videos, localizedFallback);
-        const localizedVideos = upgradeVersionThreeVideoCopy(
-          appendVersionTwoVideos(
-            normalizedLocalizedVideos,
+        const localizedVideos = upgradeVersionFourVideoCredits(
+          upgradeVersionThreeVideoCopy(
+            appendVersionTwoVideos(
+              normalizedLocalizedVideos,
+              localeDefaults?.videos ?? defaultContent.videos,
+              savedVideoShowcaseVersion < 2 &&
+                Array.isArray(rawCopy.videos) &&
+                rawCopy.videos.length > 0
+            ),
             localeDefaults?.videos ?? defaultContent.videos,
-            savedVideoShowcaseVersion < 2 &&
-              Array.isArray(rawCopy.videos) &&
-              rawCopy.videos.length > 0
+            savedVideoShowcaseVersion < 3
           ),
           localeDefaults?.videos ?? defaultContent.videos,
-          savedVideoShowcaseVersion < 3
+          savedVideoShowcaseVersion < 4
         );
 
         return [
@@ -154,6 +225,9 @@ export function normalizeSiteContent(value: unknown): SiteContent {
           {
             ...localeDefaults,
             ...rawCopy,
+            eventPackages: Array.isArray(rawCopy.eventPackages)
+              ? rawCopy.eventPackages
+              : localeDefaults?.eventPackages ?? defaultContent.eventPackages,
             videos: localizedVideos
           }
         ];
@@ -187,6 +261,9 @@ export function normalizeSiteContent(value: unknown): SiteContent {
     lessonPackages: Array.isArray(raw.lessonPackages)
       ? raw.lessonPackages
       : defaultContent.lessonPackages,
+    eventPackages: Array.isArray(raw.eventPackages)
+      ? raw.eventPackages
+      : defaultContent.eventPackages,
     gallery: Array.isArray(raw.gallery) ? raw.gallery : defaultContent.gallery,
     testimonials: Array.isArray(raw.testimonials)
       ? raw.testimonials
@@ -208,10 +285,7 @@ export function normalizeSiteContent(value: unknown): SiteContent {
       ...defaultContent.seo,
       ...(isRecord(raw.seo) ? raw.seo : {})
     },
-    socialLinks: {
-      ...defaultContent.socialLinks,
-      ...(isRecord(raw.socialLinks) ? raw.socialLinks : {})
-    },
+    socialLinks: normalizeSocialLinks(raw.socialLinks),
     locales
   };
 }

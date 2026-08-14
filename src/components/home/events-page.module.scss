@@ -293,6 +293,123 @@
   margin-top: 2rem;
 }
 
+.packageGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: 2.5rem;
+}
+
+.packageCard {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--panel-strong) 76%, transparent), transparent),
+    color-mix(in srgb, var(--panel) var(--theme-surface-visibility, 42%), transparent);
+  border: var(--theme-border-width, 1px) solid var(--line);
+  border-radius: var(--theme-border-radius, 22px);
+  display: flex;
+  flex-direction: column;
+  grid-column: span 2;
+  min-width: 0;
+  padding: clamp(1.35rem, 2.4vw, 2rem);
+}
+
+.packageCard:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+.packageCard > span {
+  color: var(--accent-alt);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.packageCard h3 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.3vw, 3rem);
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+  margin: 1rem 0 1.35rem;
+}
+
+.packageCard > strong {
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.7rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+
+.packageCard > p {
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 1rem 0;
+}
+
+.packageCard ul {
+  display: grid;
+  gap: 0.65rem;
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+}
+
+.packageCard li {
+  color: var(--foreground);
+  line-height: 1.45;
+  padding-left: 1rem;
+  position: relative;
+}
+
+.packageCard li::before {
+  background: var(--accent-alt);
+  border-radius: 50%;
+  content: "";
+  height: 0.34rem;
+  left: 0;
+  position: absolute;
+  top: 0.58em;
+  width: 0.34rem;
+}
+
+.packageCard > a {
+  align-items: center;
+  align-self: flex-start;
+  border-bottom: var(--theme-border-width, 1px) solid currentColor;
+  color: var(--accent);
+  display: inline-flex;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  margin-top: auto;
+  padding: 0.55rem 0;
+  text-transform: uppercase;
+  transition: color 180ms ease, transform 180ms ease;
+}
+
+.packageCard > a:is(:hover, :focus-visible) {
+  color: var(--accent-alt);
+  transform: translateX(0.2rem);
+}
+
+.featuredPackage {
+  background:
+    radial-gradient(circle at 85% 12%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 15rem),
+    linear-gradient(145deg, color-mix(in srgb, var(--panel-strong) 92%, transparent), color-mix(in srgb, var(--panel) 76%, transparent));
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--line));
+}
+
+.packageTerms {
+  border: var(--theme-border-width, 1px) solid var(--line);
+  border-radius: var(--theme-border-radius, 22px);
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.7;
+  margin: 1rem 0 0;
+  padding: 1.25rem 1.4rem;
+}
+
 .formatCard,
 .photoWall figure {
   background: var(--panel);
@@ -363,6 +480,46 @@
 .pressFormat .formatImageFrame img {
   filter: grayscale(0.22) saturate(0.7) contrast(1.2) brightness(0.78);
   object-position: 42% 42%;
+}
+
+.trioFormat .formatImageFrame img {
+  object-position: 48% 42%;
+}
+
+.portraitFormat .formatImageFrame img {
+  object-position: 50% 30%;
+}
+
+.rooftopFormat .formatImageFrame img {
+  filter: grayscale(0.04) saturate(0.95) contrast(1.08) brightness(1.18);
+  object-position: 50% 54%;
+  transform: scale(1.16);
+  transform-origin: 50% 76%;
+}
+
+:global(html[data-theme="light"]) .rooftopFormat .formatImageFrame img {
+  filter: grayscale(0.02) saturate(0.92) contrast(1.04) brightness(1.12);
+  opacity: 0.96;
+}
+
+.venueSetupFormat .formatImageFrame img {
+  object-position: 50% 52%;
+}
+
+.outdoorSetupFormat .formatImageFrame img {
+  object-position: 50% 48%;
+}
+
+.purpleLiveFormat .formatImageFrame img {
+  filter: grayscale(0.04) saturate(1.08) contrast(1.08) brightness(0.9);
+  object-position: 50% 48%;
+  transform: scale(1.04);
+  transform-origin: center;
+}
+
+:global(html[data-theme="light"]) .purpleLiveFormat .formatImageFrame img {
+  filter: grayscale(0.02) saturate(1) contrast(1.04) brightness(0.96);
+  opacity: 0.96;
 }
 
 :global(html[data-theme="light"]) .pressFormat .formatImageFrame img {
@@ -529,6 +686,26 @@
   object-position: 42% 44%;
 }
 
+.portraitScene .muralImages img {
+  object-position: 50% 30%;
+}
+
+.studioScene .primaryPhoto {
+  object-position: 54% 48%;
+}
+
+.studioScene .secondaryPhoto {
+  object-position: 50% 50%;
+}
+
+.rooftopScene .muralImages img {
+  object-position: 50% 48%;
+}
+
+.detailScene .muralImages img {
+  object-position: 50% 48%;
+}
+
 .muralScene:not(.layeredScene) .muralImages img {
   position: absolute;
   inset: 0;
@@ -590,6 +767,14 @@
   max-width: 720px;
 }
 
+.contactEmail {
+  color: var(--muted);
+  display: block;
+  margin: 1rem auto 0;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
 @media (max-width: 1040px) {
   .hero,
   .statement,
@@ -599,6 +784,11 @@
 
   .photoWall {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .packageCard,
+  .packageCard:nth-child(n + 4) {
+    grid-column: span 3;
   }
 
   .featuredScene,
@@ -621,8 +811,14 @@
   .hero,
   .statement,
   .formatGrid,
+  .packageGrid,
   .photoWall {
     grid-template-columns: 1fr;
+  }
+
+  .packageCard,
+  .packageCard:nth-child(n + 4) {
+    grid-column: auto;
   }
 
   .hero {

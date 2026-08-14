@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { ArrowUpRightIcon } from "@/components/ui/vector-icons";
-import { getYouTubeEmbedUrl } from "@/lib/video";
+import { getVideoContextLinks, getYouTubeEmbedUrl } from "@/lib/video";
 import type { ShowcaseVideo } from "@/lib/types";
 import type { SiteLocale } from "@/lib/types";
 import styles from "./video-showcase.module.scss";
@@ -23,6 +23,7 @@ export function VideoShowcase({ intro, label, locale, title, videos }: VideoShow
 
   const safeIndex = Math.min(activeIndex, videos.length - 1);
   const activeVideo = videos[safeIndex];
+  const contextLinks = getVideoContextLinks(activeVideo);
   const embedUrl = activeVideo.sourceType === "youtube"
     ? getYouTubeEmbedUrl(activeVideo.url)
     : null;
@@ -108,11 +109,18 @@ export function VideoShowcase({ intro, label, locale, title, videos }: VideoShow
               <p>{activeVideo.eyebrow}{activeVideo.duration ? ` · ${activeVideo.duration}` : ""}</p>
               <h3>{activeVideo.title}</h3>
               <p>{activeVideo.description}</p>
-              {activeVideo.contextLabel && activeVideo.contextUrl ? (
-                <a href={activeVideo.contextUrl} target="_blank" rel="noreferrer">
-                  {activeVideo.contextLabel}
-                  <ArrowUpRightIcon />
-                </a>
+              {contextLinks.length > 0 ? (
+                <div
+                  aria-label={locale === "es" ? "Créditos de la presentación" : "Performance credits"}
+                  className={styles.credits}
+                >
+                  {contextLinks.map((link) => (
+                    <a href={link.url} key={link.url} target="_blank" rel="noreferrer">
+                      {link.label}
+                      <ArrowUpRightIcon />
+                    </a>
+                  ))}
+                </div>
               ) : null}
             </div>
           </div>

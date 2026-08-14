@@ -127,7 +127,7 @@
     align-items: center;
     gap: 0.45rem;
     min-height: 44px;
-    margin-top: 0.8rem;
+    margin-top: 0;
     color: var(--foreground);
     font-size: 0.76rem;
     font-weight: 900;
@@ -141,6 +141,13 @@
       color: var(--accent);
     }
   }
+}
+
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-top: 0.8rem;
 }
 
 .rail {

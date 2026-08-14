@@ -13,6 +13,7 @@ import {
   updateLocalizedSiteCopy
 } from "@/lib/home-view-model";
 import type {
+  EventPackage,
   GalleryItem,
   LessonPackage,
   ServiceCard,
@@ -20,7 +21,8 @@ import type {
   SiteContent,
   SiteCopy,
   SiteLocale,
-  Testimonial
+  Testimonial,
+  VideoContextLink
 } from "@/lib/types";
 import { ThemeStudio } from "./theme-studio";
 import styles from "./admin-dashboard.module.scss";
@@ -72,6 +74,20 @@ export function AdminDashboard({ initialContent, userEmail }: AdminDashboardProp
     updateContent((current) => ({
       ...current,
       socialLinks: { ...current.socialLinks, [key]: value }
+    }));
+  }
+
+  function updateContactEmail(value: string) {
+    updateContent((current) => ({
+      ...current,
+      contactEmail: value,
+      locales: {
+        ...current.locales,
+        es: {
+          ...current.locales?.es,
+          contactEmail: value
+        }
+      }
     }));
   }
 
@@ -199,6 +215,13 @@ export function AdminDashboard({ initialContent, userEmail }: AdminDashboardProp
               <ServiceEditor items={activeCopy.services} onChange={(items) => updateCopy("services", items)} />
             </EditorSection>
 
+            <EditorSection title="Event packages & pricing">
+              <Field label="Section title" value={activeCopy.eventPackagesTitle} onChange={(value) => updateCopy("eventPackagesTitle", value)} />
+              <Field label="Section introduction" value={activeCopy.eventPackagesIntro} multiline onChange={(value) => updateCopy("eventPackagesIntro", value)} />
+              <EventPackageEditor items={activeCopy.eventPackages} onChange={(items) => updateCopy("eventPackages", items)} />
+              <Field label="Pricing, travel & reservation terms" value={activeCopy.eventPackagesNote} multiline onChange={(value) => updateCopy("eventPackagesNote", value)} />
+            </EditorSection>
+
             <EditorSection title="Lessons & booking">
               <Field label="Lesson intro" value={activeCopy.lessonIntro} multiline onChange={(value) => updateCopy("lessonIntro", value)} />
               <PackageEditor items={activeCopy.lessonPackages} onChange={(items) => updateCopy("lessonPackages", items)} />
@@ -224,13 +247,15 @@ export function AdminDashboard({ initialContent, userEmail }: AdminDashboardProp
             <EditorSection title="Contact, SEO & social">
               <Field label="Contact title" value={activeCopy.contactTitle} onChange={(value) => updateCopy("contactTitle", value)} />
               <Field label="Contact copy" value={activeCopy.contactText} multiline onChange={(value) => updateCopy("contactText", value)} />
-              <Field label="Contact email" value={activeCopy.contactEmail} onChange={(value) => updateCopy("contactEmail", value)} />
+              <Field label="Booking email · shared across languages" value={activeCopy.contactEmail} onChange={updateContactEmail} />
               <Field label="SEO title" value={content.seo.title} onChange={(value) => updateSeo("title", value)} />
               <Field label="SEO description" value={content.seo.description} multiline onChange={(value) => updateSeo("description", value)} />
               <Field label="Open Graph image" value={content.seo.ogImage} onChange={(value) => updateSeo("ogImage", value)} />
               <Field label="Instagram" value={content.socialLinks.instagram} onChange={(value) => updateSocial("instagram", value)} />
+              <Field label="Facebook" value={content.socialLinks.facebook} onChange={(value) => updateSocial("facebook", value)} />
               <Field label="YouTube" value={content.socialLinks.youtube} onChange={(value) => updateSocial("youtube", value)} />
               <Field label="Spotify" value={content.socialLinks.spotify} onChange={(value) => updateSocial("spotify", value)} />
+              <Field label="WhatsApp · preferred contact (number or wa.me link)" value={content.socialLinks.whatsapp} onChange={(value) => updateSocial("whatsapp", value)} />
             </EditorSection>
           </div>
 
@@ -407,6 +432,57 @@ function PackageEditor({
   );
 }
 
+function EventPackageEditor({
+  items,
+  onChange
+}: {
+  items: EventPackage[];
+  onChange: (items: EventPackage[]) => void;
+}) {
+  const patch = (index: number, value: Partial<EventPackage>) =>
+    onChange(items.map((item, itemIndex) => itemIndex === index ? { ...item, ...value } : item));
+
+  return (
+    <Collection
+      onAdd={() => onChange([
+        ...items,
+        {
+          eyebrow: `${items.length + 1} musicians`,
+          title: "New event package",
+          price: "From $0 MXN",
+          description: "",
+          features: [],
+          featured: false
+        }
+      ])}
+    >
+      {items.map((item, index) => (
+        <div className={styles.collectionItem} key={`${item.title}-${index}`}>
+          <div className={styles.twoColumn}>
+            <Field label="Editorial label" value={item.eyebrow} onChange={(value) => patch(index, { eyebrow: value })} />
+            <SelectField
+              label="Visual emphasis"
+              value={item.featured ? "featured" : "standard"}
+              options={[
+                { label: "Standard", value: "standard" },
+                { label: "Recommended / featured", value: "featured" }
+              ]}
+              onChange={(value) => patch(index, { featured: value === "featured" })}
+            />
+          </div>
+          <div className={styles.twoColumn}>
+            <Field label="Package name" value={item.title} onChange={(value) => patch(index, { title: value })} />
+            <Field label="Public starting price" value={item.price} onChange={(value) => patch(index, { price: value })} />
+          </div>
+          <Field label="Sales description" value={item.description} multiline onChange={(value) => patch(index, { description: value })} />
+          <ArrayField label="What this format includes" items={item.features} onChange={(features) => patch(index, { features })} />
+          <RemoveButton onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))} />
+        </div>
+      ))}
+    </Collection>
+  );
+}
+
 function GalleryEditor({
   items,
   onChange
@@ -456,7 +532,8 @@ function VideoEditor({
           url: "/videos/performance.mp4",
           poster: "",
           contextLabel: "",
-          contextUrl: ""
+          contextUrl: "",
+          contextLinks: []
         }
       ])}
     >
@@ -486,10 +563,46 @@ function VideoEditor({
             <Field label="Context link label" value={item.contextLabel} onChange={(value) => patch(index, { contextLabel: value })} />
             <Field label="Context link URL" value={item.contextUrl} onChange={(value) => patch(index, { contextUrl: value })} />
           </div>
+          <ContextLinksEditor
+            items={item.contextLinks}
+            onChange={(contextLinks) => patch(index, { contextLinks })}
+          />
           <RemoveButton onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))} />
         </div>
       ))}
     </Collection>
+  );
+}
+
+function ContextLinksEditor({
+  items,
+  onChange
+}: {
+  items: VideoContextLink[];
+  onChange: (items: VideoContextLink[]) => void;
+}) {
+  const patch = (index: number, value: Partial<VideoContextLink>) =>
+    onChange(items.map((item, itemIndex) => itemIndex === index ? { ...item, ...value } : item));
+
+  return (
+    <div className={styles.collection}>
+      <strong>Additional artist and project links</strong>
+      {items.map((item, index) => (
+        <div className={styles.collectionItem} key={`${item.url}-${index}`}>
+          <div className={styles.twoColumn}>
+            <Field label="Credit label" value={item.label} onChange={(label) => patch(index, { label })} />
+            <Field label="Credit URL" value={item.url} onChange={(url) => patch(index, { url })} />
+          </div>
+          <RemoveButton onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))} />
+        </div>
+      ))}
+      <button
+        onClick={() => onChange([...items, { label: "Artist · Instagram", url: "" }])}
+        type="button"
+      >
+        Add credit link
+      </button>
+    </div>
   );
 }
 
