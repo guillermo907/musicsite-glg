@@ -651,7 +651,8 @@ test("event photography uses a distinct asset for every visible role", () => {
     assert.match(localeBlock, /images: \["\/events\/guillermo-stage-les-paul-alt\.jpg"\]/);
     assert.match(localeBlock, /image: "\/events\/live-trio-restaurant\.jpg"/);
     assert.match(localeBlock, /image: "\/events\/venue-setup-night\.jpg"/);
-    assert.match(localeBlock, /image: "\/events\/outdoor-event-setup\.jpg"/);
+    assert.match(localeBlock, /image: "\/events\/entrevista1\.jpg"/);
+    assert.match(localeBlock, /images: \["\/events\/outdoor-event-setup\.jpg"\]/);
     assert.match(localeBlock, /image: "\/events\/guillermo-purple-live\.jpg"/);
     assert.doesNotMatch(localeBlock, /guillermo-outdoor-guitar/);
     assert.doesNotMatch(localeBlock, /beach-ceremony-quartet-v2/);

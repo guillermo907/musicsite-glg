@@ -142,7 +142,7 @@ const eventCopy: Record<Locale, EventCopy> = {
         title: "Press moments, activations, and cultural rooms",
         description:
           "A polished performance presence for brand activations, interviews, institutional programs, openings, and events where music supports a public-facing story.",
-        image: "/events/outdoor-event-setup.jpg"
+        image: "/events/entrevista1.jpg"
       }
     ],
     gallery: [
@@ -173,6 +173,11 @@ const eventCopy: Record<Locale, EventCopy> = {
         title: "A good table sounds even better",
         place: "Gentle guitar · atmosphere that complements every conversation",
         images: ["/events/gold-strat-tone-detail.jpg"]
+      },
+      {
+        title: "Before the doors open",
+        place: "Production setup · instruments, sound, and stage readiness",
+        images: ["/events/outdoor-event-setup.jpg"]
       },
       {
         title: "Casino night",
@@ -245,7 +250,7 @@ const eventCopy: Record<Locale, EventCopy> = {
         title: "Prensa, activaciones y espacios culturales",
         description:
           "Una presencia musical pulida para activaciones de marca, entrevistas, programas institucionales, aperturas y eventos donde la música acompaña una historia pública.",
-        image: "/events/outdoor-event-setup.jpg"
+        image: "/events/entrevista1.jpg"
       }
     ],
     gallery: [
@@ -276,6 +281,11 @@ const eventCopy: Record<Locale, EventCopy> = {
         title: "La buena mesa suena mejor",
         place: "Guitarra tranquila · ambiente que acompaña sin interrumpir",
         images: ["/events/gold-strat-tone-detail.jpg"]
+      },
+      {
+        title: "Antes de abrir puertas",
+        place: "Montaje de producción · instrumentos, audio y escenario",
+        images: ["/events/outdoor-event-setup.jpg"]
       },
       {
         title: "Noche de casino",
