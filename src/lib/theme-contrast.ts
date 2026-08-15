@@ -8,7 +8,15 @@ import type {
 } from "./types";
 
 type Rgb = { r: number; g: number; b: number };
-type Hsl = { h: number; s: number; l: number };
+
+export type ThemeContrastPolicy = {
+  text: number;
+  muted: number;
+  accent: number;
+  buttonText: number;
+  line: number;
+  targetLabel: string;
+};
 
 export type ThemeTokens = {
   foreground: string;
@@ -73,9 +81,10 @@ export const DEFAULT_SITE_THEME: SiteTheme = {
 const contrastModes = new Set<ThemeContrastMode>(["soft", "balanced", "high", "editorial"]);
 const decorativeShapePresets = new Set<DecorativeShapePreset>([
   "natural",
-  "orbit",
   "cadence",
-  "fretwork"
+  "fretwork",
+  "radiance",
+  "harmonics"
 ]);
 const lightText = "#fffaf2";
 const darkText = "#130f0c";
@@ -93,10 +102,6 @@ function toHex({ r, g, b }: Rgb) {
   return `#${[r, g, b]
     .map((channelValue) => clampChannel(channelValue).toString(16).padStart(2, "0"))
     .join("")}`;
-}
-
-function normalizeHue(hue: number) {
-  return ((hue % 360) + 360) % 360;
 }
 
 export function normalizeHex(value: unknown, fallback = DEFAULT_SITE_THEME.background) {
@@ -122,71 +127,6 @@ export function getRgb(value: unknown): Rgb {
     g: (number >> 8) & 255,
     b: number & 255
   };
-}
-
-function rgbToHsl({ r, g, b }: Rgb): Hsl {
-  const red = r / 255;
-  const green = g / 255;
-  const blue = b / 255;
-  const maximum = Math.max(red, green, blue);
-  const minimum = Math.min(red, green, blue);
-  const lightness = (maximum + minimum) / 2;
-  const delta = maximum - minimum;
-
-  if (delta === 0) {
-    return { h: 0, s: 0, l: lightness * 100 };
-  }
-
-  const saturation = delta / (1 - Math.abs(2 * lightness - 1));
-  let hue = 0;
-
-  if (maximum === red) {
-    hue = 60 * (((green - blue) / delta) % 6);
-  } else if (maximum === green) {
-    hue = 60 * ((blue - red) / delta + 2);
-  } else {
-    hue = 60 * ((red - green) / delta + 4);
-  }
-
-  return { h: normalizeHue(hue), s: saturation * 100, l: lightness * 100 };
-}
-
-function hslToHex({ h, s, l }: Hsl) {
-  const hue = normalizeHue(h);
-  const saturation = clamp(s, 0, 100) / 100;
-  const lightness = clamp(l, 0, 100) / 100;
-  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
-  const x = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
-  const match = lightness - chroma / 2;
-  let red = 0;
-  let green = 0;
-  let blue = 0;
-
-  if (hue < 60) {
-    red = chroma;
-    green = x;
-  } else if (hue < 120) {
-    red = x;
-    green = chroma;
-  } else if (hue < 180) {
-    green = chroma;
-    blue = x;
-  } else if (hue < 240) {
-    green = x;
-    blue = chroma;
-  } else if (hue < 300) {
-    red = x;
-    blue = chroma;
-  } else {
-    red = chroma;
-    blue = x;
-  }
-
-  return toHex({
-    r: (red + match) * 255,
-    g: (green + match) * 255,
-    b: (blue + match) * 255
-  });
 }
 
 function channel(value: number) {
@@ -352,29 +292,67 @@ export function normalizeThemeForStorage(value: unknown): SiteTheme {
   };
 }
 
-function effectiveBackground(rawBackground: string, mode: "dark" | "light") {
-  const hsl = rgbToHsl(getRgb(rawBackground));
-
-  if (mode === "light") {
-    return hslToHex({ ...hsl, s: Math.min(hsl.s, 24), l: clamp(hsl.l, 92, 98) });
+export function getThemeContrastPolicy(contrast: ThemeContrastMode): ThemeContrastPolicy {
+  if (contrast === "balanced") {
+    return {
+      text: 5.5,
+      muted: 5.5,
+      accent: 3,
+      buttonText: 5.5,
+      line: 3,
+      targetLabel: "Enhanced 5.5:1"
+    };
   }
 
-  return hslToHex({ ...hsl, s: Math.min(hsl.s, 46), l: clamp(hsl.l, 5, 22) });
+  if (contrast === "high") {
+    return {
+      text: 7,
+      muted: 7,
+      accent: 4.5,
+      buttonText: 7,
+      line: 4.5,
+      targetLabel: "AAA"
+    };
+  }
+
+  return {
+    text: 4.5,
+    muted: 4.5,
+    accent: 3,
+    buttonText: 4.5,
+    line: 3,
+    targetLabel: "AA"
+  };
 }
 
-function repairAccent(rawAccent: string, background: string) {
+function effectiveBackground(
+  rawBackground: string,
+  mode: "dark" | "light",
+  policy: ThemeContrastPolicy
+) {
+  const foreground = mode === "light" ? darkText : lightText;
+  const paletteAnchor = mode === "light" ? lightText : darkText;
+
+  return ensureContrast(rawBackground, foreground, policy.text, paletteAnchor);
+}
+
+function repairAccent(
+  rawAccent: string,
+  background: string,
+  policy: ThemeContrastPolicy
+) {
   const candidates: string[] = [];
 
-  for (let step = 0; step <= 20; step += 1) {
-    const amount = step / 20;
+  for (let step = 0; step <= 40; step += 1) {
+    const amount = step / 40;
     candidates.push(mix(rawAccent, lightText, amount), mix(rawAccent, darkText, amount));
   }
 
   return (
     candidates.find(
       (candidate) =>
-        contrastRatio(candidate, background) >= 3 &&
-        contrastRatio(readableTextColor(candidate), candidate) >= 4.5
+        contrastRatio(candidate, background) >= policy.accent &&
+        contrastRatio(readableTextColor(candidate), candidate) >= policy.buttonText
     ) ?? readableTextColor(background)
   );
 }
@@ -401,17 +379,33 @@ export function normalizeThemePalette(
   mode: "dark" | "light"
 ): NormalizedPalette {
   const raw = normalizePaletteForStorage(value, fallback);
-  const background = effectiveBackground(raw.background, mode);
-  const foreground = readableTextColor(background);
+  const policy = getThemeContrastPolicy(raw.contrast);
+  const background = effectiveBackground(raw.background, mode, policy);
+  const foreground = mode === "light" ? darkText : lightText;
   const strength = paletteStrength(raw.contrast);
   const mutedSeed = mix(foreground, background, strength.mutedMix);
-  const muted = ensureContrast(mutedSeed, background, 4.5, foreground);
-  const accent = repairAccent(raw.accent, background);
-  const accentAlt = repairAccent(raw.accentAlt, background);
+  const muted = ensureContrast(mutedSeed, background, policy.muted, foreground);
+  const accent = repairAccent(raw.accent, background, policy);
+  const accentAlt = repairAccent(raw.accentAlt, background, policy);
   const ink = readableTextColor(accent);
-  const panel = mix(background, foreground, strength.panelMix);
-  const panelStrong = mix(background, foreground, strength.strongMix);
-  const line = ensureContrast(mix(background, foreground, 0.18), background, 3, foreground);
+  const panel = ensureContrast(
+    mix(background, foreground, strength.panelMix),
+    foreground,
+    policy.text,
+    background
+  );
+  const panelStrong = ensureContrast(
+    mix(background, foreground, strength.strongMix),
+    foreground,
+    policy.text,
+    background
+  );
+  const line = ensureContrast(
+    mix(background, foreground, 0.18),
+    background,
+    policy.line,
+    foreground
+  );
 
   return {
     ...raw,

@@ -113,7 +113,7 @@ export const defaultContent: SiteContent = {
   ],
   eventPackagesNote:
     "Reference starting prices for events within Guadalajara’s Periférico. The final total depends on date, schedule, performance length, repertoire, audio and production requirements, venue access, and logistics. Outside the Periférico, transportation is calculated according to distance; tolls and, when applicable, travel expenses or lodging are quoted separately. A 50% deposit is required to reserve the date; availability is not guaranteed before it is received.",
-  videoShowcaseVersion: 4,
+  videoShowcaseVersion: 5,
   videoTitle: "Three rooms. One musical instinct.",
   videoText:
     "A short set of ensemble, vocal, and live-stage performances—different contexts, the same attention to time, tone, and the room.",
@@ -206,6 +206,34 @@ export const defaultContent: SiteContent = {
       poster: "/videos/jazzual-live-blues.jpg",
       contextLabel: "Discover Jazzual",
       contextUrl: "https://www.facebook.com/search/top?q=jazzual",
+      contextLinks: []
+    },
+    {
+      id: "guillermo-freedom-chaser",
+      sourceType: "youtube",
+      eyebrow: "Original composition · Guillermo López",
+      duration: "3:24",
+      title: "Freedom Chaser · An original by Guillermo López",
+      description:
+        "An original composition by Guillermo López that reveals his voice beyond interpretation: an atmospheric, contemporary piece for cultural programs, curated presentations, and events looking for music with its own identity.",
+      url: "https://www.youtube.com/watch?v=AZGrF-8FmM4",
+      poster: "https://i.ytimg.com/vi/AZGrF-8FmM4/hqdefault.jpg",
+      contextLabel: "More original music on YouTube",
+      contextUrl: "https://www.youtube.com/@comando9072",
+      contextLinks: []
+    },
+    {
+      id: "guillermo-the-way-you-look-tonight",
+      sourceType: "youtube",
+      eyebrow: "Live ensemble · jazz standard",
+      duration: "1:46",
+      title: "The Way You Look Tonight · Live",
+      description:
+        "A live ensemble reading of the Jerome Kern and Dorothy Fields standard, shaped for the warmth of a lounge setting. An elegant musical atmosphere for dinners, hotel spaces, cocktail hours, and receptions.",
+      url: "https://www.youtube.com/watch?v=9cAF1J56jUI",
+      poster: "https://i.ytimg.com/vi/9cAF1J56jUI/hqdefault.jpg",
+      contextLabel: "Watch Guillermo on YouTube",
+      contextUrl: "https://www.youtube.com/@comando9072",
       contextLinks: []
     }
   ],
@@ -510,6 +538,34 @@ export const defaultContent: SiteContent = {
           poster: "/videos/jazzual-live-blues.jpg",
           contextLabel: "Conoce a Jazzual",
           contextUrl: "https://www.facebook.com/search/top?q=jazzual",
+          contextLinks: []
+        },
+        {
+          id: "guillermo-freedom-chaser",
+          sourceType: "youtube",
+          eyebrow: "Composición original · Guillermo López",
+          duration: "3:24",
+          title: "Freedom Chaser · Original de Guillermo López",
+          description:
+            "Una composición original de Guillermo López que muestra su voz más allá de la interpretación: una pieza contemporánea y atmosférica para programación cultural, presentaciones de autor y eventos que buscan música con identidad propia.",
+          url: "https://www.youtube.com/watch?v=AZGrF-8FmM4",
+          poster: "https://i.ytimg.com/vi/AZGrF-8FmM4/hqdefault.jpg",
+          contextLabel: "Más música original en YouTube",
+          contextUrl: "https://www.youtube.com/@comando9072",
+          contextLinks: []
+        },
+        {
+          id: "guillermo-the-way-you-look-tonight",
+          sourceType: "youtube",
+          eyebrow: "Ensamble en vivo · standard de jazz",
+          duration: "1:46",
+          title: "The Way You Look Tonight · En vivo",
+          description:
+            "Una interpretación en ensamble del standard de Jerome Kern y Dorothy Fields, llevada a la calidez de un lounge. Una atmósfera musical elegante para cenas, hoteles, cocteles y recepciones.",
+          url: "https://www.youtube.com/watch?v=9cAF1J56jUI",
+          poster: "https://i.ytimg.com/vi/9cAF1J56jUI/hqdefault.jpg",
+          contextLabel: "Ver a Guillermo en YouTube",
+          contextUrl: "https://www.youtube.com/@comando9072",
           contextLinks: []
         }
       ],

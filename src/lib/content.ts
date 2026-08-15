@@ -9,11 +9,15 @@ import { normalizeWhatsAppUrl } from "./contact";
 import type { ShowcaseVideo, SiteContent, SiteTheme, ThemeRevision } from "./types";
 
 const blobKey = "site-content.json";
-const currentVideoShowcaseVersion = 4;
+const currentVideoShowcaseVersion = 5;
 const versionTwoVideoIds = new Set([
   "jazzual-chameleon",
   "jazzual-smooth-operator",
   "jazzual-live-blues"
+]);
+const versionFiveVideoIds = new Set([
+  "guillermo-freedom-chaser",
+  "guillermo-the-way-you-look-tonight"
 ]);
 const versionTwoDescriptions: Record<string, readonly string[]> = {
   "jazzual-sheriff": [
@@ -55,6 +59,24 @@ function appendVersionTwoVideos(
   );
 
   return [...videos, ...additions.map((video) => ({ ...video }))];
+}
+
+function appendVersionFiveVideos(
+  videos: ShowcaseVideo[],
+  defaults: ShowcaseVideo[],
+  shouldMigrate: boolean
+) {
+  if (!shouldMigrate) return videos;
+
+  const existingIds = new Set(videos.map((video) => video.id));
+  const additions = defaults.filter(
+    (video) => versionFiveVideoIds.has(video.id) && !existingIds.has(video.id)
+  );
+
+  return [...videos, ...additions.map((video) => ({
+    ...video,
+    contextLinks: video.contextLinks.map((link) => ({ ...link }))
+  }))];
 }
 
 function upgradeVersionThreeVideoCopy(
@@ -170,18 +192,22 @@ export function normalizeSiteContent(value: unknown): SiteContent {
       )
     : defaultContent.videos;
   const normalizedVideos = normalizeShowcaseVideos(raw.videos, rootVideoFallback);
-  const videos = upgradeVersionFourVideoCredits(
-    upgradeVersionThreeVideoCopy(
-      appendVersionTwoVideos(
-        normalizedVideos,
+  const videos = appendVersionFiveVideos(
+    upgradeVersionFourVideoCredits(
+      upgradeVersionThreeVideoCopy(
+        appendVersionTwoVideos(
+          normalizedVideos,
+          defaultContent.videos,
+          savedVideoShowcaseVersion < 2 && Array.isArray(raw.videos) && raw.videos.length > 0
+        ),
         defaultContent.videos,
-        savedVideoShowcaseVersion < 2 && Array.isArray(raw.videos) && raw.videos.length > 0
+        savedVideoShowcaseVersion < 3
       ),
       defaultContent.videos,
-      savedVideoShowcaseVersion < 3
+      savedVideoShowcaseVersion < 4
     ),
     defaultContent.videos,
-    savedVideoShowcaseVersion < 4
+    savedVideoShowcaseVersion < 5 && !hasCustomLegacyVideo
   );
   const rawLocales = isRecord(raw.locales) ? raw.locales : {};
   const locales: SiteContent["locales"] = {
@@ -204,20 +230,24 @@ export function normalizeSiteContent(value: unknown): SiteContent {
             )
           : localeDefaults?.videos ?? videos;
         const normalizedLocalizedVideos = normalizeShowcaseVideos(rawCopy.videos, localizedFallback);
-        const localizedVideos = upgradeVersionFourVideoCredits(
-          upgradeVersionThreeVideoCopy(
-            appendVersionTwoVideos(
-              normalizedLocalizedVideos,
+        const localizedVideos = appendVersionFiveVideos(
+          upgradeVersionFourVideoCredits(
+            upgradeVersionThreeVideoCopy(
+              appendVersionTwoVideos(
+                normalizedLocalizedVideos,
+                localeDefaults?.videos ?? defaultContent.videos,
+                savedVideoShowcaseVersion < 2 &&
+                  Array.isArray(rawCopy.videos) &&
+                  rawCopy.videos.length > 0
+              ),
               localeDefaults?.videos ?? defaultContent.videos,
-              savedVideoShowcaseVersion < 2 &&
-                Array.isArray(rawCopy.videos) &&
-                rawCopy.videos.length > 0
+              savedVideoShowcaseVersion < 3
             ),
             localeDefaults?.videos ?? defaultContent.videos,
-            savedVideoShowcaseVersion < 3
+            savedVideoShowcaseVersion < 4
           ),
           localeDefaults?.videos ?? defaultContent.videos,
-          savedVideoShowcaseVersion < 4
+          savedVideoShowcaseVersion < 5 && !customLegacyLocaleVideo
         );
 
         return [

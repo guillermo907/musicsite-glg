@@ -5,6 +5,58 @@ import type {
 } from "@/lib/types";
 import styles from "./decorative-shapes.module.scss";
 
+function svgNumber(value: number, precision = 2) {
+  return Number(value.toFixed(precision));
+}
+
+const radianceRays = Array.from({ length: 58 }, (_, index) => {
+  const progress = index / 57;
+  const angle = -2.96 + progress * 2.74 + Math.sin(index * 1.73) * 0.009;
+  const reach = 1920 + (index % 7) * 44;
+  const originX = 292 + ((index % 5) - 2) * 3;
+  const originY = 1262 + ((index % 4) - 1.5) * 4;
+
+  return {
+    x1: originX,
+    y1: originY,
+    x2: svgNumber(originX + Math.cos(angle) * reach),
+    y2: svgNumber(originY + Math.sin(angle) * reach),
+    color: index % 3 === 0 ? "var(--shape-secondary-local)" : "var(--shape-primary-local)",
+    opacity: svgNumber(0.2 + (index % 6) * 0.075, 3)
+  };
+});
+
+const radianceSignals = radianceRays
+  .filter((_, index) => index % 6 === 2)
+  .map((ray, index) => {
+    const progress = 0.44 + (index % 5) * 0.085;
+
+    return {
+      cx: svgNumber(ray.x1 + (ray.x2 - ray.x1) * progress),
+      cy: svgNumber(ray.y1 + (ray.y2 - ray.y1) * progress),
+      color: index % 2 === 0 ? "var(--shape-secondary-local)" : "var(--shape-primary-local)",
+      radius: 4 + (index % 3) * 2
+    };
+  });
+
+const harmonicFilaments = Array.from({ length: 24 }, (_, index) => {
+  const y = 92 + index * 43;
+  const lift = ((index % 6) - 2.5) * 17;
+  const counter = ((index % 5) - 2) * 21;
+
+  return `M-260 ${y} C130 ${y - 238 + lift} 430 ${y + 262 - lift} 770 ${y + 18} C1085 ${y - 226 + counter} 1395 ${y + 238 - counter} 1870 ${y - 34}`;
+});
+
+const harmonicNodes = [
+  { cx: 188, cy: 390, radius: 7 },
+  { cx: 438, cy: 650, radius: 4 },
+  { cx: 704, cy: 478, radius: 6 },
+  { cx: 916, cy: 765, radius: 8 },
+  { cx: 1168, cy: 420, radius: 5 },
+  { cx: 1392, cy: 692, radius: 7 },
+  { cx: 1608, cy: 510, radius: 4 }
+];
+
 export type DecorativeShapePlacement =
   | "gallery"
   | "services"
@@ -29,11 +81,6 @@ export const decorativeShapeOptions: Array<{
     description: "A broad, organic ribbon with a fine signal trace."
   },
   {
-    label: "Orbit",
-    preset: "orbit",
-    description: "Offset ellipses and satellites with quiet spatial pull."
-  },
-  {
     label: "Cadence",
     preset: "cadence",
     description: "Measured pulses that rise and fall like phrased beats."
@@ -42,6 +89,16 @@ export const decorativeShapeOptions: Array<{
     label: "Fretwork",
     preset: "fretwork",
     description: "Angled rails and frets built from disciplined geometry."
+  },
+  {
+    label: "Radiance",
+    preset: "radiance",
+    description: "A luminous fan of strings, signals, and stage-light energy."
+  },
+  {
+    label: "Harmonics",
+    preset: "harmonics",
+    description: "Layered filaments that cross like vibrating overtones."
   }
 ];
 
@@ -83,6 +140,11 @@ export function DecorativeShapes({
             <stop offset="46%" stopColor="var(--shape-primary-local)" />
             <stop offset="100%" stopColor="var(--shape-secondary-local)" />
           </linearGradient>
+          <radialGradient id={`${gradientId}-radial`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="var(--shape-secondary-local)" stopOpacity="0.86" />
+            <stop offset="38%" stopColor="var(--shape-primary-local)" stopOpacity="0.36" />
+            <stop offset="100%" stopColor="var(--shape-primary-local)" stopOpacity="0" />
+          </radialGradient>
           <filter
             id={`${gradientId}-blur`}
             colorInterpolationFilters="sRGB"
@@ -124,17 +186,6 @@ export function DecorativeShapes({
           </g>
         ) : null}
 
-        {settings.preset === "orbit" ? (
-          <g className={styles.orbit} transform="rotate(-13 800 590)">
-            <ellipse data-shape-dominant="true" cx="760" cy="560" rx="620" ry="290" stroke={`url(#${gradientId})`} />
-            <ellipse cx="760" cy="560" rx="445" ry="205" stroke="var(--shape-secondary-local)" />
-            <ellipse cx="760" cy="560" rx="270" ry="122" stroke="var(--shape-primary-local)" />
-            <path d="M146 562C320 748 560 838 820 824" stroke="var(--shape-primary-local)" />
-            <circle cx="1267" cy="398" r="20" fill="var(--shape-primary-local)" stroke="none" />
-            <circle cx="388" cy="699" r="11" fill="var(--shape-secondary-local)" stroke="none" />
-          </g>
-        ) : null}
-
         {settings.preset === "cadence" ? (
           <g className={styles.cadence}>
             <path data-shape-dominant="true" d="M-30 760 C120 760 120 320 270 320 S420 870 570 870 720 245 870 245 1020 790 1170 790 1320 410 1630 410" stroke={`url(#${gradientId})`} />
@@ -157,6 +208,100 @@ export function DecorativeShapes({
               <circle cx="305" cy="560" r="13" />
               <circle cx="913" cy="430" r="13" />
               <circle cx="1270" cy="690" r="13" />
+            </g>
+          </g>
+        ) : null}
+
+        {settings.preset === "radiance" ? (
+          <g className={styles.radiance}>
+            <circle
+              className={styles.radianceBloom}
+              cx="292"
+              cy="1262"
+              r="315"
+              fill={`url(#${gradientId}-radial)`}
+              filter={`url(#${gradientId}-blur)`}
+              stroke="none"
+            />
+            <g className={styles.radianceFine}>
+              {radianceRays.map((ray, index) => (
+                <line
+                  key={`ray-${index}`}
+                  x1={ray.x1}
+                  y1={ray.y1}
+                  x2={ray.x2}
+                  y2={ray.y2}
+                  opacity={ray.opacity}
+                  stroke={ray.color}
+                />
+              ))}
+            </g>
+            <g className={styles.radianceBright} data-shape-dominant="true">
+              {radianceRays.filter((_, index) => index % 7 === 1).map((ray, index) => (
+                <line
+                  key={`bright-ray-${index}`}
+                  x1={ray.x1}
+                  y1={ray.y1}
+                  x2={ray.x2}
+                  y2={ray.y2}
+                  stroke={`url(#${gradientId})`}
+                />
+              ))}
+            </g>
+            <g className={styles.radianceSignals} stroke="none">
+              {radianceSignals.map((signal, index) => (
+                <circle
+                  key={`signal-${index}`}
+                  cx={signal.cx}
+                  cy={signal.cy}
+                  r={signal.radius}
+                  fill={signal.color}
+                />
+              ))}
+            </g>
+          </g>
+        ) : null}
+
+        {settings.preset === "harmonics" ? (
+          <g className={styles.harmonics}>
+            <path
+              className={styles.harmonicBloom}
+              d={harmonicFilaments[11]}
+              filter={`url(#${gradientId}-blur)`}
+              stroke={`url(#${gradientId})`}
+            />
+            <g className={styles.harmonicField}>
+              {harmonicFilaments.map((path, index) => (
+                <path
+                  key={`filament-${index}`}
+                  d={path}
+                  stroke={index % 3 === 0
+                    ? "var(--shape-secondary-local)"
+                    : "var(--shape-primary-local)"}
+                />
+              ))}
+            </g>
+            <g className={styles.harmonicFundamentals} data-shape-dominant="true">
+              {[2, 7, 12, 17, 22].map((index) => (
+                <path
+                  key={`fundamental-${index}`}
+                  d={harmonicFilaments[index]}
+                  stroke={`url(#${gradientId})`}
+                />
+              ))}
+            </g>
+            <g className={styles.harmonicNodes} stroke="none">
+              {harmonicNodes.map((node, index) => (
+                <circle
+                  key={`harmonic-node-${index}`}
+                  cx={node.cx}
+                  cy={node.cy}
+                  r={node.radius}
+                  fill={index % 2 === 0
+                    ? "var(--shape-secondary-local)"
+                    : "var(--shape-primary-local)"}
+                />
+              ))}
             </g>
           </g>
         ) : null}

@@ -7,15 +7,17 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import {
+  restoreStockThemeAction,
   restoreThemeRevisionAction,
   saveSiteThemeAction,
   type SaveState
 } from "@/app/actions/site-content";
 import { applyThemeVariables } from "@/lib/apply-theme-variables";
+import { STOCK_SITE_THEME } from "@/lib/theme-stock";
 import {
   DEFAULT_SITE_THEME,
-  contrastGrade,
   contrastRatio,
+  getThemeContrastPolicy,
   normalizeSiteTheme,
   normalizeThemeForStorage,
   sanitizeWallpaperUrl
@@ -54,12 +56,6 @@ type PaletteSuggestion = {
 };
 
 const emptyState: SaveState = { ok: false, message: "" };
-const wallpaperPresets = [
-  { label: "Violet stage", url: "/events/stage1.jpg" },
-  { label: "Hotel afterglow", url: "/events/hotel2.jpg" },
-  { label: "Studio monochrome", url: "/events/studio1.jpg" },
-  { label: "Urban rhythm", url: "/events/trainstation1.jpg" }
-];
 
 const surfaceControls: Array<{
   token: keyof ThemeSurfaceSettings;
@@ -71,8 +67,8 @@ const surfaceControls: Array<{
 }> = [
   {
     token: "wallpaperVisibility",
-    label: "Wallpaper visibility",
-    helper: "Presence of the image behind the page atmosphere.",
+    label: "Background image visibility",
+    helper: "Presence of the shared image behind the page atmosphere.",
     min: 0,
     max: 100,
     unit: "%"
@@ -142,7 +138,7 @@ export function ThemeStudio({
   const [suggestions, setSuggestions] = useState<PaletteSuggestion[]>([]);
   const [uploadPhase, setUploadPhase] = useState<UploadPhase>("idle");
   const [uploadMessage, setUploadMessage] = useState(
-    "Choose a preset, paste a safe URL, or process an image."
+    "Upload the shared page background to extract coordinated dark and light palettes."
   );
   const [saveState, setSaveState] = useState<SaveState>(emptyState);
   const [restoreState, setRestoreState] = useState<SaveState>(emptyState);
@@ -153,8 +149,13 @@ export function ThemeStudio({
   const effective = normalizeSiteTheme(draft);
   const activeRaw = mode === "dark" ? draft : draft.light;
   const activeEffective = mode === "dark" ? effective : effective.light;
-  const wallpaperIsValid =
-    !activeRaw.backgroundImage || Boolean(sanitizeWallpaperUrl(activeRaw.backgroundImage));
+  const activeContrastPolicy = getThemeContrastPolicy(activeRaw.contrast);
+  const activeShapeOption =
+    decorativeShapeOptions.find((option) => option.preset === draft.decorativeShapes.preset) ??
+    decorativeShapeOptions[0];
+  const wallpaperIsValid = [draft.backgroundImage, draft.light.backgroundImage].every(
+    (image) => !image || Boolean(sanitizeWallpaperUrl(image))
+  );
   const dirty =
     JSON.stringify(normalizeThemeForStorage(draft)) !==
     JSON.stringify(normalizeThemeForStorage(savedTheme));
@@ -224,6 +225,14 @@ export function ThemeStudio({
     });
   }
 
+  function restoreStockTheme() {
+    startRestoring(async () => {
+      const result = await restoreStockThemeAction(emptyState, new FormData());
+      setRestoreState(result);
+      acceptPersistedState(result);
+    });
+  }
+
   async function handleWallpaperFile(file: File | undefined) {
     if (!file) return;
 
@@ -235,17 +244,10 @@ export function ThemeStudio({
       setSuggestions(processed.suggestions);
       commitDraft((current) => {
         const suggestion = processed.suggestions[0];
-
-        if (mode === "dark") {
-          return {
-            ...current,
-            backgroundImage: processed.dataUrl,
-            ...(suggestion?.dark ?? {})
-          };
-        }
-
         return {
           ...current,
+          backgroundImage: processed.dataUrl,
+          ...(suggestion?.dark ?? {}),
           light: {
             ...current.light,
             backgroundImage: processed.dataUrl,
@@ -256,14 +258,14 @@ export function ThemeStudio({
       await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
       setUploadPhase("ready");
       setUploadMessage(
-        `${file.name} is compressed, applied to ${mode} mode, and ready to save.`
+        `${file.name} is compressed, applied as the shared background, and ready to save.`
       );
     } catch (error) {
       setUploadPhase("error");
       setUploadMessage(
         error instanceof Error
           ? error.message
-          : "The wallpaper could not be processed. Try a smaller JPG, PNG, or WebP."
+          : "The background image could not be processed. Try a smaller JPG, PNG, or WebP."
       );
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -331,97 +333,12 @@ export function ThemeStudio({
         <div className={styles.controlColumn}>
           <ControlSection
             eyebrow="01"
-            title="Palette"
-            description={`Editing the ${mode} palette. Effective chips show accessible rendering values.`}
+            title="Background image"
+            description="One shared image powers the page atmosphere and palette extraction in both modes."
           >
-            <div className={styles.colorGrid}>
-              <ColorControl
-                id={`${mode}-accent`}
-                label="Accent"
-                value={activeRaw.accent}
-                effective={activeEffective.accent}
-                background={activeEffective.background}
-                onChange={(value) => updatePalette("accent", value)}
-              />
-              <ColorControl
-                id={`${mode}-accent-alt`}
-                label="Secondary accent"
-                value={activeRaw.accentAlt}
-                effective={activeEffective.accentAlt}
-                background={activeEffective.background}
-                onChange={(value) => updatePalette("accentAlt", value)}
-              />
-              <ColorControl
-                id={`${mode}-background`}
-                label="Background"
-                value={activeRaw.background}
-                effective={activeEffective.background}
-                background={activeEffective.foreground}
-                onChange={(value) => updatePalette("background", value)}
-              />
-            </div>
-            <label className={styles.selectField}>
-              <span>Contrast mode</span>
-              <select
-                value={activeRaw.contrast}
-                data-testid={`${mode}-contrast`}
-                onChange={(event) =>
-                  updatePalette("contrast", event.target.value as ThemeContrastMode)
-                }
-              >
-                <option value="soft">Atmospheric · AA safe</option>
-                <option value="balanced">Balanced · editorial default</option>
-                <option value="high">High · strongest separation</option>
-                <option value="editorial">Editorial · paper-like surfaces</option>
-              </select>
-              <small>Changes text, muted roles, borders, panels, and button treatment.</small>
-            </label>
-          </ControlSection>
-
-          <ControlSection
-            eyebrow="02"
-            title="Wallpaper"
-            description="Presets and uploads affect only the active dark or light palette."
-          >
-            <div className={styles.presetGrid} data-testid="wallpaper-presets">
-              {wallpaperPresets.map((preset) => (
-                <button
-                  key={preset.url}
-                  type="button"
-                  aria-pressed={activeRaw.backgroundImage === preset.url}
-                  data-testid={`wallpaper-preset-${preset.label.toLowerCase().replaceAll(" ", "-")}`}
-                  onClick={() => {
-                    updatePalette("backgroundImage", preset.url);
-                    setUploadPhase("ready");
-                    setUploadMessage(`${preset.label} is applied to the ${mode} draft.`);
-                  }}
-                >
-                  <i style={{ backgroundImage: `url(${preset.url})` }} />
-                  <span>{preset.label}</span>
-                </button>
-              ))}
-            </div>
-
-            <label className={styles.textField}>
-              <span>Wallpaper URL</span>
-              <input
-                type="url"
-                value={activeRaw.backgroundImage}
-                data-testid={`${mode}-wallpaper-url`}
-                aria-invalid={!wallpaperIsValid}
-                placeholder="/events/stage1.jpg or https://…"
-                onChange={(event) => updatePalette("backgroundImage", event.target.value)}
-              />
-              <small>
-                {wallpaperIsValid
-                  ? "Relative paths, HTTPS images, and processed image data are accepted."
-                  : "This URL is not safe. Use a local path, HTTPS URL, or the uploader."}
-              </small>
-            </label>
-
             <div className={styles.uploadCard} data-phase={uploadPhase}>
               <div>
-                <span>Custom wallpaper</span>
+                <span>Shared page background</span>
                 <strong>
                   {uploadPhase === "processing"
                     ? "Processing"
@@ -435,7 +352,7 @@ export function ThemeStudio({
               </div>
               <div className={styles.uploadActions}>
                 <label>
-                  <span>{activeRaw.backgroundImage ? "Replace image" : "Choose image"}</span>
+                  <span>{draft.backgroundImage || draft.light.backgroundImage ? "Replace image" : "Choose image"}</span>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -451,12 +368,19 @@ export function ThemeStudio({
                 <button
                   type="button"
                   data-testid="wallpaper-remove"
-                  disabled={!activeRaw.backgroundImage || uploadPhase === "processing"}
+                  disabled={
+                    (!draft.backgroundImage && !draft.light.backgroundImage) ||
+                    uploadPhase === "processing"
+                  }
                   onClick={() => {
-                    updatePalette("backgroundImage", "");
+                    commitDraft((current) => ({
+                      ...current,
+                      backgroundImage: "",
+                      light: { ...current.light, backgroundImage: "" }
+                    }));
                     setSuggestions([]);
                     setUploadPhase("idle");
-                    setUploadMessage(`The ${mode} wallpaper is removed from the draft.`);
+                    setUploadMessage("The shared background image is removed from the draft.");
                   }}
                 >
                   Remove
@@ -468,7 +392,7 @@ export function ThemeStudio({
               <div className={styles.paletteSuggestions} data-testid="palette-suggestions">
                 <div>
                   <strong>Suggested palettes</strong>
-                  <span>Extracted from the processed wallpaper</span>
+                  <span>Extracted from this background image</span>
                 </div>
                 <div>
                   {suggestions.map((suggestion) => {
@@ -491,6 +415,64 @@ export function ThemeStudio({
                 </div>
               </div>
             ) : null}
+          </ControlSection>
+
+          <ControlSection
+            eyebrow="02"
+            title="Palette"
+            description={`Editing the ${mode} palette. Effective chips show accessible rendering values.`}
+          >
+            <div className={styles.colorGrid}>
+              <ColorControl
+                id={`${mode}-accent`}
+                label="Accent"
+                value={activeRaw.accent}
+                effective={activeEffective.accent}
+                background={activeEffective.background}
+                target={activeContrastPolicy.accent}
+                targetLabel="UI"
+                onChange={(value) => updatePalette("accent", value)}
+              />
+              <ColorControl
+                id={`${mode}-accent-alt`}
+                label="Secondary accent"
+                value={activeRaw.accentAlt}
+                effective={activeEffective.accentAlt}
+                background={activeEffective.background}
+                target={activeContrastPolicy.accent}
+                targetLabel="UI"
+                onChange={(value) => updatePalette("accentAlt", value)}
+              />
+              <ColorControl
+                id={`${mode}-background`}
+                label="Background color"
+                value={activeRaw.background}
+                effective={activeEffective.background}
+                background={activeEffective.foreground}
+                target={activeContrastPolicy.text}
+                targetLabel={activeContrastPolicy.targetLabel}
+                onChange={(value) => updatePalette("background", value)}
+              />
+            </div>
+            <label className={styles.selectField}>
+              <span>Contrast mode</span>
+              <select
+                value={activeRaw.contrast}
+                data-testid={`${mode}-contrast`}
+                onChange={(event) =>
+                  updatePalette("contrast", event.target.value as ThemeContrastMode)
+                }
+              >
+                <option value="soft">AA · Atmospheric</option>
+                <option value="balanced">Enhanced · 5.5:1</option>
+                <option value="high">AAA · Maximum</option>
+                <option value="editorial">AA · Editorial surfaces</option>
+              </select>
+              <small>
+                Applies the selected text target to colors, surfaces, borders, and buttons. WCAG
+                contrast targets begin at AA.
+              </small>
+            </label>
           </ControlSection>
 
           <ControlSection
@@ -535,38 +517,46 @@ export function ThemeStudio({
                       placement="compact"
                       settings={optionSettings}
                     />
-                    <span>{option.label}</span>
+                    <span>
+                      <strong>{option.label}</strong>
+                      <small>{option.description}</small>
+                    </span>
                   </button>
                 );
               })}
             </div>
-            <div className={styles.shapeColorGrid}>
-              <ShapeColorControl
-                id="shape-primary"
-                label="Primary color"
-                value={draft.decorativeShapes.primaryColor}
-                onChange={(value) => updateDecorativeShape("primaryColor", value)}
-              />
-              <ShapeColorControl
-                id="shape-secondary"
-                label="Secondary color"
-                value={draft.decorativeShapes.secondaryColor}
-                onChange={(value) => updateDecorativeShape("secondaryColor", value)}
-              />
-              <RangeControl
-                token="intensity"
-                label="Intensity / opacity"
-                helper="Shared vector presence across every selected placement."
-                min={0}
-                max={100}
-                unit="%"
-                value={draft.decorativeShapes.intensity}
-                onChange={(value) => updateDecorativeShape("intensity", value)}
-              />
-            </div>
-            <div className={styles.shapeLivePreview} data-testid="shape-live-preview">
-              <span>Live preview</span>
-              <DecorativeShapes placement="compact" settings={draft.decorativeShapes} />
+            <div className={styles.shapeWorkbench}>
+              <div className={styles.shapeLivePreview} data-testid="shape-live-preview">
+                <header>
+                  <span>Live preview</span>
+                  <strong>{activeShapeOption.label}</strong>
+                </header>
+                <DecorativeShapes placement="compact" settings={draft.decorativeShapes} />
+              </div>
+              <div className={styles.shapeColorGrid}>
+                <ShapeColorControl
+                  id="shape-primary"
+                  label="Primary color"
+                  value={draft.decorativeShapes.primaryColor}
+                  onChange={(value) => updateDecorativeShape("primaryColor", value)}
+                />
+                <ShapeColorControl
+                  id="shape-secondary"
+                  label="Secondary color"
+                  value={draft.decorativeShapes.secondaryColor}
+                  onChange={(value) => updateDecorativeShape("secondaryColor", value)}
+                />
+                <RangeControl
+                  token="intensity"
+                  label="Intensity / opacity"
+                  helper="Shared vector presence across every selected placement."
+                  min={0}
+                  max={100}
+                  unit="%"
+                  value={draft.decorativeShapes.intensity}
+                  onChange={(value) => updateDecorativeShape("intensity", value)}
+                />
+              </div>
             </div>
           </ControlSection>
         </div>
@@ -612,6 +602,7 @@ export function ThemeStudio({
           <ThemeHistory
             revisions={history}
             onRestore={restoreTheme}
+            onRestoreStock={restoreStockTheme}
             busy={restoring}
             status={restoreState}
           />
@@ -652,6 +643,8 @@ function ColorControl({
   id,
   label,
   onChange,
+  target,
+  targetLabel,
   value
 }: {
   background: string;
@@ -659,10 +652,13 @@ function ColorControl({
   id: string;
   label: string;
   onChange: (value: string) => void;
+  target: number;
+  targetLabel: string;
   value: string;
 }) {
   const adjusted = effective.toLowerCase() !== value.toLowerCase();
   const ratio = contrastRatio(effective, background);
+  const targetMet = ratio >= target;
 
   return (
     <div className={styles.colorControl}>
@@ -710,8 +706,8 @@ function ColorControl({
       </span>
       <small>
         <i style={{ background: effective }} />
-        {adjusted ? `Applies ${effective.toUpperCase()}` : "Applies as selected"} ·{" "}
-        {contrastGrade(ratio)}
+        {adjusted ? `Rendered ${effective.toUpperCase()}` : "Rendered as selected"} ·{" "}
+        {targetLabel} target {targetMet ? "met" : "not met"} · {ratio.toFixed(2)}:1
       </small>
     </div>
   );
@@ -820,11 +816,13 @@ function RangeControl({
 function ThemeHistory({
   busy,
   onRestore,
+  onRestoreStock,
   revisions,
   status
 }: {
   busy: boolean;
   onRestore: (revisionId: string) => void;
+  onRestoreStock: () => void;
   revisions: ThemeRevision[];
   status: SaveState;
 }) {
@@ -837,6 +835,34 @@ function ThemeHistory({
         </div>
         <strong>{revisions.length} / 3</strong>
       </header>
+      <article className={styles.stockThemeCard} data-testid="stock-theme-card">
+        <div className={styles.stockThemeHeading}>
+          <span>Stock theme</span>
+          <strong>Approved production baseline</strong>
+        </div>
+        <div className={styles.historySwatches} aria-label="Stock theme colors">
+          <i style={{ background: STOCK_SITE_THEME.background }} />
+          <i style={{ background: STOCK_SITE_THEME.accent }} />
+          <i style={{ background: STOCK_SITE_THEME.accentAlt }} />
+          <i style={{ background: STOCK_SITE_THEME.light.background }} />
+        </div>
+        <small>
+          {STOCK_SITE_THEME.contrast} / {STOCK_SITE_THEME.light.contrast} ·{" "}
+          {STOCK_SITE_THEME.surface.borderRadius}px radius ·{" "}
+          {STOCK_SITE_THEME.backgroundImage || STOCK_SITE_THEME.light.backgroundImage
+            ? "background image"
+            : "no background image"}
+        </small>
+        <button
+          type="button"
+          disabled={busy}
+          data-testid="restore-stock-theme"
+          aria-label="Restore the approved stock theme"
+          onClick={onRestoreStock}
+        >
+          {busy ? "Restoring…" : "Restore stock"}
+        </button>
+      </article>
       {revisions.length === 0 ? (
         <div className={styles.historyEmpty}>
           <OrbitIcon />
@@ -864,8 +890,8 @@ function ThemeHistory({
                 {revision.theme.contrast} / {revision.theme.light.contrast} ·{" "}
                 {revision.theme.surface.borderRadius}px radius ·{" "}
                 {revision.theme.backgroundImage || revision.theme.light.backgroundImage
-                  ? "wallpaper"
-                  : "no wallpaper"}
+                  ? "background image"
+                  : "no background image"}
               </small>
               <button type="button" disabled={busy} onClick={() => onRestore(revision.id)}>
                 {busy ? "Restoring…" : "Restore"}

@@ -99,7 +99,12 @@ export type ThemeSurfaceSettings = {
   blurStrength: number;
 };
 
-export type DecorativeShapePreset = "natural" | "orbit" | "cadence" | "fretwork";
+export type DecorativeShapePreset =
+  | "natural"
+  | "cadence"
+  | "fretwork"
+  | "radiance"
+  | "harmonics";
 
 export type DecorativeShapeSettings = {
   preset: DecorativeShapePreset;

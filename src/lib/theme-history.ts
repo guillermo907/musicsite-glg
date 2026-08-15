@@ -1,4 +1,5 @@
 import { normalizeThemeForStorage } from "./theme-contrast";
+import { STOCK_SITE_THEME } from "./theme-stock";
 import type { SiteTheme, ThemeRevision } from "./types";
 
 function themeFingerprint(theme: unknown) {
@@ -113,5 +114,20 @@ export function restoreThemeFromHistory(
   return {
     theme: normalizeThemeForStorage(revision.theme),
     themeHistory: buildThemeHistory(remaining, currentTheme, revision.theme, savedAt)
+  };
+}
+
+export function restoreStockTheme(
+  currentTheme: unknown,
+  value: unknown,
+  savedAt = new Date().toISOString()
+): { theme: SiteTheme; themeHistory: ThemeRevision[]; unchanged: boolean } {
+  const theme = normalizeThemeForStorage(STOCK_SITE_THEME);
+  const unchanged = themesMatch(currentTheme, theme);
+
+  return {
+    theme,
+    themeHistory: buildThemeHistory(value, currentTheme, theme, savedAt),
+    unchanged
   };
 }

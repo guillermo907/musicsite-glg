@@ -8,7 +8,12 @@ import {
   saveSiteContent,
   saveThemeToSiteContentDocument
 } from "@/lib/content";
-import { buildThemeHistory, restoreThemeFromHistory, themesMatch } from "@/lib/theme-history";
+import {
+  buildThemeHistory,
+  restoreStockTheme,
+  restoreThemeFromHistory,
+  themesMatch
+} from "@/lib/theme-history";
 import { normalizeThemeForStorage } from "@/lib/theme-contrast";
 import type { SiteContent, SiteTheme, ThemeRevision } from "@/lib/types";
 
@@ -147,6 +152,44 @@ export async function restoreThemeRevisionAction(
     return {
       ok: false,
       message: error instanceof Error ? error.message : "Could not restore the theme revision."
+    };
+  }
+}
+
+export async function restoreStockThemeAction(
+  _previousState: SaveState,
+  _formData: FormData
+): Promise<SaveState> {
+  void _previousState;
+  void _formData;
+  await requireAdmin();
+
+  try {
+    const currentDocument = await getSiteContentDocument();
+    const current = normalizeSiteContent(currentDocument);
+    const restored = restoreStockTheme(current.theme, current.themeHistory);
+
+    if (!restored.unchanged) {
+      await saveThemeToSiteContentDocument(
+        currentDocument,
+        restored.theme,
+        restored.themeHistory
+      );
+      revalidateSite();
+    }
+
+    return {
+      ok: true,
+      message: restored.unchanged
+        ? "Stock theme is already active. No duplicate revision was created."
+        : "Stock theme restored. The theme it replaced is now the newest backup.",
+      theme: restored.theme,
+      themeHistory: restored.themeHistory
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: error instanceof Error ? error.message : "Could not restore the stock theme."
     };
   }
 }

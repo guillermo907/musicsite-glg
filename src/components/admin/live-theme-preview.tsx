@@ -57,7 +57,7 @@ export function LiveThemePreview({ content, contentStatus, mode, theme }: LiveTh
           <span>Live composition</span>
           <h2>One draft, three real viewports.</h2>
           <p>
-            Editorial hierarchy, media, testimony, contact, wallpaper, surfaces, borders,
+            Editorial hierarchy, media, testimony, contact, background image, surfaces, borders,
             scrims, and blur all share the production derivation pipeline.
           </p>
         </div>

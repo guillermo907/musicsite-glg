@@ -21,8 +21,10 @@ import {
 import {
   buildThemeHistory,
   normalizeThemeHistory,
+  restoreStockTheme,
   restoreThemeFromHistory
 } from "../src/lib/theme-history";
+import { STOCK_SITE_THEME } from "../src/lib/theme-stock";
 import {
   buildHomeViewModel,
   getLocalizedSiteCopy,
@@ -35,6 +37,7 @@ import {
 import {
   DEFAULT_SITE_THEME,
   contrastRatio,
+  getThemeContrastPolicy,
   normalizeDecorativeShapes,
   normalizeSiteTheme,
   normalizeThemeForStorage,
@@ -140,8 +143,14 @@ test("decorative settings migrate to Natural and clamp malformed saved values", 
   );
 });
 
-test("all four decorative presets survive save serialization and reload", () => {
-  for (const preset of ["natural", "orbit", "cadence", "fretwork"] as const) {
+test("all five decorative presets survive save serialization and reload", () => {
+  for (const preset of [
+    "natural",
+    "cadence",
+    "fretwork",
+    "radiance",
+    "harmonics"
+  ] as const) {
     const draft = {
       ...DEFAULT_SITE_THEME,
       decorativeShapes: {
@@ -161,6 +170,23 @@ test("all four decorative presets survive save serialization and reload", () => 
   }
 });
 
+test("legacy Orbit settings migrate safely to Natural without losing their colors", () => {
+  assert.deepEqual(
+    normalizeDecorativeShapes({
+      preset: "orbit",
+      primaryColor: "#b65c3a",
+      secondaryColor: "#2a7f73",
+      intensity: 63
+    }),
+    {
+      preset: "natural",
+      primaryColor: "#b65c3a",
+      secondaryColor: "#2a7f73",
+      intensity: 63
+    }
+  );
+});
+
 test("decorative and border settings persist through the real file save pipeline", async () => {
   const directory = await mkdtemp(join(tmpdir(), "guitar-theme-"));
   const contentPath = join(directory, "site-content.json");
@@ -168,28 +194,36 @@ test("decorative and border settings persist through the real file save pipeline
   process.env.SITE_CONTENT_FILE = contentPath;
 
   try {
-    await saveSiteContent({
-      ...defaultContent,
-      theme: {
-        ...DEFAULT_SITE_THEME,
-        surface: { ...DEFAULT_SITE_THEME.surface, borderWidth: 0 },
-        decorativeShapes: {
-          preset: "fretwork",
-          primaryColor: "#a14c32",
-          secondaryColor: "#24766b",
-          intensity: 38
+    for (const preset of [
+      "natural",
+      "cadence",
+      "fretwork",
+      "radiance",
+      "harmonics"
+    ] as const) {
+      await saveSiteContent({
+        ...defaultContent,
+        theme: {
+          ...DEFAULT_SITE_THEME,
+          surface: { ...DEFAULT_SITE_THEME.surface, borderWidth: 0 },
+          decorativeShapes: {
+            preset,
+            primaryColor: "#a14c32",
+            secondaryColor: "#24766b",
+            intensity: 38
+          }
         }
-      }
-    });
-    const reloaded = await getSiteContent();
+      });
+      const reloaded = await getSiteContent();
 
-    assert.equal(reloaded.theme.surface.borderWidth, 0);
-    assert.deepEqual(reloaded.theme.decorativeShapes, {
-      preset: "fretwork",
-      primaryColor: "#a14c32",
-      secondaryColor: "#24766b",
-      intensity: 38
-    });
+      assert.equal(reloaded.theme.surface.borderWidth, 0);
+      assert.deepEqual(reloaded.theme.decorativeShapes, {
+        preset,
+        primaryColor: "#a14c32",
+        secondaryColor: "#24766b",
+        intensity: 38
+      });
+    }
   } finally {
     if (previousPath === undefined) {
       delete process.env.SITE_CONTENT_FILE;
@@ -239,6 +273,177 @@ test("restoring a revision first backs up the current theme", () => {
   assert.equal(restored.theme.accent, target.theme.accent);
   assert.equal(restored.themeHistory[0].theme.accent, d.accent);
   assert.equal(restored.themeHistory.length, 3);
+});
+
+test("stock theme is a normalized immutable copy of the approved production baseline", () => {
+  assert.deepEqual(STOCK_SITE_THEME, normalizeThemeForStorage({
+    accent: "#f9692f",
+    accentAlt: "#fcba4f",
+    background: "#2f2323",
+    backgroundImage: "/theme/stock-production-wallpaper.webp",
+    contrast: "soft",
+    surface: {
+      wallpaperVisibility: 56,
+      surfaceVisibility: 42,
+      strongScrim: 84,
+      mediumScrim: 58,
+      borderRadius: 22,
+      borderWidth: 0,
+      blurStrength: 14
+    },
+    decorativeShapes: {
+      preset: "fretwork",
+      primaryColor: "#ff5c35",
+      secondaryColor: "#b837e6",
+      intensity: 70
+    },
+    light: {
+      accent: "#c63d06",
+      accentAlt: "#0ea080",
+      background: "#f7f4f3",
+      backgroundImage: "/theme/stock-production-wallpaper.webp",
+      contrast: "editorial"
+    }
+  }));
+  assert.ok(Object.isFrozen(STOCK_SITE_THEME));
+  assert.ok(Object.isFrozen(STOCK_SITE_THEME.surface));
+  assert.ok(Object.isFrozen(STOCK_SITE_THEME.decorativeShapes));
+  assert.ok(Object.isFrozen(STOCK_SITE_THEME.light));
+  assert.ok(
+    statSync(
+      new URL("../public/theme/stock-production-wallpaper.webp", import.meta.url)
+    ).size > 10_000
+  );
+});
+
+test("restoring stock backs up a distinct current theme without consuming an extra slot", () => {
+  const current = {
+    ...normalizeThemeForStorage(STOCK_SITE_THEME),
+    accent: "#2a7f73"
+  };
+  const older = withAccent(current, "#6f58a8");
+  const oldest = withAccent(current, "#9d6c13");
+  const history = [
+    { id: "older", savedAt: "2026-01-01T00:00:02.000Z", theme: older },
+    { id: "oldest", savedAt: "2026-01-01T00:00:01.000Z", theme: oldest }
+  ];
+  const restored = restoreStockTheme(
+    current,
+    history,
+    "2026-01-01T00:00:03.000Z"
+  );
+
+  assert.equal(restored.unchanged, false);
+  assert.deepEqual(restored.theme, STOCK_SITE_THEME);
+  assert.equal(restored.themeHistory.length, 3);
+  assert.equal(restored.themeHistory[0].theme.accent, current.accent);
+  assert.deepEqual(restored.themeHistory.slice(1).map((revision) => revision.id), [
+    "older",
+    "oldest"
+  ]);
+});
+
+test("restoring an already active stock theme does not create duplicate backups", () => {
+  const backup = withAccent(normalizeThemeForStorage(STOCK_SITE_THEME), "#2a7f73");
+  const history = [
+    { id: "backup", savedAt: "2026-01-01T00:00:01.000Z", theme: backup }
+  ];
+  const restored = restoreStockTheme(
+    STOCK_SITE_THEME,
+    history,
+    "2026-01-01T00:00:02.000Z"
+  );
+
+  assert.equal(restored.unchanged, true);
+  assert.deepEqual(restored.themeHistory, history);
+});
+
+test("stock theme and its replaced-theme backup survive save and reload", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "guitar-stock-theme-"));
+  const contentPath = join(directory, "site-content.json");
+  const previousPath = process.env.SITE_CONTENT_FILE;
+  process.env.SITE_CONTENT_FILE = contentPath;
+
+  try {
+    const current = normalizeSiteContent({
+      ...defaultContent,
+      theme: withAccent(normalizeThemeForStorage(STOCK_SITE_THEME), "#2a7f73")
+    });
+    const restored = restoreStockTheme(
+      current.theme,
+      current.themeHistory,
+      "2026-01-01T00:00:01.000Z"
+    );
+
+    await saveSiteContent({
+      ...current,
+      theme: restored.theme,
+      themeHistory: restored.themeHistory
+    });
+    const reloaded = await getSiteContent();
+
+    assert.deepEqual(reloaded.theme, STOCK_SITE_THEME);
+    assert.equal(reloaded.themeHistory?.length, 1);
+    assert.equal(reloaded.themeHistory?.[0].theme.accent, "#2a7f73");
+  } finally {
+    if (previousPath === undefined) {
+      delete process.env.SITE_CONTENT_FILE;
+    } else {
+      process.env.SITE_CONTENT_FILE = previousPath;
+    }
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("stock restoration is an authenticated server-owned action", () => {
+  const actionSource = readFileSync(
+    new URL("../src/app/actions/site-content.ts", import.meta.url),
+    "utf8"
+  );
+  const stockAction = actionSource
+    .split("export async function restoreStockThemeAction")[1]
+    ?.split("export async function signOutAction")[0] ?? "";
+
+  assert.match(actionSource, /^"use server";/);
+  assert.match(stockAction, /await requireAdmin\(\)/);
+  assert.match(stockAction, /restoreStockTheme\(current\.theme, current\.themeHistory\)/);
+  assert.doesNotMatch(stockAction, /formData\.get\(["']theme["']\)/);
+});
+
+test("stock theme remains pinned outside the three-slot revision list", () => {
+  const studio = readFileSync(
+    new URL("../src/components/admin/theme-studio.tsx", import.meta.url),
+    "utf8"
+  );
+  const stockCardIndex = studio.indexOf("data-testid=\"stock-theme-card\"");
+  const emptyStateIndex = studio.indexOf("revisions.length === 0");
+  const revisionMapIndex = studio.indexOf("revisions.map((revision, index)");
+
+  assert.ok(stockCardIndex > -1);
+  assert.ok(emptyStateIndex > stockCardIndex);
+  assert.ok(revisionMapIndex > stockCardIndex);
+  assert.match(studio, /<strong>\{revisions\.length\} \/ 3<\/strong>/);
+  assert.match(studio, /data-testid="restore-stock-theme"/);
+  assert.match(studio, /onClick=\{onRestoreStock\}/);
+});
+
+test("background upload is the first theme step and drives both modes from one image", () => {
+  const studio = readFileSync(
+    new URL("../src/components/admin/theme-studio.tsx", import.meta.url),
+    "utf8"
+  );
+  const backgroundStep = studio.indexOf('title="Background image"');
+  const paletteStep = studio.indexOf('title="Palette"');
+
+  assert.ok(backgroundStep > -1);
+  assert.ok(paletteStep > backgroundStep);
+  assert.doesNotMatch(studio, /wallpaperPresets|data-testid="wallpaper-presets"/);
+  assert.doesNotMatch(studio, /Wallpaper URL/);
+  assert.match(
+    studio,
+    /backgroundImage: processed\.dataUrl,[\s\S]*?light:\s*\{[\s\S]*?backgroundImage: processed\.dataUrl/
+  );
+  assert.match(studio, /serializeThemeDraft\(draftRef\.current\)/);
 });
 
 test("malformed and duplicate revisions are ignored safely", () => {
@@ -291,10 +496,11 @@ test("raw theme persistence changes no unrelated legacy fields", () => {
   assert.deepEqual(mergedUnrelated, legacyUnrelated);
 });
 
-test("representative rendered roles meet contrast guarantees in both modes", () => {
+test("each contrast mode enforces its own rendered-role guarantees in both palettes", () => {
   const modes: ThemeContrastMode[] = ["soft", "balanced", "high", "editorial"];
 
   for (const contrast of modes) {
+    const policy = getThemeContrastPolicy(contrast);
     const normalized = normalizeSiteTheme({
       ...DEFAULT_SITE_THEME,
       accent: "#111111",
@@ -311,15 +517,118 @@ test("representative rendered roles meet contrast guarantees in both modes", () 
     });
 
     for (const palette of [normalized, normalized.light]) {
-      assert.ok(contrastRatio(palette.foreground, palette.background) >= 4.5);
-      assert.ok(contrastRatio(palette.muted, palette.background) >= 4.5);
-      assert.ok(contrastRatio(palette.foreground, palette.panel) >= 4.5);
-      assert.ok(contrastRatio(palette.foreground, palette.panelStrong) >= 4.5);
-      assert.ok(contrastRatio(palette.ink, palette.accent) >= 4.5);
-      assert.ok(contrastRatio(palette.accent, palette.background) >= 3);
-      assert.ok(contrastRatio(palette.accentAlt, palette.background) >= 3);
-      assert.ok(contrastRatio(palette.line, palette.background) >= 3);
+      assert.ok(contrastRatio(palette.foreground, palette.background) >= policy.text);
+      assert.ok(contrastRatio(palette.muted, palette.background) >= policy.muted);
+      assert.ok(contrastRatio(palette.foreground, palette.panel) >= policy.text);
+      assert.ok(contrastRatio(palette.foreground, palette.panelStrong) >= policy.text);
+      assert.ok(contrastRatio(palette.ink, palette.accent) >= policy.buttonText);
+      assert.ok(contrastRatio(palette.accent, palette.background) >= policy.accent);
+      assert.ok(contrastRatio(palette.accentAlt, palette.background) >= policy.accent);
+      assert.ok(contrastRatio(palette.line, palette.background) >= policy.line);
     }
+  }
+});
+
+test("AA palettes preserve a valid selected background while AAA minimally repairs it", () => {
+  const pink = "#f466c5";
+  const theme = normalizeThemeForStorage({
+    ...DEFAULT_SITE_THEME,
+    light: {
+      ...DEFAULT_SITE_THEME.light,
+      background: pink,
+      contrast: "soft"
+    }
+  });
+  const soft = normalizeSiteTheme(theme).light;
+  const balanced = normalizeSiteTheme({
+    ...theme,
+    light: { ...theme.light, contrast: "balanced" }
+  }).light;
+  const high = normalizeSiteTheme({
+    ...theme,
+    light: { ...theme.light, contrast: "high" }
+  }).light;
+
+  assert.equal(theme.light.background, pink);
+  assert.equal(soft.background, pink);
+  assert.equal(soft.adjustments.background, false);
+  assert.ok(contrastRatio(soft.foreground, soft.background) >= 4.5);
+  assert.ok(contrastRatio(soft.foreground, soft.background) < 7);
+  assert.equal(balanced.background, pink);
+  assert.notEqual(high.background, pink);
+  assert.ok(contrastRatio(high.foreground, high.background) >= 7);
+});
+
+test("contrast policies survive storage and produce identical preview and public tokens", () => {
+  const modes: ThemeContrastMode[] = ["soft", "balanced", "high", "editorial"];
+
+  for (const contrast of modes) {
+    const stored = normalizeThemeForStorage({
+      ...DEFAULT_SITE_THEME,
+      background: "#777777",
+      contrast,
+      light: {
+        ...DEFAULT_SITE_THEME.light,
+        background: "#777777",
+        contrast
+      }
+    });
+    const reloaded = normalizeThemeForStorage(JSON.parse(JSON.stringify(stored)));
+    const publicVariables = themeCssVariables(reloaded);
+
+    assert.equal(reloaded.contrast, contrast);
+    assert.equal(reloaded.light.contrast, contrast);
+
+    for (const paletteMode of ["dark", "light"] as const) {
+      const preview = buildPreviewThemeStyle(reloaded, paletteMode);
+      const prefix = paletteMode === "dark" ? "--dark" : "--light";
+      assert.equal(preview["--background"], publicVariables[`${prefix}-background`]);
+      assert.equal(preview["--foreground"], publicVariables[`${prefix}-foreground`]);
+      assert.equal(preview["--muted"], publicVariables[`${prefix}-muted`]);
+      assert.equal(preview["--line"], publicVariables[`${prefix}-line`]);
+      assert.equal(preview["--panel"], publicVariables[`${prefix}-panel`]);
+      assert.equal(preview["--panel-strong"], publicVariables[`${prefix}-panel-strong`]);
+    }
+  }
+});
+
+test("selected contrast modes persist through the real save and reload pipeline", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "guitar-contrast-mode-"));
+  const contentPath = join(directory, "site-content.json");
+  const previousPath = process.env.SITE_CONTENT_FILE;
+  process.env.SITE_CONTENT_FILE = contentPath;
+
+  try {
+    const content = normalizeSiteContent({
+      ...defaultContent,
+      theme: {
+        ...defaultContent.theme,
+        background: "#777777",
+        contrast: "high",
+        light: {
+          ...defaultContent.theme.light,
+          background: "#f466c5",
+          contrast: "soft"
+        }
+      }
+    });
+
+    await saveSiteContent(content);
+    const reloaded = await getSiteContent();
+    const effective = normalizeSiteTheme(reloaded.theme);
+
+    assert.equal(reloaded.theme.contrast, "high");
+    assert.equal(reloaded.theme.light.contrast, "soft");
+    assert.ok(contrastRatio(effective.foreground, effective.background) >= 7);
+    assert.equal(effective.light.background, "#f466c5");
+    assert.ok(contrastRatio(effective.light.foreground, effective.light.background) >= 4.5);
+  } finally {
+    if (previousPath === undefined) {
+      delete process.env.SITE_CONTENT_FILE;
+    } else {
+      process.env.SITE_CONTENT_FILE = previousPath;
+    }
+    await rm(directory, { recursive: true, force: true });
   }
 });
 
@@ -661,7 +970,13 @@ test("event photography uses a distinct asset for every visible role", () => {
 });
 
 test("preview theme style is identical to public variables for every affected setting", () => {
-  const presets: DecorativeShapePreset[] = ["natural", "orbit", "cadence", "fretwork"];
+  const presets: DecorativeShapePreset[] = [
+    "natural",
+    "cadence",
+    "fretwork",
+    "radiance",
+    "harmonics"
+  ];
 
   for (const preset of presets) {
     for (const mode of ["dark", "light"] as const) {
@@ -836,7 +1151,7 @@ test("decorative artwork uses overscan, expanded SVG filters, and soft preview e
     /\.testimonials\s*\{[^}]*--shape-overscan-x:[^}]*inset-inline:\s*calc\(50%\s*-\s*50vw\s*-\s*var\(--shape-overscan-x\)\)[^}]*transform:\s*rotate\(var\(--testimonial-rotation\)\)/
   );
   assert.doesNotMatch(shapeStyles, /\.testimonials\s*\{[^}]*width:\s*calc\(100vw/);
-  for (const preset of ["orbit", "cadence", "fretwork"]) {
+  for (const preset of ["cadence", "fretwork", "radiance", "harmonics"]) {
     assert.match(
       shapeStyles,
       new RegExp(`\\.testimonials\\[data-shape-preset="${preset}"\\]`)
@@ -847,6 +1162,35 @@ test("decorative artwork uses overscan, expanded SVG filters, and soft preview e
   assert.doesNotMatch(shapeStyles, /\.preview svg\s*\{[^}]*mask-image:/);
   assert.match(shapeStyles, /\.compact svg\s*\{[^}]*-webkit-mask-image:\s*radial-gradient/);
   assert.match(homeStyles, /\.page::before[\s\S]*?-webkit-mask-image:\s*linear-gradient/);
+});
+
+test("decorative selector offers the curated five presets and premium vector constructions", () => {
+  const component = readFileSync(
+    new URL("../src/components/ui/decorative-shapes.tsx", import.meta.url),
+    "utf8"
+  );
+  const shapeStyles = readFileSync(
+    new URL("../src/components/ui/decorative-shapes.module.scss", import.meta.url),
+    "utf8"
+  );
+  const studio = readFileSync(
+    new URL("../src/components/admin/theme-studio.tsx", import.meta.url),
+    "utf8"
+  );
+
+  for (const preset of ["natural", "cadence", "fretwork", "radiance", "harmonics"]) {
+    assert.match(component, new RegExp(`preset: "${preset}"`));
+  }
+
+  assert.doesNotMatch(component, /preset: "orbit"|settings\.preset === "orbit"/);
+  assert.match(component, /Array\.from\(\{ length: 58 \}/);
+  assert.match(component, /Array\.from\(\{ length: 24 \}/);
+  assert.match(component, /<radialGradient/);
+  assert.match(component, /className=\{styles\.radianceBright\}[\s\S]*?data-shape-dominant="true"/);
+  assert.match(component, /className=\{styles\.harmonicFundamentals\}[\s\S]*?data-shape-dominant="true"/);
+  assert.match(shapeStyles, /\.radianceFine line[\s\S]*?stroke-width:/);
+  assert.match(shapeStyles, /\.harmonicField path[\s\S]*?stroke-width:/);
+  assert.ok(studio.indexOf('data-testid="shape-live-preview"') < studio.indexOf('id="shape-primary"'));
 });
 
 test("admin device preview includes a lower ribbon behind testimonial surfaces", () => {
@@ -874,6 +1218,8 @@ test("decorative shape intensity is applied without preview-only attenuation", (
   );
 
   assert.match(component, /"--shape-opacity-local":\s*String\(settings\.intensity\s*\/\s*100\)/);
+  assert.match(component, /"--shape-primary-local":\s*settings\.primaryColor/);
+  assert.match(component, /"--shape-secondary-local":\s*settings\.secondaryColor/);
   assert.doesNotMatch(component, /placementOpacity|\*\s*0\.8/);
 });
 
@@ -945,9 +1291,9 @@ test("video showcase defaults and localized editorial links migrate safely", () 
   const normalized = normalizeSiteContent({});
   const spanish = buildHomeViewModel(normalized, "es");
 
-  assert.equal(normalized.videoShowcaseVersion, 4);
-  assert.equal(normalized.videos.length, 6);
-  assert.equal(spanish.localized.videos.length, 6);
+  assert.equal(normalized.videoShowcaseVersion, 5);
+  assert.equal(normalized.videos.length, 8);
+  assert.equal(spanish.localized.videos.length, 8);
   assert.equal(normalized.videos[0].sourceType, "mp4");
   assert.equal(normalized.videos[0].contextUrl, "https://www.facebook.com/search/top?q=jazzual");
   assert.equal(spanish.localized.videos[2].contextUrl, "https://www.facebook.com/eryka.lua");
@@ -955,6 +1301,10 @@ test("video showcase defaults and localized editorial links migrate safely", () 
     spanish.localized.videos[2].contextLinks[0]?.url,
     "https://www.instagram.com/eryka.lua/"
   );
+  assert.equal(normalized.videos[6].title, "Freedom Chaser · An original by Guillermo López");
+  assert.equal(normalized.videos[6].sourceType, "youtube");
+  assert.match(spanish.localized.videos[6].eyebrow, /Composición original/);
+  assert.equal(normalized.videos[7].url, "https://www.youtube.com/watch?v=9cAF1J56jUI");
 
   const legacy = normalizeSiteContent({
     videoTitle: "Legacy feature",
@@ -985,22 +1335,24 @@ test("video showcase migrations append new performances and apply the latest sal
   const expectedNewIds = [
     "jazzual-chameleon",
     "jazzual-smooth-operator",
-    "jazzual-live-blues"
+    "jazzual-live-blues",
+    "guillermo-freedom-chaser",
+    "guillermo-the-way-you-look-tonight"
   ];
 
-  assert.equal(migrated.videoShowcaseVersion, 4);
-  assert.equal(migrated.videos.length, 6);
-  assert.equal(migrated.locales?.es?.videos?.length, 6);
+  assert.equal(migrated.videoShowcaseVersion, 5);
+  assert.equal(migrated.videos.length, 8);
+  assert.equal(migrated.locales?.es?.videos?.length, 8);
   assert.deepEqual(migrated.videos.slice(3).map((video) => video.id), expectedNewIds);
   assert.deepEqual(
     migrated.locales?.es?.videos?.slice(3).map((video) => video.id),
     expectedNewIds
   );
-  assert.equal(new Set(migrated.videos.map((video) => video.id)).size, 6);
+  assert.equal(new Set(migrated.videos.map((video) => video.id)).size, 8);
 
   const reloaded = normalizeSiteContent(migrated);
-  assert.equal(reloaded.videos.length, 6);
-  assert.equal(new Set(reloaded.videos.map((video) => video.id)).size, 6);
+  assert.equal(reloaded.videos.length, 8);
+  assert.equal(new Set(reloaded.videos.map((video) => video.id)).size, 8);
 });
 
 test("video showcase version three upgrades known copy without replacing admin edits", () => {
@@ -1032,7 +1384,7 @@ test("video showcase version three upgrades known copy without replacing admin e
     }
   });
 
-  assert.equal(migrated.videoShowcaseVersion, 4);
+  assert.equal(migrated.videoShowcaseVersion, 5);
   assert.equal(
     migrated.videos.find((video) => video.id === "jazzual-chameleon")?.description,
     defaultContent.videos.find((video) => video.id === "jazzual-chameleon")?.description
@@ -1069,7 +1421,7 @@ test("video showcase version four adds artist credits without duplicating saved 
   const bassDay = migrated.videos.find((video) => video.id === "jazzual-bass-day");
   const jazzual = migrated.videos.filter((video) => video.id.startsWith("jazzual-") && video.id !== "jazzual-bass-day");
 
-  assert.equal(migrated.videoShowcaseVersion, 4);
+  assert.equal(migrated.videoShowcaseVersion, 5);
   assert.equal(bassDay?.contextUrl, "https://www.instagram.com/erickgio27/?hl=en");
   assert.deepEqual(getVideoContextLinks(eryka!), [
     { label: "Visit Eryka Lua", url: "https://www.facebook.com/eryka.lua" },
@@ -1079,6 +1431,41 @@ test("video showcase version four adds artist credits without duplicating saved 
 
   const reloaded = normalizeSiteContent(migrated);
   assert.deepEqual(getVideoContextLinks(reloaded.videos[2]), getVideoContextLinks(eryka!));
+});
+
+test("video showcase version five appends both YouTube performances without replacing edits", () => {
+  const spanishDefaults = defaultContent.locales?.es?.videos ?? [];
+  const customDescription = "Keep this admin-authored description.";
+  const existingVideos = defaultContent.videos.slice(0, 6).map((video, index) =>
+    index === 0 ? { ...video, description: customDescription } : video
+  );
+  const migrated = normalizeSiteContent({
+    ...defaultContent,
+    videoShowcaseVersion: 4,
+    videos: existingVideos,
+    locales: {
+      es: {
+        ...defaultContent.locales?.es,
+        videos: spanishDefaults.slice(0, 6)
+      }
+    }
+  });
+
+  assert.equal(migrated.videoShowcaseVersion, 5);
+  assert.equal(migrated.videos.length, 8);
+  assert.equal(migrated.videos[0].description, customDescription);
+  assert.deepEqual(migrated.videos.slice(6).map((video) => video.id), [
+    "guillermo-freedom-chaser",
+    "guillermo-the-way-you-look-tonight"
+  ]);
+  assert.deepEqual(migrated.locales?.es?.videos?.slice(6).map((video) => video.id), [
+    "guillermo-freedom-chaser",
+    "guillermo-the-way-you-look-tonight"
+  ]);
+
+  const reloaded = normalizeSiteContent(migrated);
+  assert.equal(reloaded.videos.length, 8);
+  assert.equal(new Set(reloaded.videos.map((video) => video.id)).size, 8);
 });
 
 test("video sources validate privacy embeds, start times, and safe MP4 paths", () => {
@@ -1156,8 +1543,17 @@ test("video player, responsive rail, and admin preview share the public model", 
 });
 
 test("shipped video assets have compact posters and production media files", () => {
-  for (const video of defaultContent.videos) {
-    assert.equal(video.sourceType, "mp4");
+  const localVideos = defaultContent.videos.filter((video) => video.sourceType === "mp4");
+  const youtubeVideos = defaultContent.videos.filter((video) => video.sourceType === "youtube");
+
+  assert.equal(localVideos.length, 6);
+  assert.deepEqual(youtubeVideos.map((video) => getYouTubeVideoId(video.url)), [
+    "AZGrF-8FmM4",
+    "9cAF1J56jUI"
+  ]);
+  assert.ok(youtubeVideos.every((video) => video.poster.startsWith("https://i.ytimg.com/vi/")));
+
+  for (const video of localVideos) {
     const media = statSync(new URL(`../public${video.url}`, import.meta.url));
     const poster = statSync(new URL(`../public${video.poster}`, import.meta.url));
 
