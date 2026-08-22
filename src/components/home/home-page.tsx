@@ -1,16 +1,21 @@
 "use client";
 
 import { buildHomeViewModel } from "@/lib/home-view-model";
-import { buildWhatsAppContactUrl, hasConfiguredBusinessEmail } from "@/lib/contact";
+import {
+  buildWhatsAppContactUrl,
+  hasConfiguredBusinessEmail,
+} from "@/lib/contact";
 import type { GalleryItem, SiteContent, SiteLocale } from "@/lib/types";
+import { HOMEPAGE_PHOTO_LIMIT } from "@/lib/site-photo-library";
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from "@/lib/video";
 import Image from "next/image";
 import { useEffect, useSyncExternalStore } from "react";
+import { useAnalytics } from "@/hooks/useAnalytics";
 import { DecorativeShapes } from "@/components/ui/decorative-shapes";
 import {
   ArrowUpRightIcon,
   NumberMarker,
-  PlayIcon
+  PlayIcon,
 } from "@/components/ui/vector-icons";
 import { SignalBurst } from "./signal-burst";
 import { ThemeModeToggle } from "./theme-mode-toggle";
@@ -44,7 +49,9 @@ function getStoredLocale(): SiteLocale {
     return volatileLocale;
   }
 
-  volatileLocale = window.navigator.language.toLowerCase().startsWith("es") ? "es" : "en";
+  volatileLocale = window.navigator.language.toLowerCase().startsWith("es")
+    ? "es"
+    : "en";
   return volatileLocale;
 }
 
@@ -73,7 +80,12 @@ function setStoredLocale(locale: SiteLocale) {
 }
 
 export function HomePage({ content }: HomePageProps) {
-  const locale = useSyncExternalStore<SiteLocale>(subscribeLocale, getStoredLocale, () => "es");
+  const analytics = useAnalytics({ page: "home" });
+  const locale = useSyncExternalStore<SiteLocale>(
+    subscribeLocale,
+    getStoredLocale,
+    () => "es",
+  );
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -84,7 +96,10 @@ export function HomePage({ content }: HomePageProps) {
   const hasVideos = localized.videos.length > 0;
   const galleryItems = prepareGalleryItems(localized.gallery);
   const shapeSettings = localized.theme.decorativeShapes;
-  const whatsappUrl = buildWhatsAppContactUrl(content.socialLinks.whatsapp, locale);
+  const whatsappUrl = buildWhatsAppContactUrl(
+    content.socialLinks.whatsapp,
+    locale,
+  );
   const showContactEmail = hasConfiguredBusinessEmail(localized.contactEmail);
 
   return (
@@ -101,19 +116,28 @@ export function HomePage({ content }: HomePageProps) {
           {hasLessons ? <a href="#lessons">{labels.lessons}</a> : null}
           {hasVideos ? <a href="#performances">{labels.videos}</a> : null}
           <a href="#contact">{labels.contact}</a>
-          <LanguageToggle locale={locale} onChange={setStoredLocale} label={labels.languageLabel} />
+          <LanguageToggle
+            locale={locale}
+            onChange={setStoredLocale}
+            label={labels.languageLabel}
+          />
           <ThemeModeToggle />
         </div>
       </nav>
 
-      <section id="top" className={styles.hero}>
+      <section id="top" className={styles.hero} data-analytics-section="hero">
         <div className={styles.heroCopy}>
           <p className={styles.kicker}>{labels.kicker}</p>
           <h1>{localized.siteTitle}</h1>
           <h2>{localized.subtitle}</h2>
           <p>{localized.heroText}</p>
           <div className={styles.heroActions}>
-            <a className={styles.primaryButton} href={whatsappUrl} target="_blank" rel="noreferrer">
+            <a
+              className={styles.primaryButton}
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
               {localized.primaryCta}
             </a>
             <a className={styles.secondaryButton} href="#services">
@@ -133,7 +157,7 @@ export function HomePage({ content }: HomePageProps) {
         </div>
       </section>
 
-      <section id="bio" className={styles.bio}>
+      <section id="bio" className={styles.bio} data-analytics-section="bio">
         <div>
           <p className={styles.sectionLabel}>{labels.bioLabel}</p>
           <h2>{localized.bioTitle}</h2>
@@ -158,8 +182,14 @@ export function HomePage({ content }: HomePageProps) {
                   ? "Conversación con un amigo músico sobre jazz, estándares, métodos de estudio y el oficio real de la guitarra."
                   : "A musician-to-musician conversation on jazz, standards, study methods, and the craft behind the guitar."}
               </p>
-              <a href="https://www.youtube.com/@ErickGiovanniPrz" target="_blank" rel="noreferrer">
-                {locale === "es" ? "Canal de Erick Giovanni" : "Erick Giovanni channel"}
+              <a
+                href="https://www.youtube.com/@ErickGiovanniPrz"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {locale === "es"
+                  ? "Canal de Erick Giovanni"
+                  : "Erick Giovanni channel"}
               </a>
             </div>
             <VideoEmbed
@@ -170,7 +200,11 @@ export function HomePage({ content }: HomePageProps) {
         </div>
       </section>
 
-      <section id="services" className={`${styles.section} ${styles.decoratedSection}`}>
+      <section
+        id="services"
+        className={`${styles.section} ${styles.decoratedSection}`}
+        data-analytics-section="services"
+      >
         <DecorativeShapes placement="services" settings={shapeSettings} />
         <div className={styles.sectionHeader}>
           <p className={styles.sectionLabel}>{labels.servicesLabel}</p>
@@ -189,17 +223,28 @@ export function HomePage({ content }: HomePageProps) {
       </section>
 
       {localized.eventPackages.length > 0 ? (
-        <aside className={styles.eventPackageTeaser} aria-labelledby="event-package-teaser-title">
+        <aside
+          className={styles.eventPackageTeaser}
+          aria-labelledby="event-package-teaser-title"
+        >
           <div>
-            <span>{locale === "es" ? "Paquetes para eventos" : "Event packages"}</span>
-            <h2 id="event-package-teaser-title">{localized.eventPackagesTitle}</h2>
+            <span>
+              {locale === "es" ? "Paquetes para eventos" : "Event packages"}
+            </span>
+            <h2 id="event-package-teaser-title">
+              {localized.eventPackagesTitle}
+            </h2>
             <p>{localized.bookingInfo}</p>
           </div>
           <div>
-            <small>{locale === "es" ? "Precio inicial" : "Starting price"}</small>
+            <small>
+              {locale === "es" ? "Precio inicial" : "Starting price"}
+            </small>
             <strong>{localized.eventPackages[0].price}</strong>
             <a href="/events#packages">
-              {locale === "es" ? "Ver paquetes y precios" : "View packages and pricing"}
+              {locale === "es"
+                ? "Ver paquetes y precios"
+                : "View packages and pricing"}
               <ArrowUpRightIcon className={styles.inlineIcon} />
             </a>
           </div>
@@ -207,17 +252,29 @@ export function HomePage({ content }: HomePageProps) {
       ) : null}
 
       {hasLessons ? (
-        <section id="lessons" className={styles.section}>
+        <section
+          id="lessons"
+          className={styles.section}
+          data-analytics-section="services"
+        >
           <div className={styles.sectionHeader}>
-            <p className={styles.sectionLabel}>{locale === "es" ? "Clases" : "Lessons"}</p>
-            <h2>{locale === "es" ? "Educación musical con pulso de escenario." : "Music education with a performance pulse."}</h2>
+            <p className={styles.sectionLabel}>
+              {locale === "es" ? "Clases" : "Lessons"}
+            </p>
+            <h2>
+              {locale === "es"
+                ? "Educación musical con pulso de escenario."
+                : "Music education with a performance pulse."}
+            </h2>
             <p>{localized.lessonIntro}</p>
           </div>
           <div className={styles.packageGrid}>
             {localized.lessonPackages.map((lessonPackage) => (
               <article key={lessonPackage.title} className={styles.packageCard}>
                 <h3>{lessonPackage.title}</h3>
-                <strong>{formatPackagePrice(lessonPackage.price, locale)}</strong>
+                <strong>
+                  {formatPackagePrice(lessonPackage.price, locale)}
+                </strong>
                 <span>{lessonPackage.cadence}</span>
                 <p>{lessonPackage.description}</p>
                 <ul>
@@ -238,6 +295,7 @@ export function HomePage({ content }: HomePageProps) {
         intro={localized.videoText}
         label={labels.videoLabel}
         locale={locale}
+        onVideoPlay={analytics.trackVideoPlay}
         title={localized.videoTitle}
         videos={localized.videos}
       />
@@ -245,16 +303,11 @@ export function HomePage({ content }: HomePageProps) {
       <section
         id="work"
         className={`${styles.section} ${styles.gallerySection}`}
+        data-analytics-section="gallery"
         data-gallery-count={Math.min(galleryItems.length, 5)}
         data-shape-preset={shapeSettings.preset}
       >
         <div className={styles.galleryAtmosphere} aria-hidden="true">
-          {shapeSettings.preset === "natural" ? (
-            <>
-              <span className={styles.galleryBloom} />
-              <span className={styles.galleryAperture} />
-            </>
-          ) : null}
           <DecorativeShapes placement="gallery" settings={shapeSettings} />
         </div>
 
@@ -269,66 +322,79 @@ export function HomePage({ content }: HomePageProps) {
             </div>
             <div>
               <h2>{labels.galleryTitle}</h2>
-              <p>{isLegacyGallery(localized.gallery) ? labels.galleryLegacyIntro : localized.galleryIntro}</p>
+              <p>
+                {isLegacyGallery(localized.gallery)
+                  ? labels.galleryLegacyIntro
+                  : localized.galleryIntro}
+              </p>
             </div>
           </div>
 
           {galleryItems.length > 0 ? (
-            <div className={styles.galleryScore} data-count={Math.min(galleryItems.length, 5)}>
+            <div
+              className={styles.galleryScore}
+              data-count={Math.min(galleryItems.length, 5)}
+            >
               {galleryItems.map(({ item, image, role, sourceIndex }, index) => {
                 const legacyCopy =
-                  item.image in legacyGalleryImageMap && role !== "booking" && role !== "archive"
+                  item.image in legacyGalleryImageMap &&
+                  role !== "booking" &&
+                  role !== "archive"
                     ? labels.galleryLegacyCopy[role]
                     : undefined;
                 const title = legacyCopy?.title ?? item.title;
                 const description = legacyCopy?.description ?? item.description;
-                const alt = item.alt ?? legacyCopy?.alt ?? `${title}. ${description}`;
+                const alt =
+                  item.alt ?? legacyCopy?.alt ?? `${title}. ${description}`;
 
                 return (
                   <figure
-                  className={`${styles.galleryFigure} ${styles[`galleryFigure${capitalizeGalleryRole(role)}`]}`}
-                  data-role={role}
-                  key={`${item.title}-${item.image}-${sourceIndex}`}
-              >
-                <a
-                  className={styles.galleryImageFrame}
-                  href="/events"
-                  aria-label={`${labels.galleryLinkLabel}: ${item.title}`}
-                >
-                  <Image
-                      className={`${styles.galleryPhoto} ${isStudioGalleryImage(image) ? styles.galleryPhotoMonochrome : ""}`}
-                      src={image}
-                      alt={alt}
-                      fill
-                      loading="lazy"
-                      sizes={getGalleryImageSizes(role)}
-                      unoptimized={isRemoteGalleryImage(image)}
-                    />
-                    <span className={styles.galleryGrain} aria-hidden="true" />
-                  </a>
-                  <figcaption>
-                    <NumberMarker
-                      className={styles.galleryNumber}
-                      value={String(index + 1).padStart(2, "0")}
-                    />
-                    <div>
-                      <span className={styles.galleryCredit}>
-                        {labels.galleryCredits[role]}
-                      </span>
-                      <h3>{title}</h3>
-                      <p>{description}</p>
-                    </div>
-                  </figcaption>
-                </figure>
+                    className={`${styles.galleryFigure} ${styles[`galleryFigure${capitalizeGalleryRole(role)}`]}`}
+                    data-role={role}
+                    key={`${item.title}-${item.image}-${sourceIndex}`}
+                  >
+                    <a
+                      className={styles.galleryImageFrame}
+                      href="/events"
+                      aria-label={`${labels.galleryLinkLabel}: ${item.title}`}
+                    >
+                      <Image
+                        className={`${styles.galleryPhoto} ${isStudioGalleryImage(image) ? styles.galleryPhotoMonochrome : ""}`}
+                        src={image}
+                        alt={alt}
+                        fill
+                        loading="lazy"
+                        sizes={getGalleryImageSizes(role)}
+                        unoptimized={isRemoteGalleryImage(image)}
+                      />
+                      <span
+                        className={styles.galleryGrain}
+                        aria-hidden="true"
+                      />
+                    </a>
+                    <figcaption>
+                      <NumberMarker
+                        className={styles.galleryNumber}
+                        value={String(index + 1).padStart(2, "0")}
+                      />
+                      <div>
+                        <span className={styles.galleryCredit}>
+                          {labels.galleryCredits[role]}
+                        </span>
+                        <h3>{title}</h3>
+                        <p>{description}</p>
+                      </div>
+                    </figcaption>
+                  </figure>
                 );
               })}
-          </div>
-        ) : (
-          <div className={styles.galleryEmpty}>
-            <span aria-hidden="true">—</span>
-            <p>{labels.galleryEmpty}</p>
-          </div>
-        )}
+            </div>
+          ) : (
+            <div className={styles.galleryEmpty}>
+              <span aria-hidden="true">—</span>
+              <p>{labels.galleryEmpty}</p>
+            </div>
+          )}
 
           <div className={styles.galleryInvitation}>
             <span aria-hidden="true" />
@@ -359,26 +425,40 @@ export function HomePage({ content }: HomePageProps) {
 
       <SignalBurst locale={locale} />
 
-      <section id="contact" className={styles.contact}>
+      <section
+        id="contact"
+        className={styles.contact}
+        data-analytics-section="contact"
+      >
         <p className={styles.sectionLabel}>{labels.contactLabel}</p>
         <h2>{localized.contactTitle}</h2>
         <p>{localized.contactText}</p>
-        <a className={styles.primaryButton} href={whatsappUrl} target="_blank" rel="noreferrer">
+        <a
+          className={styles.primaryButton}
+          href={whatsappUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
           {locale === "es" ? "Escribir por WhatsApp" : "Message on WhatsApp"}
         </a>
         {showContactEmail ? (
-          <a className={styles.contactEmail} href={`mailto:${localized.contactEmail}`}>
+          <a
+            className={styles.contactEmail}
+            href={`mailto:${localized.contactEmail}`}
+          >
             {localized.contactEmail}
           </a>
         ) : null}
         <div className={styles.socials}>
-          {([
-            ["Instagram", content.socialLinks.instagram],
-            ["Facebook", content.socialLinks.facebook],
-            ["YouTube", content.socialLinks.youtube],
-            ["Spotify", content.socialLinks.spotify],
-            ["WhatsApp", whatsappUrl]
-          ] as const)
+          {(
+            [
+              ["Instagram", content.socialLinks.instagram],
+              ["Facebook", content.socialLinks.facebook],
+              ["YouTube", content.socialLinks.youtube],
+              ["Spotify", content.socialLinks.spotify],
+              ["WhatsApp", whatsappUrl],
+            ] as const
+          )
             .filter(([, url]) => Boolean(url))
             .map(([label, url]) => (
               <a href={url} key={label} target="_blank" rel="noreferrer">
@@ -403,17 +483,23 @@ type PreparedGalleryItem = {
 const legacyGalleryImageMap: Record<string, string> = {
   "/gallery/jazz-stage.svg": "/events/stage1.jpg",
   "/gallery/blues-amp.svg": "/events/main2-gallery.jpg",
-  "/gallery/lesson-room.svg": "/events/studio1.jpg"
+  "/gallery/lesson-room.svg": "/events/studio1.jpg",
 };
 
 const galleryFallbackImages = [
   "/events/stage1.jpg",
   "/events/hotel2.jpg",
   "/events/main2-gallery.jpg",
-  "/events/studio1.jpg"
+  "/events/studio1.jpg",
 ];
 
-const galleryRoleOrder: GalleryRole[] = ["anchor", "booking", "intimate", "studio", "archive"];
+const galleryRoleOrder: GalleryRole[] = [
+  "anchor",
+  "booking",
+  "intimate",
+  "studio",
+  "archive",
+];
 
 function normalizeGalleryImage(image: string, index: number) {
   const normalized = legacyGalleryImageMap[image] ?? image;
@@ -429,56 +515,13 @@ function isRemoteGalleryImage(image: string) {
   return /^https?:\/\//.test(image);
 }
 
-function getPreferredGalleryRole(image: string): Exclude<GalleryRole, "archive"> | undefined {
-  if (image.includes("stage1")) {
-    return "anchor";
-  }
-
-  if (image.includes("hotel2") || image.includes("restaurant1")) {
-    return "booking";
-  }
-
-  if (image.includes("main1-gallery") || image.includes("main2-gallery")) {
-    return "intimate";
-  }
-
-  if (image.includes("studio1")) {
-    return "studio";
-  }
-}
-
 function prepareGalleryItems(items: GalleryItem[]): PreparedGalleryItem[] {
-  if (items.length <= 2) {
-    return items.map((item, sourceIndex) => ({
-      item,
-      image: normalizeGalleryImage(item.image, sourceIndex),
-      role: sourceIndex === 0 ? "anchor" : "booking",
-      sourceIndex
-    }));
-  }
-
-  const availableRoles: Array<Exclude<GalleryRole, "archive">> = [
-    "anchor",
-    "booking",
-    "intimate",
-    "studio"
-  ];
-  const usedRoles = new Set<GalleryRole>();
-
-  return items
-    .map((item, sourceIndex) => {
-      const image = normalizeGalleryImage(item.image, sourceIndex);
-      const preferredRole = getPreferredGalleryRole(image);
-      const role: GalleryRole =
-        preferredRole && !usedRoles.has(preferredRole)
-          ? preferredRole
-          : availableRoles.find((candidate) => !usedRoles.has(candidate)) ?? "archive";
-
-      usedRoles.add(role);
-
-      return { item, image, role, sourceIndex };
-    })
-    .sort((a, b) => galleryRoleOrder.indexOf(a.role) - galleryRoleOrder.indexOf(b.role));
+  return items.slice(0, HOMEPAGE_PHOTO_LIMIT).map((item, sourceIndex) => ({
+    item,
+    image: normalizeGalleryImage(item.image, sourceIndex),
+    role: galleryRoleOrder[sourceIndex] ?? "archive",
+    sourceIndex,
+  }));
 }
 
 function isStudioGalleryImage(image: string) {
@@ -499,7 +542,7 @@ function getGalleryImageSizes(role: GalleryRole) {
     booking: "560px",
     intimate: "420px",
     studio: "700px",
-    archive: "360px"
+    archive: "360px",
   };
 
   return `(max-width: 620px) ${role === "anchor" || role === "studio" ? "100vw" : role === "booking" ? "84vw" : "72vw"}, (max-width: 860px) ${role === "anchor" ? "76vw" : role === "studio" ? "68vw" : "48vw"}, ${desktopSizes[role]}`;
@@ -532,9 +575,11 @@ function VideoEmbed({ title, url }: { title: string; url: string }) {
   return (
     <details className={styles.videoFrame}>
       <summary
-        style={{
-          "--video-poster": `url(https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg)`
-        } as React.CSSProperties}
+        style={
+          {
+            "--video-poster": `url(https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg)`,
+          } as React.CSSProperties
+        }
       >
         <span>
           <PlayIcon />
@@ -556,7 +601,7 @@ function VideoEmbed({ title, url }: { title: string; url: string }) {
 function LanguageToggle({
   locale,
   label,
-  onChange
+  onChange,
 }: {
   locale: SiteLocale;
   label: string;
@@ -569,8 +614,12 @@ function LanguageToggle({
       aria-label={label}
       onClick={() => onChange(locale === "en" ? "es" : "en")}
     >
-      <span className={locale === "en" ? styles.activeLanguage : undefined}>EN</span>
-      <span className={locale === "es" ? styles.activeLanguage : undefined}>ES</span>
+      <span className={locale === "en" ? styles.activeLanguage : undefined}>
+        EN
+      </span>
+      <span className={locale === "es" ? styles.activeLanguage : undefined}>
+        ES
+      </span>
     </button>
   );
 }

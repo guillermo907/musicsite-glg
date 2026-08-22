@@ -21,6 +21,35 @@ export function ArrowUpRightIcon(props: IconProps) {
   );
 }
 
+export function ChevronUpIcon(props: IconProps) {
+  return (
+    <svg {...vectorProps} viewBox="0 0 24 24" {...props}>
+      <path d="m6.5 14.5 5.5-5 5.5 5" />
+    </svg>
+  );
+}
+
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <svg {...vectorProps} viewBox="0 0 24 24" {...props}>
+      <path d="m6.5 9.5 5.5 5 5.5-5" />
+    </svg>
+  );
+}
+
+export function GripIcon(props: IconProps) {
+  return (
+    <svg {...vectorProps} viewBox="0 0 24 24" {...props}>
+      <circle cx="8" cy="7" r="1" fill="currentColor" stroke="none" />
+      <circle cx="16" cy="7" r="1" fill="currentColor" stroke="none" />
+      <circle cx="8" cy="12" r="1" fill="currentColor" stroke="none" />
+      <circle cx="16" cy="12" r="1" fill="currentColor" stroke="none" />
+      <circle cx="8" cy="17" r="1" fill="currentColor" stroke="none" />
+      <circle cx="16" cy="17" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export function SunIcon(props: IconProps) {
   return (
     <svg {...vectorProps} viewBox="0 0 24 24" {...props}>

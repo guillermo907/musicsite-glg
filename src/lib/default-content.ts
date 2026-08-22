@@ -241,28 +241,28 @@ export const defaultContent: SiteContent = {
     "Stage, studio, and quieter rooms — a practice built on listening to the space before filling it.",
   gallery: [
     {
-      title: "The room’s pulse",
-      description: "Quartet work for dinners, cocktails, and receptions.",
-      image: "/events/hotel2.jpg",
-      alt: "Guillermo performing electric guitar with a saxophonist and rhythm section in a hotel lounge."
-    },
-    {
       title: "After the downbeat",
       description: "Electric guitar for venues, showcases, and late sets.",
       image: "/events/stage1.jpg",
       alt: "Guillermo playing electric guitar with a band under violet stage lights at a late-night venue."
     },
     {
-      title: "Behind the glass",
-      description: "Session work, listening, and shared craft.",
-      image: "/events/studio1.jpg",
-      alt: "A black-and-white view through the control-room glass as Guillermo records guitar with an ensemble."
+      title: "The room’s pulse",
+      description: "Quartet work for dinners, cocktails, and receptions.",
+      image: "/events/hotel2.jpg",
+      alt: "Guillermo performing electric guitar with a saxophonist and rhythm section in a hotel lounge."
     },
     {
       title: "Between takes",
       description: "Arrangements, rehearsal, and musical conversation.",
       image: "/events/main2-gallery.jpg",
       alt: "Guillermo rehearsing guitar at close range with fellow musicians in an intimate room."
+    },
+    {
+      title: "Behind the glass",
+      description: "Session work, listening, and shared craft.",
+      image: "/events/studio1.jpg",
+      alt: "A black-and-white view through the control-room glass as Guillermo records guitar with an ensemble."
     }
   ],
   testimonials: [
@@ -302,10 +302,11 @@ export const defaultContent: SiteContent = {
       mediumScrim: 58,
       borderRadius: 22,
       borderWidth: 1,
+      adminBorderWidth: 1,
       blurStrength: 14
     },
     decorativeShapes: {
-      preset: "natural",
+      preset: "radiance",
       primaryColor: "#ff5c35",
       secondaryColor: "#36e6d1",
       intensity: 72
@@ -573,28 +574,28 @@ export const defaultContent: SiteContent = {
         "Escenario, estudio y espacios íntimos: un oficio hecho de escuchar el lugar antes de llenarlo.",
       gallery: [
         {
-          title: "El pulso del salón",
-          description: "Cuarteto para cenas, cocteles y recepciones.",
-          image: "/events/hotel2.jpg",
-          alt: "Guillermo toca guitarra eléctrica junto a un saxofonista y sección rítmica en el salón de un hotel."
-        },
-        {
           title: "Después del downbeat",
           description: "Guitarra eléctrica para venues, showcases y sets nocturnos.",
           image: "/events/stage1.jpg",
           alt: "Guillermo toca guitarra eléctrica con una banda bajo luces violetas en un foro nocturno."
         },
         {
-          title: "Detrás del vidrio",
-          description: "Sesión, escucha y oficio compartido.",
-          image: "/events/studio1.jpg",
-          alt: "Vista en blanco y negro desde el control mientras Guillermo graba guitarra con un ensamble."
+          title: "El pulso del salón",
+          description: "Cuarteto para cenas, cocteles y recepciones.",
+          image: "/events/hotel2.jpg",
+          alt: "Guillermo toca guitarra eléctrica junto a un saxofonista y sección rítmica en el salón de un hotel."
         },
         {
           title: "Entre tomas",
           description: "Arreglos, ensayo y conversación musical.",
           image: "/events/main2-gallery.jpg",
           alt: "Guillermo ensaya guitarra de cerca con otros músicos en un espacio íntimo."
+        },
+        {
+          title: "Detrás del vidrio",
+          description: "Sesión, escucha y oficio compartido.",
+          image: "/events/studio1.jpg",
+          alt: "Vista en blanco y negro desde el control mientras Guillermo graba guitarra con un ensamble."
         }
       ],
       testimonials: [

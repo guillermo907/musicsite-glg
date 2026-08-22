@@ -96,15 +96,16 @@ export type ThemeSurfaceSettings = {
   mediumScrim: number;
   borderRadius: number;
   borderWidth: number;
+  adminBorderWidth: number;
   blurStrength: number;
 };
 
 export type DecorativeShapePreset =
-  | "natural"
-  | "cadence"
   | "fretwork"
   | "radiance"
-  | "harmonics";
+  | "refraction"
+  | "strata"
+  | "silk";
 
 export type DecorativeShapeSettings = {
   preset: DecorativeShapePreset;

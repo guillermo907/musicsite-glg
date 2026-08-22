@@ -64,6 +64,8 @@ const surfaceControls: Array<{
   min: number;
   max: number;
   unit: string;
+  variant?: "admin";
+  step?: number;
 }> = [
   {
     token: "wallpaperVisibility",
@@ -107,8 +109,8 @@ const surfaceControls: Array<{
   },
   {
     token: "borderWidth",
-    label: "Global border width",
-    helper: "Shared edge weight across themed surfaces.",
+    label: "Website border width",
+    helper: "Shared edge weight across public website surfaces.",
     min: 0,
     max: 6,
     unit: "px"
@@ -120,6 +122,17 @@ const surfaceControls: Array<{
     min: 0,
     max: 40,
     unit: "px"
+  },
+  {
+    token: "adminBorderWidth",
+    label: "Admin panel border width",
+    helper:
+      "Independent edge weight for the private admin workspace when Use site theme is enabled. Does not change the public website.",
+    min: 0,
+    max: 6,
+    unit: "px",
+    variant: "admin",
+    step: 0.1
   }
 ];
 
@@ -248,6 +261,13 @@ export function ThemeStudio({
           ...current,
           backgroundImage: processed.dataUrl,
           ...(suggestion?.dark ?? {}),
+          decorativeShapes: suggestion
+            ? {
+                ...current.decorativeShapes,
+                primaryColor: suggestion.dark.accent,
+                secondaryColor: suggestion.dark.accentAlt
+              }
+            : current.decorativeShapes,
           light: {
             ...current.light,
             backgroundImage: processed.dataUrl,
@@ -276,8 +296,24 @@ export function ThemeStudio({
     const palette = mode === "dark" ? suggestion.dark : suggestion.light;
     commitDraft((current) =>
       mode === "dark"
-        ? { ...current, ...palette }
-        : { ...current, light: { ...current.light, ...palette } }
+        ? {
+            ...current,
+            ...palette,
+            decorativeShapes: {
+              ...current.decorativeShapes,
+              primaryColor: palette.accent,
+              secondaryColor: palette.accentAlt
+            }
+          }
+        : {
+            ...current,
+            decorativeShapes: {
+              ...current.decorativeShapes,
+              primaryColor: palette.accent,
+              secondaryColor: palette.accentAlt
+            },
+            light: { ...current.light, ...palette }
+          }
     );
   }
 
@@ -478,7 +514,7 @@ export function ThemeStudio({
           <ControlSection
             eyebrow="03"
             title="Surfaces & blur"
-            description="Global controls shared by both modes and every public themed surface."
+            description="Public surface controls shared by both modes, plus one clearly separated admin-only edge setting."
           >
             <div className={styles.sliderGrid}>
               {surfaceControls.map((control) => (
@@ -514,6 +550,7 @@ export function ThemeStudio({
                   >
                     <DecorativeShapes
                       className={styles.shapeOptionPreview}
+                      palette={activeEffective}
                       placement="compact"
                       settings={optionSettings}
                     />
@@ -531,7 +568,11 @@ export function ThemeStudio({
                   <span>Live preview</span>
                   <strong>{activeShapeOption.label}</strong>
                 </header>
-                <DecorativeShapes placement="compact" settings={draft.decorativeShapes} />
+                <DecorativeShapes
+                  palette={activeEffective}
+                  placement="compact"
+                  settings={draft.decorativeShapes}
+                />
               </div>
               <div className={styles.shapeColorGrid}>
                 <ShapeColorControl
@@ -768,7 +809,9 @@ function RangeControl({
   onChange,
   token,
   unit,
-  value
+  value,
+  variant,
+  step = 1
 }: {
   helper: string;
   label: string;
@@ -778,19 +821,29 @@ function RangeControl({
   token: keyof ThemeSurfaceSettings | keyof DecorativeShapeSettings;
   unit: string;
   value: number;
+  variant?: "admin";
+  step?: number;
 }) {
   const testId = `theme-${token}`;
 
   return (
-    <label className={styles.rangeControl}>
+    <label
+      className={`${styles.rangeControl} ${variant === "admin" ? styles.adminBorderControl : ""}`}
+    >
       <span>
-        <strong>{label}</strong>
+        <strong>
+          {label}
+          {variant === "admin" ? (
+            <em className={styles.adminControlBadge}>Admin UI</em>
+          ) : null}
+        </strong>
         <label className={styles.rangeNumber}>
           <span className={styles.visuallyHidden}>{label} value</span>
           <input
             type="number"
             min={min}
             max={max}
+            step={step}
             value={value}
             data-testid={testId}
             aria-label={`${label} value`}
@@ -803,6 +856,7 @@ function RangeControl({
         type="range"
         min={min}
         max={max}
+        step={step}
         value={value}
         data-testid={`${testId}-slider`}
         aria-label={label}

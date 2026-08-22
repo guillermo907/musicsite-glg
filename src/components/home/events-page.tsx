@@ -3,8 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
+import { useAnalytics } from "@/hooks/useAnalytics";
 import type { SiteContent } from "@/lib/types";
-import { buildWhatsAppContactUrl, hasConfiguredBusinessEmail } from "@/lib/contact";
+import {
+  buildWhatsAppContactUrl,
+  hasConfiguredBusinessEmail,
+} from "@/lib/contact";
 import { getLocalizedSiteCopy } from "@/lib/home-view-model";
 import { ThemeModeToggle } from "./theme-mode-toggle";
 import styles from "./events-page.module.scss";
@@ -114,82 +118,82 @@ const eventCopy: Record<Locale, EventCopy> = {
         title: "Lobby, rooftop, and cocktail ambience",
         description:
           "Sophisticated instrumental guitar for arrivals, receptions, hotel bars, rooftop evenings, and spaces where the music needs polish without overpowering conversation.",
-        image: "/events/live-trio-restaurant.jpg"
+        image: "/events/live-trio-restaurant.jpg",
       },
       {
         eyebrow: "Private dining",
         title: "Restaurants, tastings, and intimate dinners",
         description:
           "Warm jazz, blues, boleros, acoustic textures, and elegant background performance designed around timing, service, and the natural rhythm of the table.",
-        image: "/events/venue-setup-night.jpg"
+        image: "/events/venue-setup-night.jpg",
       },
       {
         eyebrow: "Celebrations & destination events",
         title: "Terraces, cocktails, and evening celebrations",
         description:
           "A vivid guitar presence for rooftops, cocktail hours, intimate gatherings, and celebrations that can grow from elegant ambience into a memorable live moment.",
-        image: "/events/guillermo-purple-live.jpg"
+        image: "/events/guillermo-purple-live.jpg",
       },
       {
         eyebrow: "Stages & nightlife",
         title: "Casino nights, showcases, and live sets",
         description:
           "A more electric vocabulary for venues, casinos, cultural programming, artist showcases, and moments where the guitar should step forward.",
-        image: "/events/guillermo-stage-les-paul.jpg"
+        image: "/events/guillermo-stage-les-paul.jpg",
       },
       {
         eyebrow: "Corporate & media",
         title: "Press moments, activations, and cultural rooms",
         description:
           "A polished performance presence for brand activations, interviews, institutional programs, openings, and events where music supports a public-facing story.",
-        image: "/events/entrevista1.jpg"
-      }
+        image: "/events/entrevista1.jpg",
+      },
     ],
     gallery: [
       {
         title: "Clear tone, live energy",
         place: "Live guitar · venues and showcases",
-        images: ["/events/guillermo-hollowbody-set.jpg", "/events/stage1.jpg"]
+        images: ["/events/guillermo-hollowbody-set.jpg", "/events/stage1.jpg"],
       },
       {
         title: "Stage presence",
         place: "Solo guitar · formal events and showcases",
-        images: ["/events/guillermo-stage-les-paul-alt.jpg"]
+        images: ["/events/guillermo-stage-les-paul-alt.jpg"],
       },
       {
         title: "The right energy for the room",
         place: "Quartet · rooftops, lounges, and evening events",
-        images: ["/events/jazzual-rooftop-quartet-alt.jpg"]
+        images: ["/events/jazzual-rooftop-quartet-alt.jpg"],
       },
       {
         title: "Tone before the first note",
         place: "Studio preparation · arrangements and sound design",
         images: [
           "/events/guillermo-studio-preparation.jpg",
-          "/events/studio1.jpg"
-        ]
+          "/events/studio1.jpg",
+        ],
       },
       {
         title: "A good table sounds even better",
         place: "Gentle guitar · atmosphere that complements every conversation",
-        images: ["/events/gold-strat-tone-detail.jpg"]
+        images: ["/events/gold-strat-tone-detail.jpg"],
       },
       {
         title: "Before the doors open",
         place: "Production setup · instruments, sound, and stage readiness",
-        images: ["/events/outdoor-event-setup.jpg"]
+        images: ["/events/outdoor-event-setup.jpg"],
       },
       {
         title: "Casino night",
         place: "Nightlife",
-        images: ["/events/casino1.jpg"]
+        images: ["/events/casino1.jpg"],
       },
       {
         title: "Cultural rooms",
         place: "Gallery openings and urban performance",
-        images: ["/events/gallery1.jpg", "/events/trainstation1.jpg"]
-      }
-    ]
+        images: ["/events/gallery1.jpg", "/events/trainstation1.jpg"],
+      },
+    ],
   },
   es: {
     navHome: "Inicio",
@@ -197,7 +201,8 @@ const eventCopy: Record<Locale, EventCopy> = {
     navPackages: "Paquetes",
     navContact: "Contacto",
     languageLabel: "Cambiar idioma",
-    kicker: "Guitarra en vivo para espacios que necesitan ambiente, gusto y pulso",
+    kicker:
+      "Guitarra en vivo para espacios que necesitan ambiente, gusto y pulso",
     title: "Eventos construidos con tono, timing e intención musical.",
     subtitle:
       "Desde cenas íntimas hasta lounges de hotel, ceremonias en playa, noches de casino, activaciones corporativas, galerías y sets de escenario.",
@@ -206,13 +211,15 @@ const eventCopy: Record<Locale, EventCopy> = {
     primaryCta: "Consultar disponibilidad",
     secondaryCta: "Ver formatos",
     sectionLabel: "Dirección musical",
-    sectionTitle: "Un guitarrista versátil para espacios elegantes y momentos con energía.",
+    sectionTitle:
+      "Un guitarrista versátil para espacios elegantes y momentos con energía.",
     sectionText:
       "El set puede construirse con guitarra solista cálida, standards con buen gusto, pop instrumental, filo blues-rock, color latino, música acústica para ceremonia o un sonido más eléctrico. La meta es simple: sostener el ambiente, honrar la ocasión y darle identidad musical al evento.",
     formatsLabel: "Formatos de evento",
     formatsTitle: "Donde la guitarra encaja con naturalidad",
     galleryLabel: "Diario visual",
-    galleryTitle: "Espacios reales con tratamiento cinematográfico de escenario.",
+    galleryTitle:
+      "Espacios reales con tratamiento cinematográfico de escenario.",
     contactTitle: "Cuéntanos qué tipo de ambiente estás construyendo.",
     contactText:
       "Comparte fecha, ciudad, tipo de venue, mood deseado, horario y si necesitas guitarra solista, ambiente amplificado, música de ceremonia, coctel o un sonido en vivo más grande.",
@@ -222,90 +229,98 @@ const eventCopy: Record<Locale, EventCopy> = {
         title: "Ambiente para lobby, rooftop y coctel",
         description:
           "Guitarra instrumental sofisticada para recepciones, bares de hotel, rooftops y espacios donde la música debe sentirse pulida sin cubrir la conversación.",
-        image: "/events/live-trio-restaurant.jpg"
+        image: "/events/live-trio-restaurant.jpg",
       },
       {
         eyebrow: "Cenas privadas",
         title: "Restaurantes, degustaciones y cenas íntimas",
         description:
           "Jazz cálido, blues, boleros, texturas acústicas y performance de fondo diseñada alrededor del timing, el servicio y el ritmo natural de la mesa.",
-        image: "/events/venue-setup-night.jpg"
+        image: "/events/venue-setup-night.jpg",
       },
       {
         eyebrow: "Celebraciones y destino",
         title: "Terrazas, cocteles y celebraciones nocturnas",
         description:
           "Una presencia viva de guitarra para rooftops, cocteles, reuniones íntimas y celebraciones que pueden crecer desde un ambiente elegante hasta un momento en vivo memorable.",
-        image: "/events/guillermo-purple-live.jpg"
+        image: "/events/guillermo-purple-live.jpg",
       },
       {
         eyebrow: "Escenario y noche",
         title: "Casinos, showcases y sets en vivo",
         description:
           "Un vocabulario más eléctrico para venues, casinos, programación cultural, showcases y momentos donde la guitarra debe dar un paso al frente.",
-        image: "/events/guillermo-stage-les-paul.jpg"
+        image: "/events/guillermo-stage-les-paul.jpg",
       },
       {
         eyebrow: "Corporativo y medios",
         title: "Prensa, activaciones y espacios culturales",
         description:
           "Una presencia musical pulida para activaciones de marca, entrevistas, programas institucionales, aperturas y eventos donde la música acompaña una historia pública.",
-        image: "/events/entrevista1.jpg"
-      }
+        image: "/events/entrevista1.jpg",
+      },
     ],
     gallery: [
       {
         title: "Sonido claro, energía en vivo",
         place: "Guitarra en vivo · venues y showcases",
-        images: ["/events/guillermo-hollowbody-set.jpg", "/events/stage1.jpg"]
+        images: ["/events/guillermo-hollowbody-set.jpg", "/events/stage1.jpg"],
       },
       {
         title: "Presencia de escenario",
         place: "Guitarra solista · eventos formales y showcases",
-        images: ["/events/guillermo-stage-les-paul-alt.jpg"]
+        images: ["/events/guillermo-stage-les-paul-alt.jpg"],
       },
       {
         title: "La energía justa para el espacio",
         place: "Cuarteto · rooftops, lounges y eventos nocturnos",
-        images: ["/events/jazzual-rooftop-quartet-alt.jpg"]
+        images: ["/events/jazzual-rooftop-quartet-alt.jpg"],
       },
       {
         title: "El tono antes de la primera nota",
         place: "Preparación · arreglos y diseño sonoro",
         images: [
           "/events/guillermo-studio-preparation.jpg",
-          "/events/studio1.jpg"
-        ]
+          "/events/studio1.jpg",
+        ],
       },
       {
         title: "La buena mesa suena mejor",
         place: "Guitarra tranquila · ambiente que acompaña sin interrumpir",
-        images: ["/events/gold-strat-tone-detail.jpg"]
+        images: ["/events/gold-strat-tone-detail.jpg"],
       },
       {
         title: "Antes de abrir puertas",
         place: "Montaje de producción · instrumentos, audio y escenario",
-        images: ["/events/outdoor-event-setup.jpg"]
+        images: ["/events/outdoor-event-setup.jpg"],
       },
       {
         title: "Noche de casino",
         place: "Nightlife",
-        images: ["/events/casino1.jpg"]
+        images: ["/events/casino1.jpg"],
       },
       {
         title: "Espacios culturales",
         place: "Galerías y performance urbana",
-        images: ["/events/gallery1.jpg", "/events/trainstation1.jpg"]
-      }
-    ]
-  }
+        images: ["/events/gallery1.jpg", "/events/trainstation1.jpg"],
+      },
+    ],
+  },
 };
 
 export function EventsPage({ content }: EventsPageProps) {
-  const locale = useSyncExternalStore<Locale>(subscribeLocale, getStoredLocale, () => "es");
+  useAnalytics({ page: "events" });
+  const locale = useSyncExternalStore<Locale>(
+    subscribeLocale,
+    getStoredLocale,
+    () => "es",
+  );
   const copy = eventCopy[locale];
   const localized = getLocalizedSiteCopy(content, locale);
-  const whatsappUrl = buildWhatsAppContactUrl(content.socialLinks.whatsapp, locale);
+  const whatsappUrl = buildWhatsAppContactUrl(
+    content.socialLinks.whatsapp,
+    locale,
+  );
   const showContactEmail = hasConfiguredBusinessEmail(content.contactEmail);
 
   useEffect(() => {
@@ -324,18 +339,27 @@ export function EventsPage({ content }: EventsPageProps) {
           <Link href="/#services">{copy.navServices}</Link>
           <a href="#packages">{copy.navPackages}</a>
           <Link href="/#contact">{copy.navContact}</Link>
-          <LanguageToggle locale={locale} onChange={setStoredLocale} label={copy.languageLabel} />
+          <LanguageToggle
+            locale={locale}
+            onChange={setStoredLocale}
+            label={copy.languageLabel}
+          />
           <ThemeModeToggle />
         </div>
       </nav>
 
-      <section className={styles.hero}>
+      <section className={styles.hero} data-analytics-section="hero">
         <div className={styles.heroCopy}>
           <p className={styles.kicker}>{copy.kicker}</p>
           <h1>{copy.title}</h1>
           <p>{copy.subtitle}</p>
           <div className={styles.heroActions}>
-            <a className={styles.primaryButton} href={whatsappUrl} target="_blank" rel="noreferrer">
+            <a
+              className={styles.primaryButton}
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
               {copy.primaryCta}
             </a>
             <a className={styles.secondaryButton} href="#formats">
@@ -343,7 +367,10 @@ export function EventsPage({ content }: EventsPageProps) {
             </a>
           </div>
         </div>
-        <div className={styles.heroMedia} aria-label="Live guitar event photography">
+        <div
+          className={styles.heroMedia}
+          aria-label="Live guitar event photography"
+        >
           <Image
             src="/events/main1-gallery.jpg"
             alt=""
@@ -363,7 +390,7 @@ export function EventsPage({ content }: EventsPageProps) {
         </div>
       </section>
 
-      <section className={styles.statement}>
+      <section className={styles.statement} data-analytics-section="events">
         <div>
           <p className={styles.sectionLabel}>{copy.sectionLabel}</p>
           <h2>{copy.sectionTitle}</h2>
@@ -371,7 +398,11 @@ export function EventsPage({ content }: EventsPageProps) {
         <p>{copy.sectionText}</p>
       </section>
 
-      <section id="formats" className={styles.section}>
+      <section
+        id="formats"
+        className={styles.section}
+        data-analytics-section="events"
+      >
         <div className={styles.sectionHeader}>
           <p className={styles.sectionLabel}>{copy.formatsLabel}</p>
           <h2>{copy.formatsTitle}</h2>
@@ -381,7 +412,9 @@ export function EventsPage({ content }: EventsPageProps) {
           {copy.eventFormats.map((format) => (
             <article
               key={format.title}
-              className={[styles.formatCard, imageTreatmentClass(format.image)].filter(Boolean).join(" ")}
+              className={[styles.formatCard, imageTreatmentClass(format.image)]
+                .filter(Boolean)
+                .join(" ")}
             >
               <div className={styles.formatImageFrame}>
                 <Image
@@ -403,7 +436,11 @@ export function EventsPage({ content }: EventsPageProps) {
       </section>
 
       {localized.eventPackages.length > 0 ? (
-        <section id="packages" className={`${styles.section} ${styles.packagesSection}`}>
+        <section
+          id="packages"
+          className={`${styles.section} ${styles.packagesSection}`}
+          data-analytics-section="events"
+        >
           <div className={styles.sectionHeader}>
             <p className={styles.sectionLabel}>
               {locale === "es" ? "Paquetes para eventos" : "Event packages"}
@@ -423,14 +460,22 @@ export function EventsPage({ content }: EventsPageProps) {
                 <strong>{eventPackage.price}</strong>
                 <p>{eventPackage.description}</p>
                 <ul>
-                  {eventPackage.features.map((feature) => <li key={feature}>{feature}</li>)}
+                  {eventPackage.features.map((feature) => (
+                    <li key={feature}>{feature}</li>
+                  ))}
                 </ul>
                 <a
-                  href={buildWhatsAppContactUrl(content.socialLinks.whatsapp, locale, eventPackage.title)}
+                  href={buildWhatsAppContactUrl(
+                    content.socialLinks.whatsapp,
+                    locale,
+                    eventPackage.title,
+                  )}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {locale === "es" ? "Cotizar este formato" : "Request this format"}
+                  {locale === "es"
+                    ? "Cotizar este formato"
+                    : "Request this format"}
                 </a>
               </article>
             ))}
@@ -439,7 +484,11 @@ export function EventsPage({ content }: EventsPageProps) {
         </section>
       ) : null}
 
-      <section id="photo-journal" className={styles.section}>
+      <section
+        id="photo-journal"
+        className={styles.section}
+        data-analytics-section="gallery"
+      >
         <div className={styles.sectionHeader}>
           <p className={styles.sectionLabel}>{copy.galleryLabel}</p>
           <h2>{copy.galleryTitle}</h2>
@@ -452,13 +501,29 @@ export function EventsPage({ content }: EventsPageProps) {
                 styles.muralScene,
                 index === 0 ? styles.featuredScene : "",
                 item.images.length > 1 ? styles.layeredScene : "",
-                item.images.some((image) => image.includes("beach")) ? styles.beachScene : "",
-                item.images.some((image) => image.includes("entrevista")) ? styles.pressScene : "",
-                item.images.some((image) => image.includes("stage-les-paul")) ? styles.portraitScene : "",
-                item.images.some((image) => image.includes("studio-preparation")) ? styles.studioScene : "",
-                item.images.some((image) => image.includes("rooftop-quartet")) ? styles.rooftopScene : "",
-                item.images.some((image) => image.includes("tone-detail")) ? styles.detailScene : ""
-              ].filter(Boolean).join(" ")}
+                item.images.some((image) => image.includes("beach"))
+                  ? styles.beachScene
+                  : "",
+                item.images.some((image) => image.includes("entrevista"))
+                  ? styles.pressScene
+                  : "",
+                item.images.some((image) => image.includes("stage-les-paul"))
+                  ? styles.portraitScene
+                  : "",
+                item.images.some((image) =>
+                  image.includes("studio-preparation"),
+                )
+                  ? styles.studioScene
+                  : "",
+                item.images.some((image) => image.includes("rooftop-quartet"))
+                  ? styles.rooftopScene
+                  : "",
+                item.images.some((image) => image.includes("tone-detail"))
+                  ? styles.detailScene
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
             >
               <div className={styles.muralImages}>
                 {item.images.map((image, imageIndex) => (
@@ -468,8 +533,16 @@ export function EventsPage({ content }: EventsPageProps) {
                     alt={`${item.title} - ${item.place}`}
                     width={1280}
                     height={900}
-                    sizes={index === 0 ? "(max-width: 760px) 100vw, 66vw" : "(max-width: 760px) 100vw, 33vw"}
-                    className={imageIndex === 0 ? styles.primaryPhoto : styles.secondaryPhoto}
+                    sizes={
+                      index === 0
+                        ? "(max-width: 760px) 100vw, 66vw"
+                        : "(max-width: 760px) 100vw, 33vw"
+                    }
+                    className={
+                      imageIndex === 0
+                        ? styles.primaryPhoto
+                        : styles.secondaryPhoto
+                    }
                   />
                 ))}
               </div>
@@ -482,15 +555,23 @@ export function EventsPage({ content }: EventsPageProps) {
         </div>
       </section>
 
-      <section className={styles.contact}>
+      <section className={styles.contact} data-analytics-section="contact">
         <p className={styles.sectionLabel}>Booking</p>
         <h2>{copy.contactTitle}</h2>
         <p>{copy.contactText}</p>
-        <a className={styles.primaryButton} href={whatsappUrl} target="_blank" rel="noreferrer">
+        <a
+          className={styles.primaryButton}
+          href={whatsappUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
           {locale === "es" ? "Escribir por WhatsApp" : "Message on WhatsApp"}
         </a>
         {showContactEmail ? (
-          <a className={styles.contactEmail} href={`mailto:${content.contactEmail}`}>
+          <a
+            className={styles.contactEmail}
+            href={`mailto:${content.contactEmail}`}
+          >
             {content.contactEmail}
           </a>
         ) : null}
@@ -538,7 +619,7 @@ function imageTreatmentClass(image: string) {
 function LanguageToggle({
   locale,
   onChange,
-  label
+  label,
 }: {
   locale: Locale;
   onChange: (locale: Locale) => void;
@@ -553,8 +634,12 @@ function LanguageToggle({
       aria-label={label}
       onClick={() => onChange(nextLocale)}
     >
-      <span className={locale === "en" ? styles.activeLanguage : undefined}>EN</span>
-      <span className={locale === "es" ? styles.activeLanguage : undefined}>ES</span>
+      <span className={locale === "en" ? styles.activeLanguage : undefined}>
+        EN
+      </span>
+      <span className={locale === "es" ? styles.activeLanguage : undefined}>
+        ES
+      </span>
     </button>
   );
 }

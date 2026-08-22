@@ -74,6 +74,7 @@ test("normalization keeps raw colors separate and clamps numeric controls", () =
       mediumScrim: 33,
       borderRadius: 100,
       borderWidth: -2,
+      adminBorderWidth: 99,
       blurStrength: 70
     }
   });
@@ -88,6 +89,7 @@ test("normalization keeps raw colors separate and clamps numeric controls", () =
     mediumScrim: 33,
     borderRadius: 40,
     borderWidth: 0,
+    adminBorderWidth: 6,
     blurStrength: 40
   });
 });
@@ -114,14 +116,15 @@ test("old and malformed content loads through defaults without losing copy", () 
   assert.equal(old.siteTitle, "Legacy title");
   assert.equal(old.theme.accent, "#aabbcc");
   assert.equal(old.theme.surface.borderRadius, 22);
-  assert.equal(old.theme.decorativeShapes.preset, "natural");
+  assert.equal(old.theme.surface.adminBorderWidth, 1);
+  assert.equal(old.theme.decorativeShapes.preset, "radiance");
   assert.equal(old.themeHistory?.length, 1);
   assert.equal(old.services.length, defaultContent.services.length);
 });
 
-test("decorative settings migrate to Natural and clamp malformed saved values", () => {
+test("decorative settings default to Radiance and clamp malformed saved values", () => {
   assert.deepEqual(normalizeDecorativeShapes(undefined), {
-    preset: "natural",
+    preset: "radiance",
     primaryColor: "#ff5c35",
     secondaryColor: "#36e6d1",
     intensity: 72
@@ -135,7 +138,7 @@ test("decorative settings migrate to Natural and clamp malformed saved values", 
       intensity: 500
     }),
     {
-      preset: "natural",
+      preset: "radiance",
       primaryColor: "#aabbcc",
       secondaryColor: "#36e6d1",
       intensity: 100
@@ -145,11 +148,11 @@ test("decorative settings migrate to Natural and clamp malformed saved values", 
 
 test("all five decorative presets survive save serialization and reload", () => {
   for (const preset of [
-    "natural",
-    "cadence",
     "fretwork",
     "radiance",
-    "harmonics"
+    "refraction",
+    "strata",
+    "silk"
   ] as const) {
     const draft = {
       ...DEFAULT_SITE_THEME,
@@ -170,7 +173,7 @@ test("all five decorative presets survive save serialization and reload", () => 
   }
 });
 
-test("legacy Orbit settings migrate safely to Natural without losing their colors", () => {
+test("retired shape settings migrate safely without losing their colors", () => {
   assert.deepEqual(
     normalizeDecorativeShapes({
       preset: "orbit",
@@ -179,12 +182,20 @@ test("legacy Orbit settings migrate safely to Natural without losing their color
       intensity: 63
     }),
     {
-      preset: "natural",
+      preset: "silk",
       primaryColor: "#b65c3a",
       secondaryColor: "#2a7f73",
       intensity: 63
     }
   );
+
+  for (const [legacy, expected] of [
+    ["natural", "silk"],
+    ["cadence", "strata"],
+    ["harmonics", "strata"]
+  ] as const) {
+    assert.equal(normalizeDecorativeShapes({ preset: legacy }).preset, expected);
+  }
 });
 
 test("decorative and border settings persist through the real file save pipeline", async () => {
@@ -195,17 +206,21 @@ test("decorative and border settings persist through the real file save pipeline
 
   try {
     for (const preset of [
-      "natural",
-      "cadence",
       "fretwork",
       "radiance",
-      "harmonics"
+      "refraction",
+      "strata",
+      "silk"
     ] as const) {
       await saveSiteContent({
         ...defaultContent,
         theme: {
           ...DEFAULT_SITE_THEME,
-          surface: { ...DEFAULT_SITE_THEME.surface, borderWidth: 0 },
+          surface: {
+            ...DEFAULT_SITE_THEME.surface,
+            borderWidth: 0,
+            adminBorderWidth: 4
+          },
           decorativeShapes: {
             preset,
             primaryColor: "#a14c32",
@@ -217,6 +232,7 @@ test("decorative and border settings persist through the real file save pipeline
       const reloaded = await getSiteContent();
 
       assert.equal(reloaded.theme.surface.borderWidth, 0);
+      assert.equal(reloaded.theme.surface.adminBorderWidth, 4);
       assert.deepEqual(reloaded.theme.decorativeShapes, {
         preset,
         primaryColor: "#a14c32",
@@ -289,6 +305,7 @@ test("stock theme is a normalized immutable copy of the approved production base
       mediumScrim: 58,
       borderRadius: 22,
       borderWidth: 0,
+      adminBorderWidth: 1,
       blurStrength: 14
     },
     decorativeShapes: {
@@ -443,6 +460,14 @@ test("background upload is the first theme step and drives both modes from one i
     studio,
     /backgroundImage: processed\.dataUrl,[\s\S]*?light:\s*\{[\s\S]*?backgroundImage: processed\.dataUrl/
   );
+  assert.match(
+    studio,
+    /decorativeShapes:\s*suggestion[\s\S]*?primaryColor:\s*suggestion\.dark\.accent[\s\S]*?secondaryColor:\s*suggestion\.dark\.accentAlt/
+  );
+  assert.match(
+    studio,
+    /function applySuggestion[\s\S]*?decorativeShapes:[\s\S]*?primaryColor:\s*palette\.accent[\s\S]*?secondaryColor:\s*palette\.accentAlt/
+  );
   assert.match(studio, /serializeThemeDraft\(draftRef\.current\)/);
 });
 
@@ -527,6 +552,77 @@ test("each contrast mode enforces its own rendered-role guarantees in both palet
       assert.ok(contrastRatio(palette.line, palette.background) >= policy.line);
     }
   }
+});
+
+test("light surface roles follow the selected background without changing dark tokens", () => {
+  const first = normalizeSiteTheme({
+    ...DEFAULT_SITE_THEME,
+    light: {
+      ...DEFAULT_SITE_THEME.light,
+      background: "#bebbc3",
+      contrast: "editorial"
+    }
+  });
+  const second = normalizeSiteTheme({
+    ...DEFAULT_SITE_THEME,
+    light: {
+      ...DEFAULT_SITE_THEME.light,
+      background: "#d9c8b8",
+      contrast: "editorial"
+    }
+  });
+  const policy = getThemeContrastPolicy("editorial");
+
+  assert.notEqual(first.light.panel, second.light.panel);
+  assert.notEqual(first.light.panelStrong, second.light.panelStrong);
+  assert.notEqual(first.light.panel.toLowerCase(), "#ffffff");
+  assert.notEqual(first.light.panelStrong.toLowerCase(), "#ffffff");
+  assert.ok(contrastRatio(first.light.foreground, first.light.panel) >= policy.text);
+  assert.ok(contrastRatio(first.light.foreground, first.light.panelStrong) >= policy.text);
+  assert.equal(first.panel, second.panel);
+  assert.equal(first.panelStrong, second.panelStrong);
+});
+
+test("light hero and contact surfaces use background-derived tokens instead of white", () => {
+  const homeStyles = readFileSync(
+    new URL("../src/components/home/home-page.module.scss", import.meta.url),
+    "utf8"
+  );
+  const eventsStyles = readFileSync(
+    new URL("../src/components/home/events-page.module.scss", import.meta.url),
+    "utf8"
+  );
+  const lightHero = homeStyles.slice(
+    homeStyles.indexOf(':global(html[data-theme="light"]) .heroCard'),
+    homeStyles.indexOf(':global(html[data-theme="light"]) .stringLine')
+  );
+  const lightHomeContactStart = homeStyles.indexOf(
+    ':global(html[data-theme="light"]) .contact::before'
+  );
+  const lightEventsContactStart = eventsStyles.indexOf(
+    ':global(html[data-theme="light"]) .contact::before'
+  );
+  const lightHomeContact = homeStyles.slice(
+    lightHomeContactStart,
+    homeStyles.indexOf(".contact p", lightHomeContactStart)
+  );
+  const lightEventsContact = eventsStyles.slice(
+    lightEventsContactStart,
+    eventsStyles.indexOf(".contact p", lightEventsContactStart)
+  );
+
+  for (const surface of [lightHero, lightHomeContact, lightEventsContact]) {
+    assert.match(surface, /var\(--panel-strong\)/);
+    assert.match(surface, /var\(--panel\)/);
+    assert.match(surface, /var\(--background\)/);
+    assert.doesNotMatch(surface, /rgba\(255,\s*(?:255|250),\s*(?:255|240)/);
+  }
+
+  const darkHero = homeStyles.slice(
+    homeStyles.indexOf(".heroCard {"),
+    homeStyles.indexOf(':global(html[data-theme="light"]) .heroCard')
+  );
+  assert.match(darkHero, /rgba\(255, 247, 234, 0\.16\)/);
 });
 
 test("AA palettes preserve a valid selected background while AAA minimally repairs it", () => {
@@ -645,10 +741,11 @@ test("preview mappings expose every control for all three device consumers", () 
       mediumScrim: 52,
       borderRadius: 31,
       borderWidth: 3,
+      adminBorderWidth: 4,
       blurStrength: 24
     },
     decorativeShapes: {
-      preset: "cadence",
+      preset: "strata",
       primaryColor: "#b65c3a",
       secondaryColor: "#2a7f73",
       intensity: 63
@@ -665,7 +762,7 @@ test("preview mappings expose every control for all three device consumers", () 
   assert.equal(dark.borderRadius, 31);
   assert.equal(dark.borderWidth, 3);
   assert.equal(dark.blurStrength, 24);
-  assert.equal(dark.shapePreset, "cadence");
+  assert.equal(dark.shapePreset, "strata");
   assert.equal(dark.shapePrimary, "#b65c3a");
   assert.equal(dark.shapeSecondary, "#2a7f73");
   assert.equal(dark.shapeIntensity, 63);
@@ -969,13 +1066,13 @@ test("event photography uses a distinct asset for every visible role", () => {
   }
 });
 
-test("preview theme style is identical to public variables for every affected setting", () => {
+test("preview theme style matches public variables except admin-only controls", () => {
   const presets: DecorativeShapePreset[] = [
-    "natural",
-    "cadence",
     "fretwork",
     "radiance",
-    "harmonics"
+    "refraction",
+    "strata",
+    "silk"
   ];
 
   for (const preset of presets) {
@@ -1000,6 +1097,7 @@ test("preview theme style is identical to public variables for every affected se
               mediumScrim: 52,
               borderRadius: 31,
               borderWidth,
+              adminBorderWidth: 4,
               blurStrength: 24
             },
             decorativeShapes: {
@@ -1014,6 +1112,8 @@ test("preview theme style is identical to public variables for every affected se
           const previewStyle = buildPreviewThemeStyle(saved, mode);
 
           for (const [property, value] of Object.entries(publicVariables)) {
+            if (property === "--theme-admin-border-width") continue;
+
             assert.equal(
               previewStyle[property as keyof typeof previewStyle],
               value,
@@ -1027,6 +1127,7 @@ test("preview theme style is identical to public variables for every affected se
           assert.equal(mapping.borderWidth, borderWidth);
           assert.equal(previewStyle["--shape-opacity"], String(intensity / 100));
           assert.equal(previewStyle["--theme-border-width"], `${borderWidth}px`);
+          assert.equal(previewStyle["--theme-admin-border-width"], undefined);
         }
       }
     }
@@ -1042,6 +1143,79 @@ test("global border width emits exact zero, intermediate, and maximum values", (
 
     assert.equal(variables["--theme-border-width"], `${borderWidth}px`);
   }
+});
+
+test("admin and public border widths emit independent exact values", () => {
+  const variables = themeCssVariables({
+    ...DEFAULT_SITE_THEME,
+    surface: {
+      ...DEFAULT_SITE_THEME.surface,
+      borderWidth: 0,
+      adminBorderWidth: 1.5
+    }
+  });
+
+  assert.equal(variables["--theme-border-width"], "0px");
+  assert.equal(variables["--theme-admin-border-width"], "1.5px");
+});
+
+test("admin border width is absent from and cannot mutate public-site previews", () => {
+  const narrowAdminBorders = {
+    ...DEFAULT_SITE_THEME,
+    surface: {
+      ...DEFAULT_SITE_THEME.surface,
+      borderWidth: 2.5,
+      adminBorderWidth: 0
+    }
+  };
+  const wideAdminBorders = {
+    ...narrowAdminBorders,
+    surface: {
+      ...narrowAdminBorders.surface,
+      adminBorderWidth: 6
+    }
+  };
+
+  for (const mode of ["dark", "light"] as const) {
+    assert.deepEqual(
+      buildPreviewThemeMapping(narrowAdminBorders, mode),
+      buildPreviewThemeMapping(wideAdminBorders, mode)
+    );
+    assert.deepEqual(
+      buildPreviewThemeStyle(narrowAdminBorders, mode),
+      buildPreviewThemeStyle(wideAdminBorders, mode)
+    );
+    assert.equal(
+      buildPreviewThemeStyle(wideAdminBorders, mode)["--theme-admin-border-width"],
+      undefined
+    );
+    assert.equal(
+      buildPreviewThemeStyle(wideAdminBorders, mode)["--theme-border-width"],
+      "2.5px"
+    );
+  }
+});
+
+test("theme studio clearly separates the admin border control", () => {
+  const studio = readFileSync(
+    new URL("../src/components/admin/theme-studio.tsx", import.meta.url),
+    "utf8"
+  );
+  const styles = readFileSync(
+    new URL("../src/components/admin/admin-dashboard.module.scss", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(studio, /token: "adminBorderWidth"/);
+  assert.match(studio, /label: "Admin panel border width"/);
+  assert.match(studio, /token: "adminBorderWidth"[\s\S]*?step: 0\.1/);
+  assert.match(studio, /Does not change the public website/);
+  assert.match(studio, /Admin UI/);
+  assert.match(styles, /--admin-border-width: var\(--theme-admin-border-width, 1px\)/);
+  assert.doesNotMatch(styles, /--admin-border-width: var\(--theme-border-width, 1px\)/);
+  assert.match(styles, /\*:not\(\.previewStudio, \.previewStudio \*\)\s*\{\s*border-width: var\(--admin-border-width\)/);
+  assert.doesNotMatch(styles, /\/\/ Inherit border geometry[\s\S]*?\n\s*\*\s*\{/);
+  assert.match(styles, /\.adminBorderControl[\s\S]*?var\(--admin-accent-alt\)/);
 });
 
 test("responsive hero card uses compact content-balanced tablet and phone rules", () => {
@@ -1151,7 +1325,7 @@ test("decorative artwork uses overscan, expanded SVG filters, and soft preview e
     /\.testimonials\s*\{[^}]*--shape-overscan-x:[^}]*inset-inline:\s*calc\(50%\s*-\s*50vw\s*-\s*var\(--shape-overscan-x\)\)[^}]*transform:\s*rotate\(var\(--testimonial-rotation\)\)/
   );
   assert.doesNotMatch(shapeStyles, /\.testimonials\s*\{[^}]*width:\s*calc\(100vw/);
-  for (const preset of ["cadence", "fretwork", "radiance", "harmonics"]) {
+  for (const preset of ["fretwork", "radiance", "refraction", "strata", "silk"]) {
     assert.match(
       shapeStyles,
       new RegExp(`\\.testimonials\\[data-shape-preset="${preset}"\\]`)
@@ -1178,18 +1352,23 @@ test("decorative selector offers the curated five presets and premium vector con
     "utf8"
   );
 
-  for (const preset of ["natural", "cadence", "fretwork", "radiance", "harmonics"]) {
+  for (const preset of ["radiance", "fretwork", "refraction", "strata", "silk"]) {
     assert.match(component, new RegExp(`preset: "${preset}"`));
   }
 
   assert.doesNotMatch(component, /preset: "orbit"|settings\.preset === "orbit"/);
-  assert.match(component, /Array\.from\(\{ length: 58 \}/);
-  assert.match(component, /Array\.from\(\{ length: 24 \}/);
+  assert.match(component, /Array\.from\(\{ length: 72 \}/);
+  assert.match(component, /Array\.from\(\{ length: 19 \}/);
   assert.match(component, /<radialGradient/);
   assert.match(component, /className=\{styles\.radianceBright\}[\s\S]*?data-shape-dominant="true"/);
-  assert.match(component, /className=\{styles\.harmonicFundamentals\}[\s\S]*?data-shape-dominant="true"/);
+  assert.match(component, /className=\{styles\.counterpointUpper\}[\s\S]*?data-shape-dominant="true"/);
   assert.match(shapeStyles, /\.radianceFine line[\s\S]*?stroke-width:/);
-  assert.match(shapeStyles, /\.harmonicField path[\s\S]*?stroke-width:/);
+  assert.match(shapeStyles, /\.counterpointUpper path[\s\S]*?stroke-width:/);
+  assert.doesNotMatch(component, /<circle\b|<ellipse\b|Signals|Nodes/);
+  assert.match(component, /--shape-theme-primary-local/);
+  assert.match(component, /--shape-theme-secondary-local/);
+  assert.match(component, /--shape-theme-foreground-local/);
+  assert.match(studio, /palette=\{activeEffective\}/);
   assert.ok(studio.indexOf('data-testid="shape-live-preview"') < studio.indexOf('id="shape-primary"'));
 });
 
@@ -1204,6 +1383,8 @@ test("admin device preview includes a lower ribbon behind testimonial surfaces",
   );
 
   assert.match(preview, /className=\{styles\.sampleTestimonialRibbon\}[\s\S]*?placement="preview"/);
+  assert.match(preview, /shapePalette=\{active\}/);
+  assert.match(preview, /palette=\{shapePalette\}/);
   assert.match(previewStyles, /\.sampleLower\s*\{[^}]*isolation:\s*isolate;[^}]*position:\s*relative;/);
   assert.match(previewStyles, /\.sampleTestimonialRibbon\s*\{[^}]*width:\s*230%;[^}]*z-index:\s*-1;/);
   assert.match(preview, /buildHomeViewModel\(content, locale\)/);
@@ -1220,6 +1401,7 @@ test("decorative shape intensity is applied without preview-only attenuation", (
   assert.match(component, /"--shape-opacity-local":\s*String\(settings\.intensity\s*\/\s*100\)/);
   assert.match(component, /"--shape-primary-local":\s*settings\.primaryColor/);
   assert.match(component, /"--shape-secondary-local":\s*settings\.secondaryColor/);
+  assert.match(component, /"--shape-theme-primary-local":\s*palette\?\.accent\s*\?\?/);
   assert.doesNotMatch(component, /placementOpacity|\*\s*0\.8/);
 });
 

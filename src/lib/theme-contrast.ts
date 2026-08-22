@@ -51,11 +51,12 @@ export const DEFAULT_THEME_SURFACE: ThemeSurfaceSettings = {
   mediumScrim: 58,
   borderRadius: 22,
   borderWidth: 1,
+  adminBorderWidth: 1,
   blurStrength: 14
 };
 
 export const DEFAULT_DECORATIVE_SHAPES: DecorativeShapeSettings = {
-  preset: "natural",
+  preset: "radiance",
   primaryColor: "#ff5c35",
   secondaryColor: "#36e6d1",
   intensity: 72
@@ -80,12 +81,18 @@ export const DEFAULT_SITE_THEME: SiteTheme = {
 
 const contrastModes = new Set<ThemeContrastMode>(["soft", "balanced", "high", "editorial"]);
 const decorativeShapePresets = new Set<DecorativeShapePreset>([
-  "natural",
-  "cadence",
   "fretwork",
   "radiance",
-  "harmonics"
+  "refraction",
+  "strata",
+  "silk"
 ]);
+const legacyDecorativeShapePresets: Record<string, DecorativeShapePreset> = {
+  natural: "silk",
+  cadence: "strata",
+  harmonics: "strata",
+  orbit: "silk"
+};
 const lightText = "#fffaf2";
 const darkText = "#130f0c";
 const dataUrlLimit = 700_000;
@@ -209,6 +216,12 @@ export function normalizeThemeSurface(value: unknown): ThemeSurfaceSettings {
     mediumScrim: normalizeNumber(surface.mediumScrim, DEFAULT_THEME_SURFACE.mediumScrim, 0, 100),
     borderRadius: normalizeNumber(surface.borderRadius, DEFAULT_THEME_SURFACE.borderRadius, 0, 40),
     borderWidth: normalizeNumber(surface.borderWidth, DEFAULT_THEME_SURFACE.borderWidth, 0, 6),
+    adminBorderWidth: normalizeNumber(
+      surface.adminBorderWidth,
+      DEFAULT_THEME_SURFACE.adminBorderWidth,
+      0,
+      6
+    ),
     blurStrength: normalizeNumber(surface.blurStrength, DEFAULT_THEME_SURFACE.blurStrength, 0, 40)
   };
 }
@@ -218,9 +231,10 @@ export function normalizeDecorativeShapes(value: unknown): DecorativeShapeSettin
     value && typeof value === "object"
       ? (value as Partial<DecorativeShapeSettings>)
       : {};
-  const preset = decorativeShapePresets.has(shapes.preset as DecorativeShapePreset)
-    ? (shapes.preset as DecorativeShapePreset)
-    : DEFAULT_DECORATIVE_SHAPES.preset;
+  const rawPreset = typeof shapes.preset === "string" ? shapes.preset : "";
+  const preset = decorativeShapePresets.has(rawPreset as DecorativeShapePreset)
+    ? (rawPreset as DecorativeShapePreset)
+    : legacyDecorativeShapePresets[rawPreset] ?? DEFAULT_DECORATIVE_SHAPES.preset;
 
   return {
     preset,
@@ -478,6 +492,7 @@ export function themeCssVariables(value: unknown) {
     "--theme-medium-scrim": `${surface.mediumScrim}%`,
     "--theme-border-radius": `${surface.borderRadius}px`,
     "--theme-border-width": `${surface.borderWidth}px`,
+    "--theme-admin-border-width": `${surface.adminBorderWidth}px`,
     "--theme-blur-strength": `${surface.blurStrength}px`,
     "--shape-primary": decorativeShapes.primaryColor,
     "--shape-secondary": decorativeShapes.secondaryColor,

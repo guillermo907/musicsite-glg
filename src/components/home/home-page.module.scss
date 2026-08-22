@@ -261,7 +261,11 @@
 :global(html[data-theme="light"]) .heroCard {
   background:
     radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--accent) 36%, transparent), transparent 24%),
-    linear-gradient(150deg, rgba(255, 255, 255, 0.82), rgba(255, 250, 240, 0.42));
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--panel-strong) 92%, var(--background)),
+      color-mix(in srgb, var(--panel) 78%, var(--background))
+    );
   box-shadow: 0 2rem 7rem rgba(62, 45, 25, 0.18);
 }
 
@@ -1367,7 +1371,11 @@
 :global(html[data-theme="light"]) .contact::before {
   background:
     radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 16rem),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 250, 240, 0.52));
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--panel-strong) 92%, var(--background)),
+      color-mix(in srgb, var(--panel) 78%, var(--background))
+    );
 }
 
 .contact p {

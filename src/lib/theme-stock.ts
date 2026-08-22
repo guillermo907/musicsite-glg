@@ -21,6 +21,7 @@ const stockThemeSnapshot: SiteTheme = normalizeThemeForStorage({
     mediumScrim: 58,
     borderRadius: 22,
     borderWidth: 0,
+    adminBorderWidth: 1,
     blurStrength: 14
   },
   decorativeShapes: {

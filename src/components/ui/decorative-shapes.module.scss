@@ -14,7 +14,6 @@
 }
 
 .root path,
-.root ellipse,
 .root line {
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -25,7 +24,7 @@
   --shape-overscan-x: clamp(4rem, 9vw, 11rem);
 
   animation: shapeDrift 20s ease-in-out infinite alternate;
-  height: 92%;
+  height: 100%;
   inset-inline: calc(50% - 50vw - var(--shape-overscan-x));
   overflow: visible;
   position: absolute;
@@ -57,13 +56,6 @@
   z-index: -1;
 }
 
-.testimonials[data-shape-preset="cadence"] {
-  --testimonial-rotation: 1.5deg;
-
-  bottom: clamp(-13rem, -10vw, -9rem);
-  height: clamp(18rem, 24vw, 25rem);
-}
-
 .testimonials[data-shape-preset="fretwork"] {
   --shape-overscan-x: clamp(8rem, 14vw, 17rem);
   --testimonial-rotation: 0deg;
@@ -80,12 +72,28 @@
   height: clamp(21rem, 30vw, 31rem);
 }
 
-.testimonials[data-shape-preset="harmonics"] {
-  --shape-overscan-x: clamp(10rem, 17vw, 22rem);
+.testimonials[data-shape-preset="refraction"] {
+  --shape-overscan-x: clamp(9rem, 16vw, 20rem);
   --testimonial-rotation: 1deg;
 
   bottom: clamp(-13rem, -10vw, -9rem);
+  height: clamp(22rem, 28vw, 29rem);
+}
+
+.testimonials[data-shape-preset="strata"] {
+  --shape-overscan-x: clamp(10rem, 17vw, 22rem);
+  --testimonial-rotation: 1.25deg;
+
+  bottom: clamp(-13rem, -10vw, -9rem);
   height: clamp(22rem, 29vw, 30rem);
+}
+
+.testimonials[data-shape-preset="silk"] {
+  --shape-overscan-x: clamp(9rem, 15vw, 20rem);
+  --testimonial-rotation: -0.75deg;
+
+  bottom: clamp(-14rem, -11vw, -10rem);
+  height: clamp(23rem, 30vw, 31rem);
 }
 
 .preview {
@@ -96,7 +104,7 @@
 
 .compact {
   background:
-    radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--shape-secondary-local) 16%, transparent), transparent 42%),
+    radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--shape-theme-secondary-local) 16%, transparent), transparent 42%),
     rgba(255, 255, 255, 0.025);
   border-radius: 14px;
   height: 9rem;
@@ -111,158 +119,158 @@
   width: 125%;
 }
 
-.natural .bloom {
-  opacity: 0.2;
-  stroke-width: 118;
-}
-
-.natural .band {
-  mix-blend-mode: screen;
-  opacity: 0.72;
-  stroke-width: 54;
-}
-
-.natural .core {
-  opacity: 0.92;
-  stroke-width: 3;
-}
-
-.natural .signal {
-  opacity: 0.42;
-  stroke-dasharray: 3 11;
-  stroke-width: 2;
-}
-
-.cadence > path:first-child {
-  opacity: 0.78;
-  stroke-width: 28;
-}
-
-.cadence > path:nth-child(2) {
-  opacity: 0.48;
-  stroke-dasharray: 4 13;
-  stroke-width: 3;
-}
-
-.cadence > path:nth-child(3) {
-  opacity: 0.28;
-  stroke-width: 1.5;
-}
-
-.fretwork > path:first-child {
-  opacity: 0.55;
-  stroke-width: 9;
-}
-
-.fretwork > path:nth-child(2) {
-  opacity: 0.35;
-  stroke-width: 2;
-}
-
-.fretwork > path:nth-child(3) {
-  opacity: 0.9;
-  stroke-width: 4;
-}
-
 .radiance,
-.harmonics {
+.fretwork,
+.refraction,
+.strata,
+.silk {
   transform-box: fill-box;
   transform-origin: center;
 }
 
 .radianceBloom {
-  opacity: 0.62;
+  opacity: 0.38;
+  stroke-width: 190;
 }
 
 .radianceFine line {
-  stroke-width: 1.15;
+  stroke-width: 1.1;
 }
 
 .radianceBright line {
+  opacity: 0.8;
+  stroke-width: 3.1;
+}
+
+.fretwork > path:first-child {
+  opacity: 0.62;
+  stroke-width: 8;
+}
+
+.fretwork > path:nth-child(2) {
+  opacity: 0.42;
+  stroke-width: 2;
+}
+
+.fretwork > path:nth-child(3) {
+  opacity: 0.72;
+  stroke-width: 3.4;
+}
+
+.refraction > path:not(.prismBloom):not(.prismSeams) {
+  mix-blend-mode: screen;
+  opacity: 0.13;
+}
+
+.prismBloom {
+  opacity: 0.16;
+}
+
+.prismSeams {
   opacity: 0.76;
-  stroke-width: 3.2;
+  stroke-width: 2.6;
 }
 
-.radianceSignals circle {
-  opacity: 0.78;
-}
-
-.harmonicBloom {
+.counterpointBloom {
   opacity: 0.14;
-  stroke-width: 92;
+  stroke-width: 104;
 }
 
-.harmonicField path {
-  opacity: 0.34;
-  stroke-width: 1.25;
+.counterpointUpper path {
+  opacity: 0.45;
+  stroke-width: 1.35;
 }
 
-.harmonicField path:nth-child(3n) {
-  opacity: 0.5;
-  stroke-dasharray: 2 10;
-  stroke-width: 1.7;
+.counterpointUpper path:nth-child(4n + 1) {
+  opacity: 0.86;
+  stroke-width: 3.5;
 }
 
-.harmonicFundamentals path {
-  opacity: 0.82;
-  stroke-width: 4.2;
+.counterpointLower path {
+  opacity: 0.28;
+  stroke-width: 1.1;
 }
 
-.harmonicNodes circle {
-  opacity: 0.76;
+.auroraBloom {
+  opacity: 0.18;
+  stroke-width: 154;
+}
+
+.auroraVeil {
+  mix-blend-mode: screen;
+  opacity: 0.2;
+  stroke-width: 48;
+}
+
+.auroraDominant {
+  mix-blend-mode: screen;
+  opacity: 0.58;
+  stroke-width: 70;
+}
+
+.auroraTrace {
+  opacity: 0.38;
+  stroke-width: 1.4;
 }
 
 .services .radiance {
   transform: translate(-2%, -18%) scale(1.08);
 }
 
-.services .harmonics {
-  transform: translateY(-8%) scale(1.06, 0.9);
+.services .fretwork {
+  transform: translateY(-22%) scale(1.08, 0.86);
+}
+
+.services .refraction {
+  transform: translate(-3%, -16%) scale(1.08, 0.8);
+}
+
+.services .strata {
+  transform: translateY(-8%) scale(1.06, 0.88);
+}
+
+.services .silk {
+  transform: translateY(-12%) scale(1.08, 0.82);
 }
 
 .testimonials .radiance {
   transform: translate(-2%, -4%) scale(1.06);
 }
 
-.testimonials .harmonics {
+.testimonials .fretwork {
+  transform: translateY(-2%) scale(1.08, 0.94);
+}
+
+.testimonials .refraction {
+  transform: translate(-2%, -3%) scale(-1.08, 0.92);
+}
+
+.testimonials .strata {
   transform: translateY(-4%) scale(1.08, 0.92);
+}
+
+.testimonials .silk {
+  transform: translateY(-5%) scale(-1.08, 0.94);
 }
 
 .compact .radiance {
   transform: translate(-3%, -5%) scale(1.14);
 }
 
-.compact .harmonics {
+.compact .fretwork {
+  transform: translateY(-2%) scale(1.08, 0.96);
+}
+
+.compact .refraction {
+  transform: translate(-2%, -3%) scale(1.1, 0.94);
+}
+
+.compact .strata {
   transform: translateY(-2%) scale(1.1, 1.04);
 }
 
-.services .natural .bloom,
-.testimonials .natural .bloom {
-  opacity: 0.16;
-  stroke-width: 72;
-}
-
-.services .natural .band,
-.testimonials .natural .band {
-  opacity: 0.5;
-  stroke-width: 28;
-}
-
-.compact .bloom,
-.preview .bloom {
-  opacity: 0.08;
-  stroke-width: 46;
-}
-
-.compact .band,
-.preview .band {
-  opacity: 0.56;
-  stroke-width: 20;
-}
-
-.compact .core,
-.preview .core {
-  stroke-width: 2;
+.compact .silk {
+  transform: translateY(-3%) scale(1.08, 0.98);
 }
 
 @media (max-width: 620px) {
@@ -271,16 +279,6 @@
 
     height: 104%;
     top: -3%;
-  }
-
-  .gallery .natural .bloom {
-    opacity: 0.16;
-    stroke-width: 84;
-  }
-
-  .gallery .natural .band {
-    opacity: 0.62;
-    stroke-width: 34;
   }
 
   .services {
@@ -297,11 +295,6 @@
     height: 15rem;
   }
 
-  .testimonials[data-shape-preset="cadence"] {
-    bottom: -6.5rem;
-    height: 14rem;
-  }
-
   .testimonials[data-shape-preset="fretwork"] {
     --shape-overscan-x: 6rem;
 
@@ -310,7 +303,9 @@
   }
 
   .testimonials[data-shape-preset="radiance"],
-  .testimonials[data-shape-preset="harmonics"] {
+  .testimonials[data-shape-preset="refraction"],
+  .testimonials[data-shape-preset="strata"],
+  .testimonials[data-shape-preset="silk"] {
     --shape-overscan-x: 6.5rem;
 
     bottom: -7rem;
@@ -318,7 +313,9 @@
   }
 
   .radianceFine line:nth-child(even),
-  .harmonicField path:nth-child(even) {
+  .counterpointUpper path:nth-child(even),
+  .counterpointLower path:nth-child(even),
+  .auroraVeil:nth-of-type(even) {
     display: none;
   }
 
@@ -326,9 +323,10 @@
     stroke-width: 2.4;
   }
 
-  .harmonicBloom {
+  .prismBloom,
+  .counterpointBloom,
+  .auroraBloom {
     opacity: 0.1;
-    stroke-width: 68;
   }
 }
 

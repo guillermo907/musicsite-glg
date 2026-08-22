@@ -32,14 +32,22 @@ export function buildPreviewThemeMapping(theme: unknown, mode: "dark" | "light")
   };
 }
 
-export function buildPreviewThemeStyle(theme: unknown, mode: "dark" | "light") {
+export function buildPreviewThemeStyle(
+  theme: unknown,
+  mode: "dark" | "light"
+): Record<string, string> {
   const stored = normalizeThemeForStorage(theme);
   const normalized = normalizeSiteTheme(stored);
   const active = mode === "dark" ? normalized : normalized.light;
   const variables = themeCssVariables(stored);
+  const previewVariables = Object.fromEntries(
+    Object.entries(variables).filter(
+      ([property]) => property !== "--theme-admin-border-width"
+    )
+  );
 
   return {
-    ...variables,
+    ...previewVariables,
     "--accent": active.accent,
     "--accent-alt": active.accentAlt,
     "--background": active.background,

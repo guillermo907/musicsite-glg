@@ -11,11 +11,19 @@ type VideoShowcaseProps = {
   intro: string;
   label: string;
   locale: SiteLocale;
+  onVideoPlay: (videoId: string) => void;
   title: string;
   videos: ShowcaseVideo[];
 };
 
-export function VideoShowcase({ intro, label, locale, title, videos }: VideoShowcaseProps) {
+export function VideoShowcase({
+  intro,
+  label,
+  locale,
+  onVideoPlay,
+  title,
+  videos,
+}: VideoShowcaseProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [playbackError, setPlaybackError] = useState(false);
 
@@ -23,31 +31,36 @@ export function VideoShowcase({ intro, label, locale, title, videos }: VideoShow
 
   const safeIndex = Math.min(activeIndex, videos.length - 1);
   const activeVideo = videos[safeIndex];
-  const contextLinks = getVideoContextLinks(activeVideo);
-  const embedUrl = activeVideo.sourceType === "youtube"
-    ? getYouTubeEmbedUrl(activeVideo.url)
-    : null;
-  const errorCopy = locale === "es"
-    ? {
-        invalid: "El enlace de YouTube no es válido.",
-        load: "No fue posible cargar esta presentación.",
-        open: "Abrir el video directamente"
-      }
-    : {
-        invalid: "This YouTube link is not valid.",
-        load: "This performance could not be loaded.",
-        open: "Open the video directly"
-      };
 
   function selectVideo(index: number) {
     setPlaybackError(false);
     setActiveIndex(index);
+    onVideoPlay(videos[index].id);
   }
+
+  const contextLinks = getVideoContextLinks(activeVideo);
+  const embedUrl =
+    activeVideo.sourceType === "youtube"
+      ? getYouTubeEmbedUrl(activeVideo.url)
+      : null;
+  const errorCopy =
+    locale === "es"
+      ? {
+          invalid: "El enlace de YouTube no es válido.",
+          load: "No fue posible cargar esta presentación.",
+          open: "Abrir el video directamente",
+        }
+      : {
+          invalid: "This YouTube link is not valid.",
+          load: "This performance could not be loaded.",
+          open: "Open the video directly",
+        };
 
   return (
     <section
       aria-labelledby="performance-showcase-title"
       className={styles.showcase}
+      data-analytics-section="events"
       data-testid="video-showcase"
       id="performances"
     >
@@ -82,7 +95,9 @@ export function VideoShowcase({ intro, label, locale, title, videos }: VideoShow
                 preload="metadata"
               >
                 <source src={activeVideo.url} type="video/mp4" />
-                <a href={activeVideo.url}>{errorCopy.open}: {activeVideo.title}</a>
+                <a href={activeVideo.url}>
+                  {errorCopy.open}: {activeVideo.title}
+                </a>
               </video>
             ) : embedUrl ? (
               <iframe
@@ -103,19 +118,32 @@ export function VideoShowcase({ intro, label, locale, title, videos }: VideoShow
 
           <div className={styles.nowPlaying} aria-live="polite">
             <span>
-              {String(safeIndex + 1).padStart(2, "0")} / {String(videos.length).padStart(2, "0")}
+              {String(safeIndex + 1).padStart(2, "0")} /{" "}
+              {String(videos.length).padStart(2, "0")}
             </span>
             <div>
-              <p>{activeVideo.eyebrow}{activeVideo.duration ? ` · ${activeVideo.duration}` : ""}</p>
+              <p>
+                {activeVideo.eyebrow}
+                {activeVideo.duration ? ` · ${activeVideo.duration}` : ""}
+              </p>
               <h3>{activeVideo.title}</h3>
               <p>{activeVideo.description}</p>
               {contextLinks.length > 0 ? (
                 <div
-                  aria-label={locale === "es" ? "Créditos de la presentación" : "Performance credits"}
+                  aria-label={
+                    locale === "es"
+                      ? "Créditos de la presentación"
+                      : "Performance credits"
+                  }
                   className={styles.credits}
                 >
                   {contextLinks.map((link) => (
-                    <a href={link.url} key={link.url} target="_blank" rel="noreferrer">
+                    <a
+                      href={link.url}
+                      key={link.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       {link.label}
                       <ArrowUpRightIcon />
                     </a>
@@ -126,10 +154,16 @@ export function VideoShowcase({ intro, label, locale, title, videos }: VideoShow
           </div>
         </div>
 
-        <div className={styles.rail} aria-label={`${label} playlist`} role="group">
+        <div
+          className={styles.rail}
+          aria-label={`${label} playlist`}
+          role="group"
+        >
           {videos.map((video, index) => {
             const posterStyle = video.poster
-              ? ({ "--showcase-poster": `url("${escapeCssUrl(video.poster)}")` } as CSSProperties)
+              ? ({
+                  "--showcase-poster": `url("${escapeCssUrl(video.poster)}")`,
+                } as CSSProperties)
               : undefined;
 
             return (
@@ -145,7 +179,10 @@ export function VideoShowcase({ intro, label, locale, title, videos }: VideoShow
               >
                 <span className={styles.railPoster} aria-hidden="true" />
                 <span className={styles.railCopy}>
-                  <small>{String(index + 1).padStart(2, "0")}{video.duration ? ` · ${video.duration}` : ""}</small>
+                  <small>
+                    {String(index + 1).padStart(2, "0")}
+                    {video.duration ? ` · ${video.duration}` : ""}
+                  </small>
                   <strong>{video.title}</strong>
                   <span>{video.eyebrow}</span>
                 </span>

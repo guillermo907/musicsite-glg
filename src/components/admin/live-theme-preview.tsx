@@ -90,6 +90,7 @@ export function LiveThemePreview({ content, contentStatus, mode, theme }: LiveTh
           label="Desktop"
           viewport="desktop"
           mapping={mapping}
+          shapePalette={active}
           shapeSettings={stored.decorativeShapes}
           viewModel={viewModel}
         />
@@ -97,6 +98,7 @@ export function LiveThemePreview({ content, contentStatus, mode, theme }: LiveTh
           label="Tablet"
           viewport="tablet"
           mapping={mapping}
+          shapePalette={active}
           shapeSettings={stored.decorativeShapes}
           viewModel={viewModel}
         />
@@ -104,6 +106,7 @@ export function LiveThemePreview({ content, contentStatus, mode, theme }: LiveTh
           label="Mobile"
           viewport="mobile"
           mapping={mapping}
+          shapePalette={active}
           shapeSettings={stored.decorativeShapes}
           viewModel={viewModel}
         />
@@ -115,12 +118,14 @@ export function LiveThemePreview({ content, contentStatus, mode, theme }: LiveTh
 function PreviewDevice({
   label,
   mapping,
+  shapePalette,
   shapeSettings,
   viewModel,
   viewport
 }: {
   label: string;
   mapping: Record<string, string>;
+  shapePalette: { accent: string; accentAlt: string; foreground: string };
   shapeSettings: SiteTheme["decorativeShapes"];
   viewModel: HomeViewModel;
   viewport: "desktop" | "tablet" | "mobile";
@@ -170,6 +175,7 @@ function PreviewDevice({
         <div className={styles.sampleLower}>
           <DecorativeShapes
             className={styles.sampleTestimonialRibbon}
+            palette={shapePalette}
             placement="preview"
             settings={shapeSettings}
           />
