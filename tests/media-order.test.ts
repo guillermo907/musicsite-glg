@@ -4,9 +4,17 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { getSiteContent, saveSiteContent } from "../src/lib/content";
+import {
+  getSiteContent,
+  normalizeSiteContent,
+  saveSiteContent,
+} from "../src/lib/content";
 import { defaultContent } from "../src/lib/default-content";
-import { moveItem } from "../src/lib/media-order";
+import {
+  buildHomeViewModel,
+  getLocalizedSiteCopy,
+} from "../src/lib/home-view-model";
+import { moveItem, moveSiteVideos } from "../src/lib/media-order";
 import {
   createGalleryItemFromAsset,
   HOMEPAGE_PHOTO_LIMIT,
@@ -77,6 +85,94 @@ test("video and gallery order survive save and reload in both languages", async 
   }
 });
 
+test("admin video reorder survives form serialization, server normalization, reload, and public locale selection", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "guitar-admin-video-order-"));
+  const contentPath = join(directory, "site-content.json");
+  const previousPath = process.env.SITE_CONTENT_FILE;
+  process.env.SITE_CONTENT_FILE = contentPath;
+
+  const englishBefore = getLocalizedSiteCopy(defaultContent, "en").videos;
+  const spanishBefore = getLocalizedSiteCopy(defaultContent, "es").videos;
+  const expectedOrder = moveItem(
+    spanishBefore.map((video) => video.id),
+    2,
+    0,
+  );
+  const englishMetadata = new Map(
+    englishBefore.map((video) => [
+      video.id,
+      [video.title, video.description, video.eyebrow],
+    ]),
+  );
+  const spanishMetadata = new Map(
+    spanishBefore.map((video) => [
+      video.id,
+      [video.title, video.description, video.eyebrow],
+    ]),
+  );
+
+  const adminDraft = moveSiteVideos(defaultContent, "es", 2, 0);
+
+  // Mirrors the hidden form payload and the content-preserving portion of
+  // saveSiteContentAction without coupling the test to authentication.
+  const serializedPayload = JSON.stringify(adminDraft);
+  const parsed = normalizeSiteContent(JSON.parse(serializedPayload));
+  const current = normalizeSiteContent(defaultContent);
+  const actionResult = normalizeSiteContent({
+    ...parsed,
+    theme: current.theme,
+    themeHistory: current.themeHistory,
+  });
+
+  try {
+    await saveSiteContent(actionResult);
+    const reloaded = await getSiteContent();
+    const englishHomepage = buildHomeViewModel(reloaded, "en");
+    const spanishHomepage = buildHomeViewModel(reloaded, "es");
+
+    assert.deepEqual(
+      reloaded.videos.map((video) => video.id),
+      expectedOrder,
+    );
+    assert.deepEqual(
+      reloaded.locales?.es?.videos?.map((video) => video.id),
+      expectedOrder,
+    );
+    assert.deepEqual(
+      englishHomepage.localized.videos.map((video) => video.id),
+      expectedOrder,
+    );
+    assert.deepEqual(
+      spanishHomepage.localized.videos.map((video) => video.id),
+      expectedOrder,
+    );
+    assert.deepEqual(
+      new Map(
+        englishHomepage.localized.videos.map((video) => [
+          video.id,
+          [video.title, video.description, video.eyebrow],
+        ]),
+      ),
+      englishMetadata,
+    );
+    assert.deepEqual(
+      new Map(
+        spanishHomepage.localized.videos.map((video) => [
+          video.id,
+          [video.title, video.description, video.eyebrow],
+        ]),
+      ),
+      spanishMetadata,
+    );
+    assert.equal(englishHomepage.previewVideo.id, expectedOrder[0]);
+    assert.equal(spanishHomepage.previewVideo.id, expectedOrder[0]);
+  } finally {
+    if (previousPath === undefined) delete process.env.SITE_CONTENT_FILE;
+    else process.env.SITE_CONTENT_FILE = previousPath;
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("admin media ordering is accessible and drives homepage array order", () => {
   const admin = readFileSync(
     new URL("../src/components/admin/admin-dashboard.tsx", import.meta.url),
@@ -118,6 +214,17 @@ test("admin media ordering is accessible and drives homepage array order", () =>
   assert.match(admin, /type="button"/);
   assert.match(admin, /disabled=\{index === 0\}/);
   assert.match(admin, /disabled=\{index === items\.length - 1\}/);
+  assert.match(
+    admin,
+    /function moveVideo\(fromIndex: number, toIndex: number\) \{[\s\S]*?updateContent\(\(current\) =>[\s\S]*?moveSiteVideos\(current, contentLocale, fromIndex, toIndex\)/,
+  );
+  assert.match(
+    admin,
+    /onSubmit=\{\(\) => \{[\s\S]*?payloadRef\.current\.value = JSON\.stringify\(contentRef\.current\)/,
+  );
+  assert.match(admin, /onDrop=\{\(event\) => \{[\s\S]*?move\(item, draggedIndex, index\)/);
+  assert.match(admin, /onClick=\{\(\) => move\(item, index, index - 1\)\}/);
+  assert.match(admin, /onClick=\{\(\) => move\(item, index, index \+ 1\)\}/);
   assert.match(adminStyles, /\.editorSectionPerformance[\s\S]*?var\(--admin-accent-alt\)/);
   assert.match(adminStyles, /\.editorSectionPhotography[\s\S]*?var\(--admin-accent\)/);
   assert.match(

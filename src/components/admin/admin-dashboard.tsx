@@ -23,7 +23,7 @@ import {
   getLocalizedSiteCopy,
   updateLocalizedSiteCopy,
 } from "@/lib/home-view-model";
-import { moveItem } from "@/lib/media-order";
+import { moveItem, moveSiteVideos } from "@/lib/media-order";
 import {
   loadAdminMedia,
   uploadAdminMedia,
@@ -203,7 +203,9 @@ export function AdminDashboard({
   }
 
   function moveVideo(fromIndex: number, toIndex: number) {
-    updateCopy("videos", moveItem(activeCopy.videos, fromIndex, toIndex));
+    updateContent((current) =>
+      moveSiteVideos(current, contentLocale, fromIndex, toIndex),
+    );
   }
 
   function appendUploadedVideo(asset: AdminMediaAsset) {
@@ -607,7 +609,6 @@ export function AdminDashboard({
             <EditorSection title="Selected performances" tone="performance" wide>
               <VideoOrderManager
                 items={activeCopy.videos}
-                locale={contentLocale}
                 onMove={moveVideo}
                 onUploadComplete={appendUploadedVideo}
                 onUploadStateChange={(busy) => setUploadBusy("video", busy)}
@@ -728,13 +729,11 @@ function EditorSection({
 
 function VideoOrderManager({
   items,
-  locale,
   onMove,
   onUploadComplete,
   onUploadStateChange,
 }: {
   items: ShowcaseVideo[];
-  locale: SiteLocale;
   onMove: (fromIndex: number, toIndex: number) => void;
   onUploadComplete: (asset: AdminMediaAsset) => void;
   onUploadStateChange: (busy: boolean) => void;
@@ -768,8 +767,7 @@ function VideoOrderManager({
           </p>
         </div>
         <strong>
-          {items.length.toString().padStart(2, "0")} public ·{" "}
-          {locale === "es" ? "Spanish order" : "English order"}
+          {items.length.toString().padStart(2, "0")} public · shared order
         </strong>
       </header>
 
