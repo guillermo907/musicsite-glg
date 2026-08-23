@@ -103,6 +103,37 @@
   "videoUrl": "https://www.youtube.com/watch?v=AZGrF-8FmM4",
   "videos": [
     {
+      "id": "guillermo-freedom-chaser",
+      "sourceType": "youtube",
+      "eyebrow": "Original composition · Guillermo López",
+      "duration": "3:24",
+      "title": "Freedom Chaser · An original by Guillermo López",
+      "description": "An original composition by Guillermo López that reveals his voice beyond interpretation: an atmospheric, contemporary piece for cultural programs, curated presentations, and events looking for music with its own identity.",
+      "url": "https://www.youtube.com/watch?v=AZGrF-8FmM4",
+      "poster": "https://i.ytimg.com/vi/AZGrF-8FmM4/hqdefault.jpg",
+      "contextLabel": "More original music on YouTube",
+      "contextUrl": "https://www.youtube.com/@comando9072",
+      "contextLinks": []
+    },
+    {
+      "id": "eryka-lua-alicia-keys",
+      "sourceType": "mp4",
+      "eyebrow": "Vocal collaboration · Eryka Lua",
+      "duration": "3:50",
+      "title": "With Eryka Lua · If I Ain’t Got You",
+      "description": "Eryka Lua and Guillermo perform Alicia Keys’ “If I Ain’t Got You” in a voice-led arrangement with warm electric guitar. An elegant fit for dinners, ceremonies, and receptions that call for emotion without excess volume.",
+      "url": "/videos/eryka-lua-if-i-aint-got-you.mp4",
+      "poster": "/videos/eryka-lua-if-i-aint-got-you.jpg",
+      "contextLabel": "Visit Eryka Lua",
+      "contextUrl": "https://www.facebook.com/eryka.lua",
+      "contextLinks": [
+        {
+          "label": "Eryka Lua · Instagram",
+          "url": "https://www.instagram.com/eryka.lua/"
+        }
+      ]
+    },
+    {
       "id": "jazzual-sheriff",
       "sourceType": "mp4",
       "eyebrow": "Jazzual · live ensemble",
@@ -127,24 +158,6 @@
       "contextLabel": "Musicast Gio · Instagram",
       "contextUrl": "https://www.instagram.com/erickgio27/?hl=en",
       "contextLinks": []
-    },
-    {
-      "id": "eryka-lua-alicia-keys",
-      "sourceType": "mp4",
-      "eyebrow": "Vocal collaboration · Eryka Lua",
-      "duration": "3:50",
-      "title": "With Eryka Lua · If I Ain’t Got You",
-      "description": "Eryka Lua and Guillermo perform Alicia Keys’ “If I Ain’t Got You” in a voice-led arrangement with warm electric guitar. An elegant fit for dinners, ceremonies, and receptions that call for emotion without excess volume.",
-      "url": "/videos/eryka-lua-if-i-aint-got-you.mp4",
-      "poster": "/videos/eryka-lua-if-i-aint-got-you.jpg",
-      "contextLabel": "Visit Eryka Lua",
-      "contextUrl": "https://www.facebook.com/eryka.lua",
-      "contextLinks": [
-        {
-          "label": "Eryka Lua · Instagram",
-          "url": "https://www.instagram.com/eryka.lua/"
-        }
-      ]
     },
     {
       "id": "jazzual-chameleon",
@@ -183,19 +196,6 @@
       "poster": "/videos/jazzual-live-blues.jpg",
       "contextLabel": "Discover Jazzual",
       "contextUrl": "https://www.facebook.com/search/top?q=jazzual",
-      "contextLinks": []
-    },
-    {
-      "id": "guillermo-freedom-chaser",
-      "sourceType": "youtube",
-      "eyebrow": "Original composition · Guillermo López",
-      "duration": "3:24",
-      "title": "Freedom Chaser · An original by Guillermo López",
-      "description": "An original composition by Guillermo López that reveals his voice beyond interpretation: an atmospheric, contemporary piece for cultural programs, curated presentations, and events looking for music with its own identity.",
-      "url": "https://www.youtube.com/watch?v=AZGrF-8FmM4",
-      "poster": "https://i.ytimg.com/vi/AZGrF-8FmM4/hqdefault.jpg",
-      "contextLabel": "More original music on YouTube",
-      "contextUrl": "https://www.youtube.com/@comando9072",
       "contextLinks": []
     },
     {
@@ -276,7 +276,7 @@
       "blurStrength": 14
     },
     "decorativeShapes": {
-      "preset": "silk",
+      "preset": "fretwork",
       "primaryColor": "#3f32f5",
       "secondaryColor": "#c84692",
       "intensity": 58
@@ -291,8 +291,8 @@
   },
   "themeHistory": [
     {
-      "id": "theme-20260822193301700-11ppu4w",
-      "savedAt": "2026-08-22T19:33:01.700Z",
+      "id": "theme-20260823003542518-ztkj5x",
+      "savedAt": "2026-08-23T00:35:42.518Z",
       "theme": {
         "accent": "#83c982",
         "accentAlt": "#5a32ec",
@@ -306,7 +306,7 @@
           "mediumScrim": 58,
           "borderRadius": 22,
           "borderWidth": 0,
-          "adminBorderWidth": 1,
+          "adminBorderWidth": 0,
           "blurStrength": 14
         },
         "decorativeShapes": {
@@ -325,8 +325,8 @@
       }
     },
     {
-      "id": "theme-20260822053656609-ztkj5x",
-      "savedAt": "2026-08-22T05:36:56.609Z",
+      "id": "theme-20260822193301700-11ppu4w",
+      "savedAt": "2026-08-22T19:33:01.700Z",
       "theme": {
         "accent": "#83c982",
         "accentAlt": "#5a32ec",
@@ -340,7 +340,7 @@
           "mediumScrim": 58,
           "borderRadius": 22,
           "borderWidth": 0,
-          "adminBorderWidth": 0,
+          "adminBorderWidth": 1,
           "blurStrength": 14
         },
         "decorativeShapes": {
