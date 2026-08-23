@@ -11,7 +11,9 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "tsx --test tests/**/*.test.ts",
-    "export:vercel": "tsx scripts/export-vercel-data.ts"
+    "export:vercel": "tsx scripts/export-vercel-data.ts",
+    "deploy-vercel": "bash scripts/sync-deploy-branch.sh codex/deploy-vercel",
+    "deploy-oracle": "bash scripts/sync-deploy-branch.sh codex/deploy-oracle"
   },
   "dependencies": {
     "@vercel/blob": "^2.3.3",
