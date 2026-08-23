@@ -30,7 +30,7 @@ export function uploadAdminMedia(
   file: File,
   onProgress: UploadProgress,
 ): Promise<AdminMediaAsset> {
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NEXT_PUBLIC_STORAGE_DRIVER === "vercel-blob") {
     return uploadDirectlyToBlob(file, onProgress);
   }
 

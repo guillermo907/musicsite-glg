@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { head, put } from "@vercel/blob";
@@ -7,6 +8,7 @@ import { normalizeThemeForStorage } from "./theme-contrast";
 import { createLegacyShowcaseVideo, normalizeShowcaseVideos } from "./video";
 import { normalizeWhatsAppUrl } from "./contact";
 import type { ShowcaseVideo, SiteContent, SiteTheme, ThemeRevision } from "./types";
+import { usesVercelBlobStorage } from "./storage-driver";
 
 const blobKey = "site-content.json";
 const currentVideoShowcaseVersion = 5;
@@ -128,13 +130,14 @@ function upgradeVersionFourVideoCredits(
 }
 
 function getContentPath() {
-  const testPath =
-    process.env.NODE_ENV !== "production" ? process.env.SITE_CONTENT_FILE?.trim() : "";
-  return testPath ? path.resolve(testPath) : path.join(process.cwd(), "data", "site-content.json");
+  const configuredPath = process.env.SITE_CONTENT_FILE?.trim();
+  return configuredPath
+    ? path.resolve(configuredPath)
+    : path.join(process.cwd(), "data", "site-content.json");
 }
 
 function shouldUseBlobStorage() {
-  return process.env.NODE_ENV === "production" && Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+  return usesVercelBlobStorage();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -370,8 +373,15 @@ async function writeSiteContentDocument(content: Record<string, unknown>) {
   }
 
   const contentPath = getContentPath();
+  const temporaryPath = `${contentPath}.${process.pid}.${randomUUID()}.tmp`;
   await fs.mkdir(path.dirname(contentPath), { recursive: true });
-  await fs.writeFile(contentPath, `${JSON.stringify(content, null, 2)}\n`, "utf8");
+  await fs.writeFile(temporaryPath, `${JSON.stringify(content, null, 2)}\n`, "utf8");
+  try {
+    await fs.rename(temporaryPath, contentPath);
+  } catch (error) {
+    await fs.rm(temporaryPath, { force: true });
+    throw error;
+  }
 }
 
 export async function saveSiteContent(content: SiteContent) {

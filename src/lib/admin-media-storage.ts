@@ -12,6 +12,7 @@ import {
   type AdminMediaKind,
   type ValidatedMediaUpload,
 } from "./media-upload-validation";
+import { usesVercelBlobStorage } from "./storage-driver";
 
 const MEDIA_LIBRARY_BLOB_PATH = "admin-media/library.json";
 const MAX_LIBRARY_WRITE_ATTEMPTS = 4;
@@ -43,7 +44,7 @@ export async function storeAdminMedia(
   const filename = `${id}-${safeName}.${upload.extension}`;
   const date = now.toISOString().slice(0, 10);
   const pathname = `uploads/${upload.kind}s/${date}/${filename}`;
-  const url = usesBlobStorage()
+  const url = usesVercelBlobStorage()
     ? await writeBlobAsset(pathname, upload)
     : await writeLocalAsset(pathname, upload.bytes);
   const asset: AdminMediaAsset = {
@@ -68,6 +69,19 @@ export async function listAdminMedia(): Promise<AdminMediaAsset[]> {
 }
 
 export async function registerAdminMedia(asset: AdminMediaAsset) {
+  if (!usesVercelBlobStorage()) {
+    return withLocalLibraryLock(async () => {
+      const current = await readMediaLibrary();
+      const existing = current.assets.find(
+        (candidate) =>
+          candidate.id === asset.id || candidate.pathname === asset.pathname,
+      );
+      if (existing) return { ...existing };
+      await writeMediaLibrary([...current.assets, asset], null);
+      return { ...asset };
+    });
+  }
+
   for (let attempt = 0; attempt < MAX_LIBRARY_WRITE_ATTEMPTS; attempt += 1) {
     const current = await readMediaLibrary();
     const existing = current.assets.find(
@@ -81,7 +95,7 @@ export async function registerAdminMedia(asset: AdminMediaAsset) {
       return { ...asset };
     } catch (error) {
       if (
-        usesBlobStorage() &&
+        usesVercelBlobStorage() &&
         error instanceof BlobPreconditionFailedError &&
         attempt < MAX_LIBRARY_WRITE_ATTEMPTS - 1
       ) {
@@ -92,10 +106,6 @@ export async function registerAdminMedia(asset: AdminMediaAsset) {
   }
 
   throw new Error("Media library could not be updated.");
-}
-
-function usesBlobStorage() {
-  return process.env.NODE_ENV === "production";
 }
 
 function getLocalPublicDirectory() {
@@ -142,7 +152,7 @@ async function writeLocalAsset(pathname: string, bytes: Uint8Array) {
 }
 
 async function readMediaLibrary(): Promise<MediaLibraryDocument> {
-  if (!usesBlobStorage()) {
+  if (!usesVercelBlobStorage()) {
     try {
       const raw = await fs.readFile(getLocalLibraryPath(), "utf8");
       return { assets: parseMediaLibrary(JSON.parse(raw)), etag: null };
@@ -170,7 +180,7 @@ async function readMediaLibrary(): Promise<MediaLibraryDocument> {
 async function writeMediaLibrary(assets: AdminMediaAsset[], etag: string | null) {
   const document = JSON.stringify({ version: 1, assets }, null, 2);
 
-  if (usesBlobStorage()) {
+  if (usesVercelBlobStorage()) {
     await put(MEDIA_LIBRARY_BLOB_PATH, document, {
       access: "public",
       addRandomSuffix: false,
@@ -215,4 +225,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isMissingFile(error: unknown) {
   return isRecord(error) && error.code === "ENOENT";
+}
+
+let localLibraryQueue = Promise.resolve();
+
+async function withLocalLibraryLock<T>(task: () => Promise<T>): Promise<T> {
+  const previous = localLibraryQueue;
+  let release: () => void = () => undefined;
+  localLibraryQueue = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await previous;
+  try {
+    return await task();
+  } finally {
+    release();
+  }
 }

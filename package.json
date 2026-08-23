@@ -10,7 +10,8 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "test": "tsx --test tests/**/*.test.ts"
+    "test": "tsx --test tests/**/*.test.ts",
+    "export:vercel": "tsx scripts/export-vercel-data.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.3.3",

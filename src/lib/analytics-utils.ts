@@ -13,15 +13,12 @@ import {
   writeLocalAnalyticsJson,
 } from "./analytics-local-storage";
 import { parseAnalyticsEvent } from "./analytics-validation";
+import { usesVercelBlobStorage } from "./storage-driver";
 
 type AnalyticsJsonDocument = {
   data: unknown;
   etag: string;
 };
-
-function usesBlobStorage() {
-  return process.env.NODE_ENV === "production";
-}
 
 function getLocalAnalyticsDirectory() {
   const configuredDirectory = process.env.ANALYTICS_DATA_DIR?.trim();
@@ -33,7 +30,7 @@ function getLocalAnalyticsDirectory() {
 async function readJsonBlob(
   pathname: string,
 ): Promise<AnalyticsJsonDocument | null> {
-  if (!usesBlobStorage()) {
+  if (!usesVercelBlobStorage()) {
     return readLocalAnalyticsJson(getLocalAnalyticsDirectory(), pathname);
   }
 
@@ -59,7 +56,7 @@ async function writeJsonBlob(
   data: unknown,
   previousDocument: AnalyticsJsonDocument | null,
 ) {
-  if (!usesBlobStorage()) {
+  if (!usesVercelBlobStorage()) {
     await writeLocalAnalyticsJson(getLocalAnalyticsDirectory(), pathname, data);
     return;
   }
@@ -147,6 +144,21 @@ async function appendAnalyticsEventsForDate(
 ): Promise<void> {
   const key = `analytics/events-${dateStr}.json`;
 
+  if (!usesVercelBlobStorage()) {
+    await withLocalDocumentLock(key, async () => {
+      const result = await readJsonBlob(key);
+      const storedData = result?.data ?? [];
+      if (!Array.isArray(storedData)) {
+        throw new Error(`Analytics file for ${dateStr} is not an array.`);
+      }
+      const existing = storedData
+        .map(parseAnalyticsEvent)
+        .filter((event): event is AnalyticsEvent => event !== null);
+      await writeJsonBlob(key, [...existing, ...events], result);
+    });
+    return;
+  }
+
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const result = await readJsonBlob(key);
     const storedData = result?.data ?? [];
@@ -181,6 +193,17 @@ export async function saveVisitorEmail(
   visitorId: string,
   email: string,
 ): Promise<void> {
+  if (!usesVercelBlobStorage()) {
+    await withLocalDocumentLock("analytics/visitor-emails.json", async () => {
+      await saveVisitorEmailDocument(visitorId, email);
+    });
+    return;
+  }
+
+  await saveVisitorEmailDocument(visitorId, email);
+}
+
+async function saveVisitorEmailDocument(visitorId: string, email: string) {
   try {
     const result = await readJsonBlob("analytics/visitor-emails.json");
     const existing =
@@ -196,5 +219,30 @@ export async function saveVisitorEmail(
     );
   } catch (error) {
     console.warn("[Analytics storage] Visitor email mapping was not saved:", error);
+  }
+}
+
+const localDocumentQueues = new Map<string, Promise<void>>();
+
+async function withLocalDocumentLock<T>(
+  pathname: string,
+  task: () => Promise<T>,
+): Promise<T> {
+  const previous = localDocumentQueues.get(pathname) ?? Promise.resolve();
+  let release: () => void = () => undefined;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const queued = previous.then(() => current);
+  localDocumentQueues.set(pathname, queued);
+
+  await previous;
+  try {
+    return await task();
+  } finally {
+    release();
+    if (localDocumentQueues.get(pathname) === queued) {
+      localDocumentQueues.delete(pathname);
+    }
   }
 }

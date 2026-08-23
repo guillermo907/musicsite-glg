@@ -31,7 +31,7 @@ export async function POST(request: Request): Promise<Response> {
     console.log("[API] Validated events:", validatedEvents.length);
 
     if (validatedEvents.length > 0) {
-      console.log("[API] Appending events to Blob...");
+      console.log("[API] Appending events to analytics storage...");
       await appendAnalyticsEvents(validatedEvents);
       console.log("[API] Events appended successfully");
 

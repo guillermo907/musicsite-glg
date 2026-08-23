@@ -1,0 +1,9 @@
+.git
+.next
+node_modules
+.env*
+!.env.example
+!.env.oracle.example
+.local
+public/uploads
+npm-debug.log*

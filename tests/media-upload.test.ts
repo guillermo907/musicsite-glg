@@ -148,13 +148,14 @@ test("admin media endpoint is protected and keeps uploads outside site content",
   assert.match(finalize, /await requireAdmin\(\)/);
   assert.match(finalize, /mediaSignatureMatches/);
   assert.match(finalize, /registerAdminMedia/);
-  assert.match(storage, /process\.env\.NODE_ENV === "production"/);
+  assert.match(storage, /usesVercelBlobStorage/);
   assert.match(storage, /BLOB_READ_WRITE_TOKEN/);
   assert.match(storage, /admin-media\/library\.json/);
   assert.doesNotMatch(content, /admin-media\/library\.json/);
   assert.match(client, /new XMLHttpRequest\(\)/);
   assert.match(client, /formData\.set\("file", file\)/);
   assert.match(client, /@vercel\/blob\/client/);
+  assert.match(client, /NEXT_PUBLIC_STORAGE_DRIVER === "vercel-blob"/);
   assert.match(client, /multipart: rules\.kind === "video"/);
   assert.match(client, /\/api\/admin\/media\/finalize/);
 

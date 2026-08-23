@@ -16,6 +16,7 @@ import {
   type AdminMediaKind,
 } from "@/lib/media-upload-validation";
 import { isValidAdminMediaPath } from "@/lib/admin-media-path";
+import { usesVercelBlobStorage } from "@/lib/storage-driver";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
   }
 
   const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
-  if (process.env.NODE_ENV === "production" && contentType.startsWith("application/json")) {
+  if (usesVercelBlobStorage() && contentType.startsWith("application/json")) {
     return handleClientBlobUpload(request);
   }
 

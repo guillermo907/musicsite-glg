@@ -162,7 +162,7 @@ test("analytics dashboard reads through the authenticated server API", async () 
   assert.match(dashboard, /payload\.visitorEmails/);
   assert.match(dataRoute, /Cache-Control.*no-store/);
   assert.match(storage, /get\(pathname, \{ access: "public" \}\)/);
-  assert.match(storage, /process\.env\.NODE_ENV === "production"/);
+  assert.match(storage, /usesVercelBlobStorage/);
   assert.match(storage, /readLocalAnalyticsJson/);
   assert.doesNotMatch(storage, /blob\.vercelusercontent\.com/);
   assert.match(admin, /data-testid="admin-use-site-theme"/);

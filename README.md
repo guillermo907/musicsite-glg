@@ -1,5 +1,8 @@
 # Music Site
 
+Deployment notes: [DEPLOYMENTS.md](DEPLOYMENTS.md). Oracle/Docker instructions:
+[deploy/oracle/README.md](deploy/oracle/README.md).
+
 Premium musician website built with Next.js 16, TypeScript, SCSS modules, and Auth.js/NextAuth Google SSO.
 
 ## Local Setup

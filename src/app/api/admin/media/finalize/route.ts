@@ -16,6 +16,7 @@ import {
   titleFromFilename,
   type AdminMediaKind,
 } from "@/lib/media-upload-validation";
+import { usesVercelBlobStorage } from "@/lib/storage-driver";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,6 +26,10 @@ export async function POST(request: NextRequest) {
     await requireAdmin();
   } catch {
     return jsonError("Unauthorized", 401);
+  }
+
+  if (!usesVercelBlobStorage()) {
+    return jsonError("Direct Blob uploads are not enabled for this deployment.", 404);
   }
 
   try {
