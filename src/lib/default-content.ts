@@ -1,6 +1,9 @@
 import type { SiteContent } from "./types";
 
 export const defaultContent: SiteContent = {
+  analytics: {
+    trackingEnabled: true,
+  },
   siteTitle: "Guillermo Lopez Guitar",
   subtitle: "Jazz for weddings, parties, and recordings with musical judgment.",
   heroText:

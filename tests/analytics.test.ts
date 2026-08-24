@@ -18,6 +18,7 @@ import {
   sendPendingEvents,
   type AnalyticsEvent,
 } from "../src/lib/analytics";
+import { normalizeSiteContent } from "../src/lib/content";
 import {
   readLocalAnalyticsJson,
   writeLocalAnalyticsJson,
@@ -60,6 +61,15 @@ test("analytics event validation rejects malformed dimensions", () => {
   assert.equal(
     parseAnalyticsEvent({ ...events[2], duration: Number.POSITIVE_INFINITY }),
     null,
+  );
+});
+
+test("analytics tracking defaults on for legacy content and preserves an explicit opt-out", () => {
+  assert.equal(normalizeSiteContent({}).analytics.trackingEnabled, true);
+  assert.equal(
+    normalizeSiteContent({ analytics: { trackingEnabled: false } }).analytics
+      .trackingEnabled,
+    false,
   );
 });
 
@@ -138,6 +148,8 @@ test("analytics dashboard reads through the authenticated server API", async () 
     homePage,
     eventsPage,
     videoShowcase,
+    trackingRoute,
+    contentActions,
   ] = await Promise.all([
     readFile("src/components/admin/analytics-dashboard.tsx", "utf8"),
     readFile("src/app/api/analytics/data/route.ts", "utf8"),
@@ -149,6 +161,8 @@ test("analytics dashboard reads through the authenticated server API", async () 
     readFile("src/components/home/home-page.tsx", "utf8"),
     readFile("src/components/home/events-page.tsx", "utf8"),
     readFile("src/components/home/video-showcase.tsx", "utf8"),
+    readFile("src/app/api/analytics/track/route.ts", "utf8"),
+    readFile("src/app/actions/site-content.ts", "utf8"),
   ]);
 
   assert.match(dashboard, /fetch\(`\/api\/analytics\/data\?/);
@@ -181,12 +195,21 @@ test("analytics dashboard reads through the authenticated server API", async () 
   assert.match(analyticsHook, /eventType: "timeSpent"/);
   assert.match(analyticsHook, /querySelectorAll\("\[data-analytics-section\]"\)/);
   assert.match(analyticsHook, /flushAnalytics\(true\)/);
-  assert.match(homePage, /const analytics = useAnalytics\(\{ page: "home" \}\)/);
-  assert.match(eventsPage, /useAnalytics\(\{ page: "events" \}\)/);
+  assert.match(homePage, /enabled: content\.analytics\.trackingEnabled/);
+  assert.match(eventsPage, /enabled: content\.analytics\.trackingEnabled/);
   assert.doesNotMatch(videoShowcase, /useAnalytics/);
   assert.match(homePage, /data-analytics-section="gallery"/);
   assert.match(eventsPage, /data-analytics-section="contact"/);
   assert.match(videoShowcase, /data-analytics-section="events"/);
+  assert.match(admin, /analyticsTrackingEnabled/);
+  assert.match(dashboard, /data-testid="analytics-tracking-toggle"/);
+  assert.match(dashboard, /setAnalyticsTrackingAction/);
+  assert.match(analyticsHook, /if \(!enabled\)/);
+  assert.match(analyticsHook, /clearPendingEvents\(\)/);
+  assert.match(trackingRoute, /if \(!content\.analytics\.trackingEnabled\)/);
+  assert.match(trackingRoute, /disabled: true/);
+  assert.match(contentActions, /setAnalyticsTrackingAction/);
+  assert.match(contentActions, /await requireAdmin\(\)/);
 });
 
 test("analytics sending preserves events collected during an in-flight request", async () => {

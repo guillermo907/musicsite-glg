@@ -1,4 +1,7 @@
 {
+  "analytics": {
+    "trackingEnabled": false
+  },
   "siteTitle": "Guillermo Lopez Guitar",
   "subtitle": "Jazz for weddings, parties, and recordings with musical judgment.",
   "heroText": "Live music for weddings, private events, parties, and productions that need elegance, swing, versatility, and well-crafted guitar work.",

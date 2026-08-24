@@ -128,6 +128,10 @@ export type SiteTheme = ThemeSettings & {
   decorativeShapes: DecorativeShapeSettings;
 };
 
+export type AnalyticsSettings = {
+  trackingEnabled: boolean;
+};
+
 export type ThemeRevision = {
   id: string;
   savedAt: string;
@@ -136,6 +140,7 @@ export type ThemeRevision = {
 
 export type SiteContent = SiteCopy & {
   videoShowcaseVersion: number;
+  analytics: AnalyticsSettings;
   theme: SiteTheme;
   themeHistory?: ThemeRevision[];
   seo: {

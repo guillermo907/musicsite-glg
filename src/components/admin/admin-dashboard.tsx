@@ -115,6 +115,9 @@ export function AdminDashboard({
   );
   const [contentLocale, setContentLocale] = useState<SiteLocale>("es");
   const [content, setContent] = useState(initialContent);
+  const [analyticsTrackingEnabled, setAnalyticsTrackingEnabled] = useState(
+    initialContent.analytics.trackingEnabled,
+  );
   const [uploadedMedia, setUploadedMedia] = useState<AdminMediaAsset[]>([]);
   const [mediaLibraryError, setMediaLibraryError] = useState("");
   const [uploading, setUploading] = useState({ image: false, video: false });
@@ -373,7 +376,10 @@ export function AdminDashboard({
           initialHistory={initialContent.themeHistory ?? []}
         />
       ) : area === "stats" ? (
-        <AnalyticsDashboard />
+        <AnalyticsDashboard
+          trackingEnabled={analyticsTrackingEnabled}
+          onTrackingEnabledChange={setAnalyticsTrackingEnabled}
+        />
       ) : (
         <form
           className={styles.contentEditor}

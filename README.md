@@ -39,7 +39,43 @@ The admin dashboard is available only at `/admin`. There is no public admin butt
 
 ## Deploy
 
-Recommended production deploy command:
+`main` is the source of truth. After testing and pushing a release to `main`,
+synchronize both hosting branches with the deployment scripts:
+
+```bash
+git switch main
+git pull --ff-only origin main
+
+# Make and verify the changes.
+npm run lint
+npm test
+npm run build
+
+git add .
+git commit -m "Describe the update"
+git push origin main
+
+# Update both deployment branches from main.
+npm run deploy-vercel
+npm run deploy-oracle
+```
+
+The deployment scripts require a clean worktree, refuse divergent or unpushed
+branches, push the selected deployment branch, and return you to the branch
+where you started.
+
+- `npm run deploy-vercel` updates `codex/deploy-vercel`. Vercel deploys it
+  automatically only when that branch is connected to the Vercel project.
+- `npm run deploy-oracle` updates `codex/deploy-oracle`. This synchronizes the
+  release branch; the Oracle server must also be created and connected before
+  it can publish the application.
+
+See [DEPLOYMENTS.md](DEPLOYMENTS.md) for provider configuration and the full
+release checklist.
+
+### Manual Vercel deployment
+
+If an immediate CLI deployment is needed instead of the connected branch:
 
 ```bash
 npx vercel --prod --name music-site

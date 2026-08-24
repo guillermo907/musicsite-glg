@@ -80,7 +80,10 @@ function setStoredLocale(locale: SiteLocale) {
 }
 
 export function HomePage({ content }: HomePageProps) {
-  const analytics = useAnalytics({ page: "home" });
+  const analytics = useAnalytics({
+    page: "home",
+    enabled: content.analytics.trackingEnabled,
+  });
   const locale = useSyncExternalStore<SiteLocale>(
     subscribeLocale,
     getStoredLocale,

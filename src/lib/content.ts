@@ -287,6 +287,13 @@ export function normalizeSiteContent(value: unknown): SiteContent {
   return {
     ...defaultContent,
     ...raw,
+    analytics: {
+      trackingEnabled:
+        isRecord(raw.analytics) &&
+        typeof raw.analytics.trackingEnabled === "boolean"
+          ? raw.analytics.trackingEnabled
+          : defaultContent.analytics.trackingEnabled,
+    },
     videoShowcaseVersion: currentVideoShowcaseVersion,
     videos,
     credentials: Array.isArray(raw.credentials) ? raw.credentials : defaultContent.credentials,

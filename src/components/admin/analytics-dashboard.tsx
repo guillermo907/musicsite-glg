@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
+import { setAnalyticsTrackingAction } from "@/app/actions/site-content";
 import {
   aggregateVisitors,
   getPageViewStats,
@@ -21,11 +28,19 @@ type AnalyticsResponse = {
 
 const subscribeToTimeZone = () => () => undefined;
 
+type AnalyticsDashboardProps = {
+  trackingEnabled: boolean;
+  onTrackingEnabledChange: (enabled: boolean) => void;
+};
+
 function getBrowserTimeZone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 }
 
-export function AnalyticsDashboard() {
+export function AnalyticsDashboard({
+  trackingEnabled,
+  onTrackingEnabledChange,
+}: AnalyticsDashboardProps) {
   const timeZone = useSyncExternalStore(
     subscribeToTimeZone,
     getBrowserTimeZone,
@@ -40,6 +55,29 @@ export function AnalyticsDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [trackingMessage, setTrackingMessage] = useState("");
+  const [trackingError, setTrackingError] = useState("");
+  const [savingTracking, startTrackingTransition] = useTransition();
+
+  function updateTracking(enabled: boolean) {
+    const previous = trackingEnabled;
+    setTrackingMessage("");
+    setTrackingError("");
+    onTrackingEnabledChange(enabled);
+
+    startTrackingTransition(async () => {
+      const result = await setAnalyticsTrackingAction(enabled);
+
+      if (!result.ok) {
+        onTrackingEnabledChange(previous);
+        setTrackingError(result.message);
+        return;
+      }
+
+      onTrackingEnabledChange(result.enabled);
+      setTrackingMessage(result.message);
+    });
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -173,6 +211,44 @@ export function AnalyticsDashboard() {
             Refresh
           </button>
         </div>
+      </div>
+
+      <div
+        className={styles.trackingControl}
+        data-enabled={trackingEnabled ? "true" : "false"}
+      >
+        <div>
+          <span>Blob tracking system</span>
+          <strong>
+            {trackingEnabled ? "Tracking active" : "Tracking completely off"}
+          </strong>
+          <p>
+            {trackingEnabled
+              ? "New visits and engagement events can be collected and written to analytics storage."
+              : "No events are collected or written. Existing historical records are preserved."}
+          </p>
+          {trackingMessage ? (
+            <small className={styles.trackingSuccess} role="status">
+              {trackingMessage}
+            </small>
+          ) : null}
+          {trackingError ? (
+            <small className={styles.trackingError} role="alert">
+              {trackingError}
+            </small>
+          ) : null}
+        </div>
+        <label className={styles.trackingToggle}>
+          <input
+            checked={trackingEnabled}
+            data-testid="analytics-tracking-toggle"
+            disabled={savingTracking}
+            onChange={(event) => updateTracking(event.currentTarget.checked)}
+            type="checkbox"
+          />
+          <span aria-hidden="true" />
+          <strong>{savingTracking ? "Saving…" : trackingEnabled ? "On" : "Off"}</strong>
+        </label>
       </div>
 
       <div className={styles.dateRangeSelector} aria-label="Analytics date range">

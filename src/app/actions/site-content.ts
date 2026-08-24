@@ -25,6 +25,12 @@ export type SaveState = {
   themeHistory?: ThemeRevision[];
 };
 
+export type AnalyticsTrackingState = {
+  ok: boolean;
+  enabled: boolean;
+  message: string;
+};
+
 function revalidateSite() {
   revalidatePath("/");
   revalidatePath("/events");
@@ -64,6 +70,52 @@ export async function saveSiteContentAction(
     return {
       ok: false,
       message: error instanceof Error ? error.message : "Could not save content."
+    };
+  }
+}
+
+export async function setAnalyticsTrackingAction(
+  enabled: boolean,
+): Promise<AnalyticsTrackingState> {
+  await requireAdmin();
+
+  if (typeof enabled !== "boolean") {
+    return {
+      ok: false,
+      enabled: true,
+      message: "Analytics tracking received an invalid setting.",
+    };
+  }
+
+  try {
+    const currentDocument = await getSiteContentDocument();
+    const current = normalizeSiteContent(currentDocument);
+    const nextContent = normalizeSiteContent({
+      ...current,
+      analytics: {
+        ...current.analytics,
+        trackingEnabled: enabled,
+      },
+    });
+
+    await saveSiteContent(nextContent);
+    revalidateSite();
+
+    return {
+      ok: true,
+      enabled,
+      message: enabled
+        ? "Blob analytics tracking is active."
+        : "Blob analytics tracking is completely off.",
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      enabled: !enabled,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Analytics tracking could not be updated.",
     };
   }
 }

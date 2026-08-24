@@ -309,7 +309,10 @@ const eventCopy: Record<Locale, EventCopy> = {
 };
 
 export function EventsPage({ content }: EventsPageProps) {
-  useAnalytics({ page: "events" });
+  useAnalytics({
+    page: "events",
+    enabled: content.analytics.trackingEnabled,
+  });
   const locale = useSyncExternalStore<Locale>(
     subscribeLocale,
     getStoredLocale,

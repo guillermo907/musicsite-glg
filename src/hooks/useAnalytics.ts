@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import {
+  clearPendingEvents,
   collectEvent,
   sendPendingEvents,
   type AnalyticsPage,
@@ -9,6 +10,7 @@ import {
 } from "@/lib/analytics";
 
 type UseAnalyticsOptions = {
+  enabled: boolean;
   page: AnalyticsPage;
 };
 
@@ -40,6 +42,7 @@ let lastPageView: { page: AnalyticsPage; recordedAt: number } | null = null;
 let observedSections = new Map<Element, ObservedSection>();
 let accumulatedSeconds = new Map<AnalyticsSection, number>();
 let viewedSections = new Set<AnalyticsSection>();
+let runtimeEnabled = false;
 
 function clock(): number {
   return typeof performance === "undefined" ? Date.now() : performance.now();
@@ -219,6 +222,7 @@ function startSectionTracking(page: AnalyticsPage): void {
 }
 
 function flushAnalytics(forceCheckpoint = false): void {
+  if (!runtimeEnabled) return;
   checkpointActiveSection(clock(), forceCheckpoint);
   queueAccumulatedTime();
   void sendPendingEvents();
@@ -241,6 +245,7 @@ function handlePageExit(): void {
 }
 
 function startRuntime(page: AnalyticsPage): void {
+  runtimeEnabled = true;
   if (shutdownTimer) {
     clearTimeout(shutdownTimer);
     shutdownTimer = null;
@@ -272,6 +277,12 @@ function stopRuntime(): void {
     shutdownTimer = null;
     if (runtimeUsers > 0) return;
 
+    if (!runtimeEnabled) {
+      stopSectionTracking(false);
+      runtimePage = null;
+      return;
+    }
+
     flushAnalytics();
     stopSectionTracking(false);
     runtimePage = null;
@@ -284,26 +295,52 @@ function stopRuntime(): void {
   }, 0);
 }
 
-export function useAnalytics({ page }: UseAnalyticsOptions) {
+function disableRuntime(): void {
+  runtimeEnabled = false;
+  runtimeUsers = 0;
+
+  if (shutdownTimer) clearTimeout(shutdownTimer);
+  shutdownTimer = null;
+  if (batchInterval) clearInterval(batchInterval);
+  batchInterval = null;
+
+  document.removeEventListener("visibilitychange", handleVisibilityChange);
+  window.removeEventListener("pagehide", handlePageExit);
+  window.removeEventListener("beforeunload", handlePageExit);
+  stopSectionTracking(false);
+  runtimePage = null;
+  clearPendingEvents();
+}
+
+export function useAnalytics({ enabled, page }: UseAnalyticsOptions) {
   useEffect(() => {
+    if (!enabled) {
+      disableRuntime();
+      return;
+    }
+
     startRuntime(page);
     return stopRuntime;
-  }, [page]);
+  }, [enabled, page]);
 
   const trackVideoPlay = (videoId: string) => {
+    if (!enabled) return;
     collectEvent({ page, eventType: "videoPlay", videoId });
   };
 
   const trackSectionView = (section: AnalyticsSection) => {
+    if (!enabled) return;
     collectEvent({ page, eventType: "sectionView", section });
   };
 
   const trackTimeSpent = (section: AnalyticsSection, duration: number) => {
+    if (!enabled) return;
     if (!Number.isFinite(duration) || duration <= 0) return;
     collectEvent({ page, eventType: "timeSpent", section, duration });
   };
 
   const trackEmail = (email: string) => {
+    if (!enabled) return;
     collectEvent({ page, eventType: "pageView", email });
   };
 

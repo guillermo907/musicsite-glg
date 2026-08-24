@@ -1,9 +1,19 @@
 import { appendAnalyticsEvents, saveVisitorEmail } from "@/lib/analytics-utils";
 import type { AnalyticsEvent } from "@/lib/analytics";
 import { parseAnalyticsEvent } from "@/lib/analytics-validation";
+import { getSiteContent } from "@/lib/content";
 
 export async function POST(request: Request): Promise<Response> {
   try {
+    const content = await getSiteContent();
+
+    if (!content.analytics.trackingEnabled) {
+      return Response.json(
+        { ok: true, count: 0, disabled: true },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     const body = await request.json();
     const { events } = body as { events: unknown };
 
