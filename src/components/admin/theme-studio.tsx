@@ -597,6 +597,51 @@ export function ThemeStudio({
                   value={draft.decorativeShapes.intensity}
                   onChange={(value) => updateDecorativeShape("intensity", value)}
                 />
+                <label className={styles.checkboxControl} htmlFor="shape-animated">
+                  <input
+                    id="shape-animated"
+                    type="checkbox"
+                    checked={draft.decorativeShapes.animated !== false}
+                    data-testid="shape-animated-checkbox"
+                    onChange={(event) =>
+                      updateDecorativeShape("animated", event.target.checked)
+                    }
+                  />
+                  <span>
+                    <strong>Enable shape animations</strong>
+                    <small>Subtle vector motion and light shimmer across page shapes.</small>
+                  </span>
+                </label>
+                {draft.decorativeShapes.preset === "virtuoso" ? (
+                  <div className={styles.angleControlBlock}>
+                    <label>
+                      <strong>Radiance burst origin & angle</strong>
+                      <small>Select where the ray burst originates on the page section.</small>
+                    </label>
+                    <div className={styles.anglePresetGrid}>
+                      {[
+                        { label: "Bottom Center (Default)", value: "bottom-center" },
+                        { label: "Bottom Left", value: "bottom-left" },
+                        { label: "Bottom Right", value: "bottom-right" },
+                        { label: "Top Center", value: "top-center" },
+                        { label: "Top Left", value: "top-left" },
+                        { label: "Top Right", value: "top-right" }
+                      ].map((angleOption) => (
+                        <button
+                          key={angleOption.value}
+                          type="button"
+                          className={styles.anglePresetButton}
+                          aria-pressed={
+                            (draft.decorativeShapes.angle ?? "bottom-center") === angleOption.value
+                          }
+                          onClick={() => updateDecorativeShape("angle", angleOption.value)}
+                        >
+                          {angleOption.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
           </ControlSection>

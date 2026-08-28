@@ -105,13 +105,26 @@ export type DecorativeShapePreset =
   | "radiance"
   | "refraction"
   | "strata"
-  | "silk";
+  | "silk"
+  | "polyphony"
+  | "tremolo"
+  | "virtuoso";
+
+export type RadianceAnglePreset =
+  | "bottom-center"
+  | "bottom-left"
+  | "bottom-right"
+  | "top-center"
+  | "top-left"
+  | "top-right";
 
 export type DecorativeShapeSettings = {
   preset: DecorativeShapePreset;
   primaryColor: string;
   secondaryColor: string;
   intensity: number;
+  animated?: boolean;
+  angle?: RadianceAnglePreset;
 };
 
 export type ThemeSettings = {

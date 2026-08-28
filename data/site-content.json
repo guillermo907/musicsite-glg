@@ -279,10 +279,12 @@
       "blurStrength": 14
     },
     "decorativeShapes": {
-      "preset": "fretwork",
-      "primaryColor": "#3f32f5",
-      "secondaryColor": "#c84692",
-      "intensity": 58
+      "preset": "polyphony",
+      "primaryColor": "#5d32f5",
+      "secondaryColor": "#7aae7b",
+      "intensity": 75,
+      "animated": false,
+      "angle": "bottom-center"
     },
     "light": {
       "accent": "#80db81",
@@ -294,8 +296,8 @@
   },
   "themeHistory": [
     {
-      "id": "theme-20260823003542518-ztkj5x",
-      "savedAt": "2026-08-23T00:35:42.518Z",
+      "id": "theme-20260825004909464-pm3dxx",
+      "savedAt": "2026-08-25T00:49:09.464Z",
       "theme": {
         "accent": "#83c982",
         "accentAlt": "#5a32ec",
@@ -313,10 +315,12 @@
           "blurStrength": 14
         },
         "decorativeShapes": {
-          "preset": "silk",
-          "primaryColor": "#3f32f5",
-          "secondaryColor": "#c84692",
-          "intensity": 58
+          "preset": "tremolo",
+          "primaryColor": "#5d32f5",
+          "secondaryColor": "#7aae7b",
+          "intensity": 75,
+          "animated": true,
+          "angle": "bottom-center"
         },
         "light": {
           "accent": "#80db81",
@@ -328,8 +332,8 @@
       }
     },
     {
-      "id": "theme-20260822193301700-11ppu4w",
-      "savedAt": "2026-08-22T19:33:01.700Z",
+      "id": "theme-20260825004820405-1yosnb8",
+      "savedAt": "2026-08-25T00:48:20.405Z",
       "theme": {
         "accent": "#83c982",
         "accentAlt": "#5a32ec",
@@ -343,14 +347,16 @@
           "mediumScrim": 58,
           "borderRadius": 22,
           "borderWidth": 0,
-          "adminBorderWidth": 1,
+          "adminBorderWidth": 0,
           "blurStrength": 14
         },
         "decorativeShapes": {
-          "preset": "silk",
-          "primaryColor": "#3f32f5",
-          "secondaryColor": "#c84692",
-          "intensity": 58
+          "preset": "polyphony",
+          "primaryColor": "#5d32f5",
+          "secondaryColor": "#7aae7b",
+          "intensity": 100,
+          "animated": true,
+          "angle": "bottom-center"
         },
         "light": {
           "accent": "#80db81",
@@ -362,8 +368,8 @@
       }
     },
     {
-      "id": "theme-20260820020618284-1p9ttba",
-      "savedAt": "2026-08-20T02:06:18.284Z",
+      "id": "theme-20260825004740550-144y7ky",
+      "savedAt": "2026-08-25T00:47:40.550Z",
       "theme": {
         "accent": "#83c982",
         "accentAlt": "#5a32ec",
@@ -377,14 +383,16 @@
           "mediumScrim": 58,
           "borderRadius": 22,
           "borderWidth": 0,
-          "adminBorderWidth": 1,
+          "adminBorderWidth": 0,
           "blurStrength": 14
         },
         "decorativeShapes": {
-          "preset": "radiance",
-          "primaryColor": "#cdf533",
-          "secondaryColor": "#3256ec",
-          "intensity": 51
+          "preset": "fretwork",
+          "primaryColor": "#5d32f5",
+          "secondaryColor": "#ae967a",
+          "intensity": 45,
+          "animated": true,
+          "angle": "bottom-center"
         },
         "light": {
           "accent": "#80db81",

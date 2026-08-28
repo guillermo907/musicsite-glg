@@ -20,6 +20,21 @@
   vector-effect: non-scaling-stroke;
 }
 
+.virtuosoCanvasContainer {
+  height: 100%;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  width: 100%;
+
+  canvas {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
+}
+
 .gallery {
   --shape-overscan-x: clamp(4rem, 9vw, 11rem);
 
@@ -96,6 +111,30 @@
   height: clamp(23rem, 30vw, 31rem);
 }
 
+.testimonials[data-shape-preset="polyphony"] {
+  --shape-overscan-x: clamp(9rem, 15vw, 20rem);
+  --testimonial-rotation: 0.5deg;
+
+  bottom: clamp(-13rem, -10vw, -9rem);
+  height: clamp(22rem, 29vw, 30rem);
+}
+
+.testimonials[data-shape-preset="tremolo"] {
+  --shape-overscan-x: clamp(10rem, 16vw, 21rem);
+  --testimonial-rotation: -1.2deg;
+
+  bottom: clamp(-13rem, -10vw, -9rem);
+  height: clamp(22rem, 29vw, 30rem);
+}
+
+.testimonials[data-shape-preset="virtuoso"] {
+  --shape-overscan-x: clamp(9rem, 15vw, 20rem);
+  --testimonial-rotation: 0.8deg;
+
+  bottom: clamp(-14rem, -11vw, -10rem);
+  height: clamp(23rem, 30vw, 31rem);
+}
+
 .preview {
   inset: -24% -20%;
   overflow: visible;
@@ -123,7 +162,9 @@
 .fretwork,
 .refraction,
 .strata,
-.silk {
+.silk,
+.polyphony,
+.tremolo {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -213,6 +254,14 @@
   stroke-width: 1.4;
 }
 
+.polyphonyBloom {
+  opacity: 0.22;
+}
+
+.tremoloBloom {
+  opacity: 0.2;
+}
+
 .services .radiance {
   transform: translate(-2%, -18%) scale(1.08);
 }
@@ -231,6 +280,14 @@
 
 .services .silk {
   transform: translateY(-12%) scale(1.08, 0.82);
+}
+
+.services .polyphony {
+  transform: translateY(-10%) scale(1.08);
+}
+
+.services .tremolo {
+  transform: translateY(-14%) scale(1.06);
 }
 
 .testimonials .radiance {
@@ -253,6 +310,14 @@
   transform: translateY(-5%) scale(-1.08, 0.94);
 }
 
+.testimonials .polyphony {
+  transform: translateY(-4%) scale(1.08);
+}
+
+.testimonials .tremolo {
+  transform: translateY(-5%) scale(-1.08);
+}
+
 .compact .radiance {
   transform: translate(-3%, -5%) scale(1.14);
 }
@@ -271,6 +336,118 @@
 
 .compact .silk {
   transform: translateY(-3%) scale(1.08, 0.98);
+}
+
+.compact .polyphony {
+  transform: translateY(-3%) scale(1.08);
+}
+
+.compact .tremolo {
+  transform: translateY(-3%) scale(1.08);
+}
+
+/* Subtle, Silky-Smooth Organic Shape Group Motion */
+.root[data-animated="true"] {
+  .radiance,
+  .fretwork,
+  .refraction,
+  .strata,
+  .silk,
+  .polyphony,
+  .tremolo {
+    will-change: transform;
+  }
+
+  .radiance {
+    animation: gentleGleam 22s ease-in-out infinite alternate;
+  }
+
+  .fretwork {
+    animation: gentleDrift 18s ease-in-out infinite alternate;
+  }
+
+  .refraction {
+    animation: gentleSway 24s ease-in-out infinite alternate;
+  }
+
+  .strata {
+    animation: gentleWave 20s ease-in-out infinite alternate;
+  }
+
+  .silk {
+    animation: gentleFloat 26s ease-in-out infinite alternate;
+  }
+
+  .polyphony {
+    animation: gentleRotateDrift 28s ease-in-out infinite alternate;
+  }
+
+  .tremolo {
+    animation: gentleOscillation 18s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes gentleGleam {
+  from {
+    transform: translate3d(-6px, -4px, 0) rotate(-0.3deg);
+  }
+  to {
+    transform: translate3d(8px, 6px, 0) rotate(0.4deg);
+  }
+}
+
+@keyframes gentleDrift {
+  from {
+    transform: rotate(-4deg) translate3d(-5px, 0, 0);
+  }
+  to {
+    transform: rotate(-3.4deg) translate3d(6px, -4px, 0);
+  }
+}
+
+@keyframes gentleSway {
+  from {
+    transform: translate3d(-8px, 4px, 0) scale(1.02);
+  }
+  to {
+    transform: translate3d(6px, -6px, 0) scale(1.05);
+  }
+}
+
+@keyframes gentleWave {
+  from {
+    transform: translate3d(0, -6px, 0) scaleY(0.98);
+  }
+  to {
+    transform: translate3d(0, 6px, 0) scaleY(1.02);
+  }
+}
+
+@keyframes gentleFloat {
+  from {
+    transform: translate3d(-6px, 0, 0) scale(1.02);
+  }
+  to {
+    transform: translate3d(8px, -8px, 0) scale(1.06);
+  }
+}
+
+@keyframes gentleRotateDrift {
+  from {
+    transform: translate3d(-6px, -4px, 0) rotate(-0.5deg);
+  }
+  to {
+    transform: translate3d(6px, 5px, 0) rotate(0.5deg);
+  }
+}
+
+@keyframes gentleOscillation {
+  from {
+    transform: translate3d(-10px, 0, 0) scaleX(0.99);
+  }
+  to {
+    transform: translate3d(10px, 0, 0) scaleX(1.01);
+  }
 }
 
 @media (max-width: 620px) {
@@ -305,7 +482,10 @@
   .testimonials[data-shape-preset="radiance"],
   .testimonials[data-shape-preset="refraction"],
   .testimonials[data-shape-preset="strata"],
-  .testimonials[data-shape-preset="silk"] {
+  .testimonials[data-shape-preset="silk"],
+  .testimonials[data-shape-preset="polyphony"],
+  .testimonials[data-shape-preset="tremolo"],
+  .testimonials[data-shape-preset="virtuoso"] {
     --shape-overscan-x: 6.5rem;
 
     bottom: -7rem;
@@ -315,7 +495,9 @@
   .radianceFine line:nth-child(even),
   .counterpointUpper path:nth-child(even),
   .counterpointLower path:nth-child(even),
-  .auroraVeil:nth-of-type(even) {
+  .auroraVeil:nth-of-type(even),
+  .polyphonyRings circle:nth-child(even),
+  .tremoloGuideRails line:nth-child(even) {
     display: none;
   }
 
@@ -325,7 +507,9 @@
 
   .prismBloom,
   .counterpointBloom,
-  .auroraBloom {
+  .auroraBloom,
+  .polyphonyBloom,
+  .tremoloBloom {
     opacity: 0.1;
   }
 }
@@ -333,6 +517,9 @@
 @media (prefers-reduced-motion: reduce) {
   .gallery {
     animation: none;
+  }
+  .root[data-animated="true"] * {
+    animation: none !important;
   }
 }
 

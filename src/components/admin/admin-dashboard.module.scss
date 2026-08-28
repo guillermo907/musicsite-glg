@@ -857,11 +857,11 @@
 
 .shapePresetGrid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 9px;
 
   > button {
-    grid-column: span 2;
+    grid-column: span 1;
     min-width: 0;
     padding: 6px;
     overflow: hidden;
@@ -875,11 +875,6 @@
     &[aria-pressed="true"] {
       border-color: var(--admin-accent);
       box-shadow: 0 0 0 1px var(--admin-accent);
-    }
-
-    &:nth-child(4),
-    &:nth-child(5) {
-      grid-column: span 3;
     }
 
     > span {
@@ -900,6 +895,102 @@
         line-height: 1.3;
       }
     }
+  }
+}
+
+.checkboxControl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--admin-line-soft);
+  border-radius: 14px;
+  background: var(--admin-bg-soft);
+  cursor: pointer;
+  grid-column: 1 / -1;
+
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    accent-color: var(--admin-accent);
+    cursor: pointer;
+  }
+
+  > span {
+    display: grid;
+    gap: 2px;
+
+    strong {
+      color: var(--admin-text);
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+
+    small {
+      color: var(--admin-muted);
+      font-size: 0.65rem;
+      line-height: 1.35;
+    }
+  }
+}
+
+.angleControlBlock {
+  display: grid;
+  gap: 8px;
+  grid-column: 1 / -1;
+  padding: 14px;
+  border: 1px solid var(--admin-line-soft);
+  border-radius: 14px;
+  background: var(--admin-bg-soft);
+
+  label {
+    display: grid;
+    gap: 2px;
+
+    strong {
+      color: var(--admin-text);
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+
+    small {
+      color: var(--admin-muted);
+      font-size: 0.65rem;
+      line-height: 1.35;
+    }
+  }
+}
+
+.anglePresetGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.anglePresetButton {
+  background: var(--admin-bg);
+  border: 1px solid var(--admin-line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: var(--admin-text);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--admin-accent);
+  }
+
+  &[aria-pressed="true"] {
+    border-color: var(--admin-accent);
+    background: color-mix(in srgb, var(--admin-accent) 18%, transparent);
+    color: #ffffff;
+    font-weight: 700;
   }
 }
 
