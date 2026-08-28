@@ -1,41 +1,30 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { getSiteContent } from "@/lib/content";
+import { defaultContent } from "@/lib/default-content";
 import { themeCssVariables } from "@/lib/theme-contrast";
 import "./globals.scss";
 
-export const dynamic = "force-dynamic";
-
-export async function generateMetadata(): Promise<Metadata> {
-  const content = await getSiteContent();
-
-  return {
-    metadataBase: new URL(
-      process.env.NEXTAUTH_URL ??
-        (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
-    ),
-    title: content.seo.title,
-    description: content.seo.description,
+export const metadata: Metadata = {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://guillermolopezguitar.com"),
+    title: defaultContent.seo.title,
+    description: defaultContent.seo.description,
     openGraph: {
-      title: content.seo.title,
-      description: content.seo.description,
-      images: [content.seo.ogImage]
+      title: defaultContent.seo.title,
+      description: defaultContent.seo.description,
+      images: [defaultContent.seo.ogImage]
     }
-  };
-}
+};
 
-export default async function RootLayout({
+export default function RootLayout({
   children
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const content = await getSiteContent();
-
   return (
     <html
       lang="en"
       data-theme="dark"
-      style={themeCssVariables(content.theme) as React.CSSProperties}
+      style={themeCssVariables(defaultContent.theme) as React.CSSProperties}
       suppressHydrationWarning
     >
       <body>

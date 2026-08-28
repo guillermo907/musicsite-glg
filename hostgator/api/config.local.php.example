@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+
+// Copy this file to config.local.php on the server. Never commit that file.
+return [
+    'app_url' => 'https://example.com',
+    'db_dsn' => 'mysql:host=localhost;dbname=cpanel_database;charset=utf8mb4',
+    'db_user' => 'cpanel_database_user',
+    'db_password' => 'replace-me',
+    'session_name' => 'glg_admin',
+    'session_secret' => 'replace-with-at-least-32-random-characters',
+    'admin_emails' => ['admin@example.com'],
+    'google_client_id' => 'replace-me.apps.googleusercontent.com',
+    'google_client_secret' => 'replace-me',
+    'upload_directory' => dirname(__DIR__) . '/uploads',
+    'upload_public_base_url' => '/uploads',
+    'max_image_bytes' => 15 * 1024 * 1024,
+    'max_video_bytes' => 100 * 1024 * 1024,
+    'max_json_bytes' => 8 * 1024 * 1024,
+    'local_test_login' => false,
+];

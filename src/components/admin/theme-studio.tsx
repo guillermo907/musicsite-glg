@@ -5,13 +5,12 @@ import {
   useState,
   useTransition
 } from "react";
-import { useRouter } from "next/navigation";
 import {
-  restoreStockThemeAction,
-  restoreThemeRevisionAction,
-  saveSiteThemeAction,
-  type SaveState
-} from "@/app/actions/site-content";
+  restoreAdminStockTheme,
+  restoreAdminTheme,
+  saveAdminTheme,
+  type HostgatorSaveResult as SaveState
+} from "@/lib/hostgator-api";
 import { applyThemeVariables } from "@/lib/apply-theme-variables";
 import { STOCK_SITE_THEME } from "@/lib/theme-stock";
 import {
@@ -142,7 +141,6 @@ export function ThemeStudio({
   initialHistory,
   initialTheme
 }: ThemeStudioProps) {
-  const router = useRouter();
   const normalizedInitial = normalizeThemeForStorage(initialTheme);
   const [draft, setDraft] = useState<SiteTheme>(normalizedInitial);
   const [savedTheme, setSavedTheme] = useState<SiteTheme>(normalizedInitial);
@@ -215,34 +213,56 @@ export function ThemeStudio({
     setSavedTheme(next);
     setHistory(result.themeHistory ?? []);
     applyThemeVariables(next);
-    router.refresh();
   }
 
   function saveTheme() {
     startSaving(async () => {
-      const payload = new FormData();
-      payload.set("theme", serializeThemeDraft(draftRef.current));
-      const result = await saveSiteThemeAction(emptyState, payload);
-      setSaveState(result);
-      acceptPersistedState(result);
+      try {
+        const result = await saveAdminTheme(
+          JSON.parse(serializeThemeDraft(draftRef.current)) as SiteTheme
+        );
+        setSaveState(result);
+        acceptPersistedState(result);
+      } catch (error) {
+        setSaveState({
+          ok: false,
+          message: error instanceof Error ? error.message : "Could not save the theme."
+        });
+      }
     });
   }
 
   function restoreTheme(revisionId: string) {
     startRestoring(async () => {
-      const payload = new FormData();
-      payload.set("revisionId", revisionId);
-      const result = await restoreThemeRevisionAction(emptyState, payload);
-      setRestoreState(result);
-      acceptPersistedState(result);
+      try {
+        const result = await restoreAdminTheme(revisionId);
+        setRestoreState(result);
+        acceptPersistedState(result);
+      } catch (error) {
+        setRestoreState({
+          ok: false,
+          message: error instanceof Error
+            ? error.message
+            : "Could not restore the theme revision."
+        });
+      }
     });
   }
 
   function restoreStockTheme() {
     startRestoring(async () => {
-      const result = await restoreStockThemeAction(emptyState, new FormData());
-      setRestoreState(result);
-      acceptPersistedState(result);
+      try {
+        const result = await restoreAdminStockTheme();
+        setRestoreState(result);
+        acceptPersistedState(result);
+      } catch (error) {
+        setRestoreState({
+          ok: false,
+          message: error instanceof Error
+            ? error.message
+            : "Could not restore the stock theme."
+        });
+      }
     });
   }
 

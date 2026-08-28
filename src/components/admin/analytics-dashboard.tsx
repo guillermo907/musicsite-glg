@@ -7,7 +7,10 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
-import { setAnalyticsTrackingAction } from "@/app/actions/site-content";
+import {
+  loadAdminAnalytics,
+  setAdminAnalyticsTracking,
+} from "@/lib/hostgator-api";
 import {
   aggregateVisitors,
   getPageViewStats,
@@ -66,7 +69,18 @@ export function AnalyticsDashboard({
     onTrackingEnabledChange(enabled);
 
     startTrackingTransition(async () => {
-      const result = await setAnalyticsTrackingAction(enabled);
+      let result;
+      try {
+        result = await setAdminAnalyticsTracking(enabled);
+      } catch (error) {
+        onTrackingEnabledChange(previous);
+        setTrackingError(
+          error instanceof Error
+            ? error.message
+            : "Analytics tracking could not be updated.",
+        );
+        return;
+      }
 
       if (!result.ok) {
         onTrackingEnabledChange(previous);
@@ -74,7 +88,7 @@ export function AnalyticsDashboard({
         return;
       }
 
-      onTrackingEnabledChange(result.enabled);
+      onTrackingEnabledChange(result.enabled ?? enabled);
       setTrackingMessage(result.message);
     });
   }
@@ -107,20 +121,11 @@ export function AnalyticsDashboard({
           startDate: range.start.toISOString(),
           endDate: range.end.toISOString(),
         });
-        const response = await fetch(`/api/analytics/data?${searchParams}`, {
-          cache: "no-store",
-          credentials: "same-origin",
-          signal: controller.signal,
-        });
-        const payload: unknown = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            response.status === 401
-              ? "Your admin session has expired. Sign in again to view analytics."
-              : "Analytics data could not be loaded. Please try again.",
-          );
-        }
+        const payload: unknown = await loadAdminAnalytics(
+          searchParams.get("startDate") ?? "",
+          searchParams.get("endDate") ?? "",
+          controller.signal,
+        );
 
         if (!isAnalyticsResponse(payload)) {
           throw new Error("The analytics response was not valid.");
@@ -218,7 +223,7 @@ export function AnalyticsDashboard({
         data-enabled={trackingEnabled ? "true" : "false"}
       >
         <div>
-          <span>Blob tracking system</span>
+          <span>Analytics tracking system</span>
           <strong>
             {trackingEnabled ? "Tracking active" : "Tracking completely off"}
           </strong>

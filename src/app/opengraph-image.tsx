@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getSiteContent } from "@/lib/content";
+import { defaultContent } from "@/lib/default-content";
 
 export const size = {
   width: 1200,
@@ -7,10 +7,10 @@ export const size = {
 };
 
 export const contentType = "image/png";
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
-export default async function Image() {
-  const content = await getSiteContent();
+export default function Image() {
+  const content = defaultContent;
 
   return new ImageResponse(
     (

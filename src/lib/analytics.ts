@@ -41,6 +41,11 @@ const FINGERPRINT_KEY = "gl-visitor-fingerprint";
 const PENDING_EVENTS_KEY = "gl-pending-events";
 const LAST_SEND_KEY = "gl-last-send";
 const MAX_EVENTS_PER_REQUEST = 100;
+const ANALYTICS_ENDPOINT = `${(
+  process.env.NEXT_PUBLIC_HOSTGATOR_API_BASE ??
+  process.env.NEXT_PUBLIC_HOSTGATOR_API_BASE_URL ??
+  "/api"
+).replace(/\/$/, "")}/analytics/track`;
 
 let sendInFlight: Promise<boolean> | null = null;
 
@@ -150,7 +155,7 @@ async function postPendingEvents(): Promise<boolean> {
       return true;
     }
 
-    const response = await fetch("/api/analytics/track", {
+    const response = await fetch(ANALYTICS_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ events }),

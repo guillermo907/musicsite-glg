@@ -1,10 +1,6 @@
-import { getSiteContent } from "@/lib/content";
-import { requireAdmin } from "@/lib/admin";
-import { AdminDashboard } from "@/components/admin/admin-dashboard";
+import { HostgatorAdminGate } from "@/components/hostgator/admin-gate";
+import { defaultContent } from "@/lib/default-content";
 
-export default async function AdminPage() {
-  const session = await requireAdmin();
-  const content = await getSiteContent();
-
-  return <AdminDashboard initialContent={content} userEmail={session.user?.email ?? "admin"} />;
+export default function AdminPage() {
+  return <HostgatorAdminGate fallbackContent={defaultContent} />;
 }

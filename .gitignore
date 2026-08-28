@@ -3,6 +3,7 @@ node_modules
 .env
 .env*.local
 .env.oracle
+.env.hostgator
 dist
 coverage
 *.log

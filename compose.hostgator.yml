@@ -1,0 +1,39 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: deploy/hostgator/Dockerfile
+    ports:
+      - "${HOSTGATOR_LOCAL_PORT:-8088}:80"
+    environment:
+      APP_URL: http://127.0.0.1:${HOSTGATOR_LOCAL_PORT:-8088}
+      DB_DSN: mysql:host=db;port=3306;dbname=${HOSTGATOR_DB_NAME:-guillermo_guitar};charset=utf8mb4
+      DB_USER: ${HOSTGATOR_DB_USER:-guillermo_guitar}
+      DB_PASSWORD: ${HOSTGATOR_DB_PASSWORD:-hostgator-local-only}
+      SESSION_SECRET: ${HOSTGATOR_SESSION_SECRET:-local-session-secret-change-before-production}
+      ADMIN_EMAILS: ${HOSTGATOR_ADMIN_EMAILS:-admin@example.test}
+      LOCAL_TEST_LOGIN: "true"
+    volumes:
+      - ./dist/hostgator/stage/public_html:/var/www/html:ro
+      - ./dist/hostgator/local-uploads:/var/www/html/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: ${HOSTGATOR_DB_NAME:-guillermo_guitar}
+      MARIADB_USER: ${HOSTGATOR_DB_USER:-guillermo_guitar}
+      MARIADB_PASSWORD: ${HOSTGATOR_DB_PASSWORD:-hostgator-local-only}
+      MARIADB_ROOT_PASSWORD: ${HOSTGATOR_DB_ROOT_PASSWORD:-hostgator-root-local-only}
+    volumes:
+      - hostgator_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  hostgator_mysql:

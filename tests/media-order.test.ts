@@ -220,8 +220,9 @@ test("admin media ordering is accessible and drives homepage array order", () =>
   );
   assert.match(
     admin,
-    /onSubmit=\{\(\) => \{[\s\S]*?payloadRef\.current\.value = JSON\.stringify\(contentRef\.current\)/,
+    /onSubmit=\{\(event\) => \{[\s\S]*?event\.preventDefault\(\);[\s\S]*?saveContent\(\)/,
   );
+  assert.match(admin, /saveAdminContent\(contentRef\.current\)/);
   assert.match(admin, /onDrop=\{\(event\) => \{[\s\S]*?move\(item, draggedIndex, index\)/);
   assert.match(admin, /onClick=\{\(\) => move\(item, index, index - 1\)\}/);
   assert.match(admin, /onClick=\{\(\) => move\(item, index, index \+ 1\)\}/);

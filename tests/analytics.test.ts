@@ -150,6 +150,8 @@ test("analytics dashboard reads through the authenticated server API", async () 
     videoShowcase,
     trackingRoute,
     contentActions,
+    hostgatorClient,
+    hostgatorApplication,
   ] = await Promise.all([
     readFile("src/components/admin/analytics-dashboard.tsx", "utf8"),
     readFile("src/app/api/analytics/data/route.ts", "utf8"),
@@ -163,9 +165,13 @@ test("analytics dashboard reads through the authenticated server API", async () 
     readFile("src/components/home/video-showcase.tsx", "utf8"),
     readFile("src/app/api/analytics/track/route.ts", "utf8"),
     readFile("src/app/actions/site-content.ts", "utf8"),
+    readFile("src/lib/hostgator-api.ts", "utf8"),
+    readFile("hostgator/api/src/Application.php", "utf8"),
   ]);
 
-  assert.match(dashboard, /fetch\(`\/api\/analytics\/data\?/);
+  assert.match(dashboard, /loadAdminAnalytics\(/);
+  assert.match(hostgatorClient, /`\/admin\/analytics\?\$\{query\}`/);
+  assert.match(hostgatorApplication, /\/api\/admin\/analytics/);
   assert.doesNotMatch(dashboard, /from "@\/lib\/analytics-utils"/);
   assert.match(dataRoute, /await requireAdmin\(\)/);
   assert.match(dataRoute, /getVisitorEmails\(\)/);
@@ -203,7 +209,7 @@ test("analytics dashboard reads through the authenticated server API", async () 
   assert.match(videoShowcase, /data-analytics-section="events"/);
   assert.match(admin, /analyticsTrackingEnabled/);
   assert.match(dashboard, /data-testid="analytics-tracking-toggle"/);
-  assert.match(dashboard, /setAnalyticsTrackingAction/);
+  assert.match(dashboard, /setAdminAnalyticsTracking/);
   assert.match(analyticsHook, /if \(!enabled\)/);
   assert.match(analyticsHook, /clearPendingEvents\(\)/);
   assert.match(trackingRoute, /if \(!content\.analytics\.trackingEnabled\)/);

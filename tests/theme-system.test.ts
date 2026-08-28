@@ -1031,11 +1031,14 @@ test("event pricing funnel is shared by homepage, events page, admin editor, and
 
   assert.match(homePage, /href="\/events#packages"/);
   assert.match(eventsPage, /id="packages"/);
-  assert.match(eventsPage, /buildWhatsAppContactUrl\(content\.socialLinks\.whatsapp, locale, eventPackage\.title\)/);
+  assert.match(
+    eventsPage,
+    /buildWhatsAppContactUrl\(\s*content\.socialLinks\.whatsapp,\s*locale,\s*eventPackage\.title,?\s*\)/,
+  );
   assert.match(eventsStyles, /\.packageCard[\s\S]*?var\(--theme-border-width,\s*1px\)/);
   assert.match(admin, /Event packages & pricing/);
   assert.match(admin, /Pricing, travel & reservation terms/);
-  assert.match(preview, /eventPackage\.title.*eventPackage\.price/);
+  assert.match(preview, /eventPackage\.title[\s\S]*?eventPackage\.price/);
 });
 
 test("event photography uses a distinct asset for every visible role", () => {
@@ -1256,7 +1259,7 @@ test("Spanish is the explicit default hero composition and keeps card copy out o
     "utf8"
   );
 
-  assert.match(page, /useSyncExternalStore<SiteLocale>\([\s\S]*?\(\) => "es"\)/);
+  assert.match(page, /useSyncExternalStore<SiteLocale>\([\s\S]*?\(\) => "es",?\s*\)/);
   assert.match(page, /data-locale=\{locale\}/);
   assert.match(
     stylesheet,

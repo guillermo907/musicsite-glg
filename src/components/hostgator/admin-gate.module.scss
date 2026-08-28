@@ -1,0 +1,46 @@
+.state {
+  align-items: center;
+  background: #171426;
+  color: #f8f3e9;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 32px;
+  text-align: center;
+}
+
+.state span {
+  animation: admin-loading 900ms linear infinite;
+  border: 2px solid rgb(248 243 233 / 20%);
+  border-top-color: #8ddd69;
+  border-radius: 50%;
+  height: 28px;
+  width: 28px;
+}
+
+.state strong {
+  font-size: 1.125rem;
+}
+
+.state p {
+  color: rgb(248 243 233 / 70%);
+  margin: 0;
+}
+
+.state button {
+  background: #8ddd69;
+  border: 0;
+  border-radius: 999px;
+  color: #171426;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  margin-top: 8px;
+  padding: 10px 18px;
+}
+
+@keyframes admin-loading {
+  to { transform: rotate(360deg); }
+}

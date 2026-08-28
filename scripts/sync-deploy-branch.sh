@@ -6,10 +6,10 @@ target_branch="${1:-}"
 mode="${2:-}"
 
 case "$target_branch" in
-  codex/deploy-vercel|codex/deploy-oracle)
+  codex/deploy-vercel)
     ;;
   *)
-    echo "Usage: $0 codex/deploy-vercel|codex/deploy-oracle [--dry-run]" >&2
+    echo "Usage: $0 codex/deploy-vercel [--dry-run]" >&2
     exit 2
     ;;
 esac

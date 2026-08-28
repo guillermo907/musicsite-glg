@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  useActionState,
   useEffect,
   useRef,
   useState,
   useSyncExternalStore,
+  useTransition,
 } from "react";
 import Link from "next/link";
 import {
@@ -15,10 +15,10 @@ import {
   GripIcon,
 } from "@/components/ui/vector-icons";
 import {
-  saveSiteContentAction,
-  signOutAction,
-  type SaveState,
-} from "@/app/actions/site-content";
+  logoutAdmin,
+  saveAdminContent,
+  type HostgatorSaveResult as SaveState,
+} from "@/lib/hostgator-api";
 import {
   getLocalizedSiteCopy,
   updateLocalizedSiteCopy,
@@ -122,13 +122,9 @@ export function AdminDashboard({
   const [mediaLibraryError, setMediaLibraryError] = useState("");
   const [uploading, setUploading] = useState({ image: false, video: false });
   const contentRef = useRef(initialContent);
-  const payloadRef = useRef<HTMLInputElement>(null);
-  const [saveState, saveAction, saving] = useActionState(
-    saveSiteContentAction,
-    emptyState,
-  );
-  const savedContent =
-    saveState.ok && saveState.content ? saveState.content : initialContent;
+  const [saveState, setSaveState] = useState<SaveState>(emptyState);
+  const [savedContent, setSavedContent] = useState(initialContent);
+  const [saving, startSaving] = useTransition();
   const contentDirty = JSON.stringify(content) !== JSON.stringify(savedContent);
   const activeCopy = getLocalizedSiteCopy(content, contentLocale);
 
@@ -203,6 +199,25 @@ export function AdminDashboard({
         },
       },
     }));
+  }
+
+  function saveContent() {
+    startSaving(async () => {
+      try {
+        const result = await saveAdminContent(contentRef.current);
+        const next = result.content ?? contentRef.current;
+        setSaveState(result);
+        if (result.ok) {
+          setSavedContent(next);
+          updateContent(next);
+        }
+      } catch (error) {
+        setSaveState({
+          ok: false,
+          message: error instanceof Error ? error.message : "Could not save content.",
+        });
+      }
+    });
   }
 
   function moveVideo(fromIndex: number, toIndex: number) {
@@ -329,9 +344,9 @@ export function AdminDashboard({
             View public site
             <ArrowUpRightIcon />
           </Link>
-          <form action={signOutAction}>
-            <button type="submit">Sign out</button>
-          </form>
+          <button type="button" onClick={() => void logoutAdmin()}>
+            Sign out
+          </button>
         </div>
       </header>
 
@@ -383,21 +398,12 @@ export function AdminDashboard({
       ) : (
         <form
           className={styles.contentEditor}
-          action={saveAction}
           data-testid="content-editor"
-          onSubmit={() => {
-            if (payloadRef.current) {
-              payloadRef.current.value = JSON.stringify(contentRef.current);
-            }
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveContent();
           }}
         >
-          <input
-            ref={payloadRef}
-            type="hidden"
-            name="content"
-            defaultValue=""
-          />
-
           <div className={styles.contentIntro}>
             <div>
               <span>Public content</span>

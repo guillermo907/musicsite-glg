@@ -13,7 +13,13 @@
     "test": "tsx --test tests/**/*.test.ts",
     "export:vercel": "tsx scripts/export-vercel-data.ts",
     "deploy-vercel": "bash scripts/sync-deploy-branch.sh codex/deploy-vercel",
-    "deploy-oracle": "bash scripts/sync-deploy-branch.sh codex/deploy-oracle"
+    "sync:hostgator": "bash scripts/hostgator/sync-from-main.sh",
+    "build:hostgator": "bash scripts/hostgator/build.sh",
+    "test:hostgator": "bash scripts/hostgator/test.sh",
+    "test:hostgator:integration": "bash scripts/hostgator/test.sh --integration",
+    "package:hostgator": "bash scripts/hostgator/package.sh",
+    "deploy-hostgator": "bash scripts/hostgator/deploy.sh",
+    "deploy-hostgator:dry-run": "bash scripts/hostgator/deploy.sh --dry-run"
   },
   "dependencies": {
     "@vercel/blob": "^2.3.3",

@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "testFiles": [
+    "tests/hostgator-backend-contract.test.ts",
+    "hostgator/api/tests/run.php",
+    "hostgator/tests/run.sh"
+  ],
+  "mappings": [
+    {
+      "source": "src/app/api/health/route.ts#GET",
+      "phpEndpoint": "GET /api/health",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: routes", "hostgator-php-integration: database health"]
+    },
+    {
+      "source": "src/app/api/auth/[...nextauth]/route.ts#GET",
+      "phpEndpoint": "GET /api/auth/session; GET /api/auth/google; GET /api/auth/google/callback",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: auth and csrf", "hostgator-php-unit: callback sanitization"]
+    },
+    {
+      "source": "src/app/api/auth/[...nextauth]/route.ts#POST",
+      "phpEndpoint": "POST /api/auth/logout",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: auth and csrf"]
+    },
+    {
+      "source": "src/app/api/analytics/track/route.ts#POST",
+      "phpEndpoint": "POST /api/analytics/track",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: analytics validation", "hostgator-php-integration: analytics toggle and inserts"]
+    },
+    {
+      "source": "src/app/api/analytics/data/route.ts#GET",
+      "phpEndpoint": "GET /api/analytics/data (alias: GET /api/admin/analytics)",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: analytics validation", "hostgator-php-integration: analytics range"]
+    },
+    {
+      "source": "src/app/api/admin/media/route.ts#GET",
+      "phpEndpoint": "GET /api/admin/media",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: media hardening", "hostgator-php-integration: media library"]
+    },
+    {
+      "source": "src/app/api/admin/media/route.ts#POST",
+      "phpEndpoint": "POST /api/admin/media",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: media hardening", "hostgator-deployment-smoke: authenticated upload"]
+    },
+    {
+      "source": "src/app/api/admin/media/finalize/route.ts#POST",
+      "phpEndpoint": "POST /api/admin/media/finalize",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: no external finalize", "hostgator-php-integration: local media finalize"]
+    },
+    {
+      "source": "src/app/actions/site-content.ts#saveSiteContentAction",
+      "phpEndpoint": "PUT /api/admin/content (alias: POST /api/admin/content)",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: content contract", "hostgator-php-integration: content save and reload"]
+    },
+    {
+      "source": "src/app/actions/site-content.ts#setAnalyticsTrackingAction",
+      "phpEndpoint": "PATCH /api/admin/analytics/settings",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: analytics settings", "hostgator-php-integration: analytics toggle"]
+    },
+    {
+      "source": "src/app/actions/site-content.ts#saveSiteThemeAction",
+      "phpEndpoint": "PUT /api/admin/theme",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: content contract", "hostgator-php-integration: theme save and history"]
+    },
+    {
+      "source": "src/app/actions/site-content.ts#restoreThemeRevisionAction",
+      "phpEndpoint": "POST /api/admin/theme/restore",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: content contract", "hostgator-php-integration: theme restore"]
+    },
+    {
+      "source": "src/app/actions/site-content.ts#restoreStockThemeAction",
+      "phpEndpoint": "POST /api/admin/theme/stock",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: content contract", "hostgator-php-integration: stock restore"]
+    },
+    {
+      "source": "src/app/actions/site-content.ts#signOutAction",
+      "phpEndpoint": "POST /api/auth/logout",
+      "status": "implemented",
+      "tests": ["hostgator-backend-contract: auth and csrf"]
+    }
+  ],
+  "hostgatorOnly": [
+    "GET /api/public/content",
+    "POST /api/admin/media/youtube",
+    "PATCH /api/admin/media/order",
+    "POST /api/auth/local-test-login (loopback plus explicit test setting only)"
+  ]
+}

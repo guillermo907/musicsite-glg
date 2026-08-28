@@ -1,9 +1,6 @@
-import { getSiteContent } from "@/lib/content";
-import { HomePage } from "@/components/home/home-page";
+import { RuntimeSitePage } from "@/components/hostgator/runtime-site-page";
+import { defaultContent } from "@/lib/default-content";
 
-export const dynamic = "force-dynamic";
-
-export default async function Page() {
-  const content = await getSiteContent();
-  return <HomePage content={content} />;
+export default function Page() {
+  return <RuntimeSitePage initialContent={defaultContent} page="home" />;
 }

@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { EventsPage } from "@/components/home/events-page";
-import { getSiteContent } from "@/lib/content";
+import { RuntimeSitePage } from "@/components/hostgator/runtime-site-page";
+import { defaultContent } from "@/lib/default-content";
 
-export const dynamic = "force-dynamic";
-
-export async function generateMetadata(): Promise<Metadata> {
-  const content = await getSiteContent();
-  const title = `Events | ${content.siteTitle}`;
+export const metadata: Metadata = (() => {
+  const title = `Events | ${defaultContent.siteTitle}`;
   const description =
     "Live guitar for hotels, restaurants, private dinners, weddings, beach ceremonies, casino nights, gallery openings, corporate events, and stage performances.";
 
@@ -25,10 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
       images: ["/events/main1-gallery.jpg"]
     }
   };
-}
+})();
 
-export default async function EventsRoute() {
-  const content = await getSiteContent();
-
-  return <EventsPage content={content} />;
+export default function EventsRoute() {
+  return <RuntimeSitePage initialContent={defaultContent} page="events" />;
 }

@@ -128,36 +128,32 @@ test("local media storage writes a public asset and durable library entry", asyn
 });
 
 test("admin media endpoint is protected and keeps uploads outside site content", async () => {
-  const [route, finalize, storage, content, dashboard, client] = await Promise.all([
-    readFile("src/app/api/admin/media/route.ts", "utf8"),
-    readFile("src/app/api/admin/media/finalize/route.ts", "utf8"),
+  const [application, mediaRepository, storage, content, dashboard, client, apiClient] = await Promise.all([
+    readFile("hostgator/api/src/Application.php", "utf8"),
+    readFile("hostgator/api/src/MediaRepository.php", "utf8"),
     readFile("src/lib/admin-media-storage.ts", "utf8"),
     readFile("src/lib/content.ts", "utf8"),
     readFile("src/components/admin/admin-dashboard.tsx", "utf8"),
     readFile("src/lib/admin-media-client.ts", "utf8"),
+    readFile("src/lib/hostgator-api.ts", "utf8"),
   ]);
 
-  assert.match(route, /await requireAdmin\(\)/);
-  assert.match(route, /request\.formData\(\)/);
-  assert.match(route, /files\.length !== 1/);
-  assert.match(route, /validateMediaUpload/);
-  assert.match(route, /storeAdminMedia/);
-  assert.match(route, /handleUpload\(/);
-  assert.match(route, /allowedContentTypes/);
-  assert.match(route, /maximumSizeInBytes/);
-  assert.match(finalize, /await requireAdmin\(\)/);
-  assert.match(finalize, /mediaSignatureMatches/);
-  assert.match(finalize, /registerAdminMedia/);
+  assert.match(application, /\$this->adminMutation\(\)/);
+  assert.match(application, /\/api\/admin\/media/);
+  assert.match(application, /\$_FILES\['file'\]/);
+  assert.match(mediaRepository, /finfo/);
+  assert.match(mediaRepository, /move_uploaded_file/);
+  assert.match(mediaRepository, /MAX_IMAGE_BYTES|IMAGE_MAX_BYTES|image_max_bytes/i);
+  assert.match(mediaRepository, /MAX_VIDEO_BYTES|VIDEO_MAX_BYTES|video_max_bytes/i);
   assert.match(storage, /usesVercelBlobStorage/);
   assert.match(storage, /BLOB_READ_WRITE_TOKEN/);
   assert.match(storage, /admin-media\/library\.json/);
   assert.doesNotMatch(content, /admin-media\/library\.json/);
-  assert.match(client, /new XMLHttpRequest\(\)/);
-  assert.match(client, /formData\.set\("file", file\)/);
-  assert.match(client, /@vercel\/blob\/client/);
-  assert.match(client, /NEXT_PUBLIC_STORAGE_DRIVER === "vercel-blob"/);
-  assert.match(client, /multipart: rules\.kind === "video"/);
-  assert.match(client, /\/api\/admin\/media\/finalize/);
+  assert.match(client, /uploadHostgatorMedia/);
+  assert.match(apiClient, /new XMLHttpRequest\(\)/);
+  assert.match(apiClient, /formData\.set\("file", file\)/);
+  assert.match(apiClient, /X-CSRF-Token/);
+  assert.match(apiClient, /\/admin\/media/);
 
   assert.match(dashboard, /label="Upload performance"/);
   assert.match(dashboard, /label="Upload photograph"/);

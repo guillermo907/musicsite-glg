@@ -1,7 +1,9 @@
 # Music Site
 
-Deployment notes: [DEPLOYMENTS.md](DEPLOYMENTS.md). Oracle/Docker instructions:
-[deploy/oracle/README.md](deploy/oracle/README.md).
+Deployment notes: [DEPLOYMENTS.md](DEPLOYMENTS.md).
+
+HostGator shared-hosting releases use a static Next.js export plus the reviewed
+PHP/MySQL compatibility layer. See [deploy/hostgator/README.md](deploy/hostgator/README.md).
 
 Premium musician website built with Next.js 16, TypeScript, SCSS modules, and Auth.js/NextAuth Google SSO.
 
@@ -55,9 +57,8 @@ git add .
 git commit -m "Describe the update"
 git push origin main
 
-# Update both deployment branches from main.
+# Update the Vercel deployment pointer from main.
 npm run deploy-vercel
-npm run deploy-oracle
 ```
 
 The deployment scripts require a clean worktree, refuse divergent or unpushed
@@ -66,12 +67,36 @@ where you started.
 
 - `npm run deploy-vercel` updates `codex/deploy-vercel`. Vercel deploys it
   automatically only when that branch is connected to the Vercel project.
-- `npm run deploy-oracle` updates `codex/deploy-oracle`. This synchronizes the
-  release branch; the Oracle server must also be created and connected before
-  it can publish the application.
+- `npm run sync:hostgator`, run from `codex/deploy-hostgator`, prepares a
+  reviewed merge from `main` without committing, pushing, or publishing it.
 
 See [DEPLOYMENTS.md](DEPLOYMENTS.md) for provider configuration and the full
 release checklist.
+
+### HostGator shared hosting
+
+The production HostGator artifact does not require Node.js. These commands fail
+closed on unmapped Node routes/server actions, failed PHP checks, detected
+secrets, or Node runtime files in the artifact:
+
+```bash
+npm run build:hostgator
+npm run test:hostgator
+npm run package:hostgator
+npm run deploy-hostgator:dry-run
+```
+
+A real publication is intentionally separate and requires explicit confirmation:
+
+```bash
+export DEPLOY_CONFIRM=hostgator
+npm run deploy-hostgator -- --confirm-publish
+```
+
+Copy `.env.hostgator.example` to ignored `.env.hostgator` and configure it
+before publication. The first publication also requires
+`HOSTGATOR_FIRST_DEPLOY_APPROVED=I_UNDERSTAND_THIS_PUBLISHES`. Building,
+testing, packaging, and dry-running never publish the site.
 
 ### Manual Vercel deployment
 

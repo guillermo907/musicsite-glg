@@ -1,74 +1,71 @@
-# Parallel deployments
+# Dual deployment architecture
 
-Two long-lived branches keep both hosting paths available:
+`main` is the canonical Node.js/Next.js application. Two deployment targets are
+maintained deliberately:
 
-- `codex/deploy-vercel`: current Vercel deployment using Vercel Blob.
-- `codex/deploy-oracle`: Docker/Caddy deployment using mounted filesystem data.
+- `codex/deploy-vercel` is the Node/Vercel release pointer.
+- `codex/deploy-hostgator` is a compatibility branch containing the reviewed
+  static-export frontend and PHP/MySQL adapter for shared hosting.
 
-`main` is the source of truth for application code. The deployment branches are
-release pointers synchronized from `main`; provider-specific behavior comes
-from environment variables, not branch-only source changes. Never commit
-provider secrets.
+The HostGator branch is not a generated pointer. Never overwrite it from
+`main`, and never translate server code with AI during a release.
 
-## Release workflow
+## Canonical Node/Vercel release
 
-Start from an up-to-date `main`, verify the application, then commit and push:
+Test and push `main`, then advance the Vercel pointer:
 
 ```bash
 git switch main
 git pull --ff-only origin main
-
 npm run lint
 npm test
 npm run build
-
 git add .
 git commit -m "Describe the update"
 git push origin main
+npm run deploy-vercel
 ```
 
-After `main` is pushed, update both deployment branches:
+The Vercel environment retains Auth.js/Google credentials, admin allowlists,
+and Vercel Blob configuration. Never commit provider secrets.
+
+## Synchronize the HostGator compatibility branch
+
+Start from a clean, fully pushed compatibility branch:
 
 ```bash
-npm run deploy-vercel
-npm run deploy-oracle
+git switch codex/deploy-hostgator
+npm run sync:hostgator
 ```
 
-Each command fetches the remote state, verifies that the worktree is clean and
-`main` is fully pushed, fast-forwards the selected deployment branch, pushes it,
-and restores the branch where the command started. It stops instead of creating
-an automatic merge if a branch has diverged.
+The command fetches current branches and prepares a non-fast-forward merge from
+`main` without committing or pushing. It stops on conflicts or unmapped Node
+server features. Review every incoming change, update the PHP adapter and
+`hostgator/route-map.json`, then run:
 
-These commands synchronize Git branches. The connected Vercel project may
-deploy its branch automatically. The Oracle command does not publish by itself
-until the Oracle instance and its deployment connection are configured.
-
-## Vercel environment
-
-When storage-driver changes are shared back to the Vercel branch, set:
-
-```text
-STORAGE_DRIVER=vercel-blob
-NEXT_PUBLIC_STORAGE_DRIVER=vercel-blob
-BLOB_READ_WRITE_TOKEN=...
+```bash
+npm run test:hostgator
+npm run package:hostgator
+npm run deploy-hostgator:dry-run
+git add .
+git commit -m "Sync main into HostGator compatibility target"
+git push origin codex/deploy-hostgator
 ```
 
-Keep the existing Auth.js/Google and admin email variables. Every domain that
-supports admin sign-in needs its corresponding Google OAuth callback URL.
+## Publish HostGator
 
-## Oracle environment
+Copy `.env.hostgator.example` to ignored `.env.hostgator`. Real publication
+requires both confirmation mechanisms and a pushed, clean compatibility branch:
 
-Use `.env.oracle.example` and [deploy/oracle/README.md](deploy/oracle/README.md).
-The Oracle environment must set both storage-driver variables to `filesystem`.
+```bash
+export DEPLOY_CONFIRM=hostgator
+npm run deploy-hostgator -- --confirm-publish
+```
 
-## Release checklist for both branches
+The package is written to `dist/hostgator/releases/` with a SHA-256 checksum.
+The publisher uploads over SFTP, preserves uploads and production PHP config,
+backs up files and MySQL, migrates and seeds idempotently, and calls the HTTPS
+health endpoint. A failed health check restores the previous files and data.
 
-1. Run `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` on
-   `main`.
-2. Verify admin content save/reload and media uploads.
-3. Verify analytics writes, reads, and time-spent records.
-4. Verify saved video order on the homepage in both languages.
-5. Push `main`, then run `npm run deploy-vercel` and
-   `npm run deploy-oracle`.
-6. Confirm each provider completed its actual deployment after reviewing its
-   environment values.
+See [deploy/hostgator/README.md](deploy/hostgator/README.md) for cPanel setup,
+local Apache/PHP/MariaDB simulation, credentials, and rollback limitations.
