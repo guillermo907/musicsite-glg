@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
-import {
-  listAdminMedia,
-  storeAdminMedia,
-} from "../src/lib/admin-media-storage";
 import {
   MAX_IMAGE_UPLOAD_BYTES,
   MediaUploadValidationError,
@@ -85,53 +79,10 @@ test("media validation rejects oversized files before reading their body", async
   assert.equal(bodyRead, false);
 });
 
-test("local media storage writes a public asset and durable library entry", async () => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "guitar-media-upload-"));
-  const publicDirectory = path.join(directory, "public");
-  const libraryFile = path.join(directory, ".local", "media.json");
-  const previousPublic = process.env.ADMIN_MEDIA_PUBLIC_DIR;
-  const previousLibrary = process.env.ADMIN_MEDIA_LIBRARY_FILE;
-  process.env.ADMIN_MEDIA_PUBLIC_DIR = publicDirectory;
-  process.env.ADMIN_MEDIA_LIBRARY_FILE = libraryFile;
-
-  try {
-    const upload = await validateMediaUpload(
-      uploadFile("New Portrait.jpeg", "image/jpeg", [0xff, 0xd8, 0xff, 0xdb]),
-    );
-    const asset = await storeAdminMedia(
-      upload,
-      new Date("2026-08-22T12:00:00.000Z"),
-    );
-
-    assert.equal(asset.kind, "image");
-    assert.equal(asset.url, `/${asset.pathname}`);
-    assert.match(
-      asset.pathname,
-      /^uploads\/images\/2026-08-22\/[a-f0-9-]+-new-portrait\.jpg$/,
-    );
-    assert.deepEqual(
-      Array.from(await readFile(path.join(publicDirectory, asset.pathname))),
-      [0xff, 0xd8, 0xff, 0xdb],
-    );
-
-    const media = await listAdminMedia();
-    assert.equal(media.length, 1);
-    assert.deepEqual(media[0], asset);
-    assert.equal(JSON.parse(await readFile(libraryFile, "utf8")).version, 1);
-  } finally {
-    if (previousPublic === undefined) delete process.env.ADMIN_MEDIA_PUBLIC_DIR;
-    else process.env.ADMIN_MEDIA_PUBLIC_DIR = previousPublic;
-    if (previousLibrary === undefined) delete process.env.ADMIN_MEDIA_LIBRARY_FILE;
-    else process.env.ADMIN_MEDIA_LIBRARY_FILE = previousLibrary;
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
 test("admin media endpoint is protected and keeps uploads outside site content", async () => {
-  const [application, mediaRepository, storage, content, dashboard, client, apiClient] = await Promise.all([
+  const [application, mediaRepository, content, dashboard, client, apiClient] = await Promise.all([
     readFile("hostgator/api/src/Application.php", "utf8"),
     readFile("hostgator/api/src/MediaRepository.php", "utf8"),
-    readFile("src/lib/admin-media-storage.ts", "utf8"),
     readFile("src/lib/content.ts", "utf8"),
     readFile("src/components/admin/admin-dashboard.tsx", "utf8"),
     readFile("src/lib/admin-media-client.ts", "utf8"),
@@ -145,9 +96,6 @@ test("admin media endpoint is protected and keeps uploads outside site content",
   assert.match(mediaRepository, /move_uploaded_file/);
   assert.match(mediaRepository, /MAX_IMAGE_BYTES|IMAGE_MAX_BYTES|image_max_bytes/i);
   assert.match(mediaRepository, /MAX_VIDEO_BYTES|VIDEO_MAX_BYTES|video_max_bytes/i);
-  assert.match(storage, /usesVercelBlobStorage/);
-  assert.match(storage, /BLOB_READ_WRITE_TOKEN/);
-  assert.match(storage, /admin-media\/library\.json/);
   assert.doesNotMatch(content, /admin-media\/library\.json/);
   assert.match(client, /uploadHostgatorMedia/);
   assert.match(apiClient, /new XMLHttpRequest\(\)/);

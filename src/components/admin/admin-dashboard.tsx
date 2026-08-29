@@ -28,7 +28,7 @@ import {
   loadAdminMedia,
   uploadAdminMedia,
 } from "@/lib/admin-media-client";
-import type { AdminMediaAsset } from "@/lib/admin-media-storage";
+import type { AdminMediaAsset } from "@/lib/admin-media-types";
 import {
   MAX_IMAGE_UPLOAD_BYTES,
   MAX_VIDEO_UPLOAD_BYTES,

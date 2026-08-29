@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import {
@@ -19,10 +17,6 @@ import {
   type AnalyticsEvent,
 } from "../src/lib/analytics";
 import { normalizeSiteContent } from "../src/lib/content";
-import {
-  readLocalAnalyticsJson,
-  writeLocalAnalyticsJson,
-} from "../src/lib/analytics-local-storage";
 
 const events: AnalyticsEvent[] = [
   {
@@ -97,50 +91,9 @@ test("analytics aggregations produce dashboard metrics", () => {
   assert.equal(visitors.get("visitor-1")?.sessions, 1);
 });
 
-test("local analytics storage treats a missing store as empty and persists JSON", async () => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "gl-analytics-"));
-
-  try {
-    assert.equal(
-      await readLocalAnalyticsJson(directory, "analytics/events-2026-08-22.json"),
-      null,
-    );
-
-    await writeLocalAnalyticsJson(
-      directory,
-      "analytics/events-2026-08-22.json",
-      events,
-    );
-
-    const stored = await readLocalAnalyticsJson(
-      directory,
-      "analytics/events-2026-08-22.json",
-    );
-    assert.deepEqual(stored?.data, events);
-    assert.match(stored?.etag ?? "", /^[a-f0-9]{64}$/);
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
-test("local analytics storage refuses paths outside its data directory", async () => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "gl-analytics-"));
-
-  try {
-    await assert.rejects(
-      readLocalAnalyticsJson(directory, "../events.json"),
-      /must stay inside the local data directory/,
-    );
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
 test("analytics dashboard reads through the authenticated server API", async () => {
   const [
     dashboard,
-    dataRoute,
-    storage,
     admin,
     adminStyles,
     analyticsStyles,
@@ -148,14 +101,10 @@ test("analytics dashboard reads through the authenticated server API", async () 
     homePage,
     eventsPage,
     videoShowcase,
-    trackingRoute,
-    contentActions,
     hostgatorClient,
     hostgatorApplication,
   ] = await Promise.all([
     readFile("src/components/admin/analytics-dashboard.tsx", "utf8"),
-    readFile("src/app/api/analytics/data/route.ts", "utf8"),
-    readFile("src/lib/analytics-utils.ts", "utf8"),
     readFile("src/components/admin/admin-dashboard.tsx", "utf8"),
     readFile("src/components/admin/admin-dashboard.module.scss", "utf8"),
     readFile("src/components/admin/analytics-dashboard.module.scss", "utf8"),
@@ -163,8 +112,6 @@ test("analytics dashboard reads through the authenticated server API", async () 
     readFile("src/components/home/home-page.tsx", "utf8"),
     readFile("src/components/home/events-page.tsx", "utf8"),
     readFile("src/components/home/video-showcase.tsx", "utf8"),
-    readFile("src/app/api/analytics/track/route.ts", "utf8"),
-    readFile("src/app/actions/site-content.ts", "utf8"),
     readFile("src/lib/hostgator-api.ts", "utf8"),
     readFile("hostgator/api/src/Application.php", "utf8"),
   ]);
@@ -173,18 +120,11 @@ test("analytics dashboard reads through the authenticated server API", async () 
   assert.match(hostgatorClient, /`\/admin\/analytics\?\$\{query\}`/);
   assert.match(hostgatorApplication, /\/api\/admin\/analytics/);
   assert.doesNotMatch(dashboard, /from "@\/lib\/analytics-utils"/);
-  assert.match(dataRoute, /await requireAdmin\(\)/);
-  assert.match(dataRoute, /getVisitorEmails\(\)/);
   assert.match(dashboard, /getTimelineStats\(events, timeZone\)/);
   assert.match(dashboard, /Your time/);
   assert.match(dashboard, /localDayBoundary/);
   assert.doesNotMatch(dashboard, /Page views by hour \(UTC\)/);
   assert.match(dashboard, /payload\.visitorEmails/);
-  assert.match(dataRoute, /Cache-Control.*no-store/);
-  assert.match(storage, /get\(pathname, \{ access: "public" \}\)/);
-  assert.match(storage, /usesVercelBlobStorage/);
-  assert.match(storage, /readLocalAnalyticsJson/);
-  assert.doesNotMatch(storage, /blob\.vercelusercontent\.com/);
   assert.match(admin, /data-testid="admin-use-site-theme"/);
   assert.match(admin, /gl-admin-use-site-theme/);
   assert.match(adminStyles, /data-use-site-theme="true"/);
@@ -212,10 +152,8 @@ test("analytics dashboard reads through the authenticated server API", async () 
   assert.match(dashboard, /setAdminAnalyticsTracking/);
   assert.match(analyticsHook, /if \(!enabled\)/);
   assert.match(analyticsHook, /clearPendingEvents\(\)/);
-  assert.match(trackingRoute, /if \(!content\.analytics\.trackingEnabled\)/);
-  assert.match(trackingRoute, /disabled: true/);
-  assert.match(contentActions, /setAnalyticsTrackingAction/);
-  assert.match(contentActions, /await requireAdmin\(\)/);
+  assert.match(hostgatorApplication, /analyticsTrackingEnabled/);
+  assert.match(hostgatorApplication, /\/api\/analytics\/track/);
 });
 
 test("analytics sending preserves events collected during an in-flight request", async () => {

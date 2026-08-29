@@ -12,6 +12,8 @@ services:
       DB_PASSWORD: ${HOSTGATOR_DB_PASSWORD:-hostgator-local-only}
       SESSION_SECRET: ${HOSTGATOR_SESSION_SECRET:-local-session-secret-change-before-production}
       ADMIN_EMAILS: ${HOSTGATOR_ADMIN_EMAILS:-admin@example.test}
+      GOOGLE_CLIENT_ID: ${HOSTGATOR_GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${HOSTGATOR_GOOGLE_CLIENT_SECRET:-}
       LOCAL_TEST_LOGIN: "true"
     volumes:
       - ./dist/hostgator/stage/public_html:/var/www/html:ro

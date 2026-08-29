@@ -12,13 +12,15 @@ function fixture(): string {
   return mkdtempSync(join(tmpdir(), "glg-hostgator-tools-"));
 }
 
-test("route parity fails closed and accepts an implemented, tested mapping", () => {
+test("PHP route contract fails closed and accepts an implemented, tested route", () => {
   const root = fixture();
   try {
-    mkdirSync(join(root, "src/app/api/example"), { recursive: true });
-    mkdirSync(join(root, "hostgator"), { recursive: true });
+    mkdirSync(join(root, "hostgator/api/src"), { recursive: true });
     mkdirSync(join(root, "hostgator/tests"), { recursive: true });
-    writeFileSync(join(root, "src/app/api/example/route.ts"), "export async function GET() {}\n");
+    writeFileSync(
+      join(root, "hostgator/api/src/Application.php"),
+      "<?php if ($method === 'GET' && $path === '/api/example') {}\n",
+    );
     writeFileSync(join(root, "hostgator/tests/example.php"), "<?php\n");
 
     const missing = spawnSync(process.execPath, [parityScript], { cwd: root, encoding: "utf8" });
@@ -28,18 +30,19 @@ test("route parity fails closed and accepts an implemented, tested mapping", () 
     writeFileSync(
       join(root, "hostgator/route-map.json"),
       JSON.stringify({
+        version: 2,
+        implementation: "hostgator/api/src/Application.php",
         testFiles: ["hostgator/tests/example.php"],
-        mappings: [{
-          source: "src/app/api/example/route.ts#GET",
-          phpEndpoint: "/api/example",
-          status: "implemented",
+        routes: [{
+          methods: ["GET"],
+          path: "/api/example",
           tests: ["hostgator/tests/example.php"],
         }],
       }),
     );
     const mapped = spawnSync(process.execPath, [parityScript], { cwd: root, encoding: "utf8" });
     assert.equal(mapped.status, 0, mapped.stderr);
-    assert.match(mapped.stdout, /1 Node server feature files mapped/);
+    assert.match(mapped.stdout, /1 operations/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

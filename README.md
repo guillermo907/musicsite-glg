@@ -1,122 +1,92 @@
-# Music Site
+# Guillermo Lopez Guitar
 
-Deployment notes: [DEPLOYMENTS.md](DEPLOYMENTS.md).
+This repository is the canonical source for the HostGator production site. The
+browser application is built locally as static HTML, CSS, and JavaScript. The
+production backend uses PHP 8.x and MySQL for authentication, editable content,
+theme settings, media, and analytics. HostGator does not need Node.js, Docker,
+SSH, or a deployment service.
 
-HostGator shared-hosting releases use a static Next.js export plus the reviewed
-PHP/MySQL compatibility layer. See [deploy/hostgator/README.md](deploy/hostgator/README.md).
+Production releases are manual and deliberately simple: run one local command,
+then upload the generated ZIP with cPanel File Manager and import the supplied
+SQL with phpMyAdmin. The release command never connects to HostGator.
 
-Premium musician website built with Next.js 16, TypeScript, SCSS modules, and Auth.js/NextAuth Google SSO.
+## Local development
 
-## Local Setup
-
-1. Install dependencies:
-
-```bash
-npm install
-```
-
-2. Copy env values:
+Install Node.js 20.9 or newer and the locked dependencies:
 
 ```bash
-cp .env.example .env
+npm ci
 ```
 
-3. Fill in `AUTH_SECRET`, Google OAuth credentials, and `ADMIN_EMAILS`.
-
-4. Run locally:
+The supported project commands are:
 
 ```bash
-npm run dev
+npm run dev       # local frontend development
+npm test          # automated tests
+npm run lint      # TypeScript, ESLint, and PHP checks
+npm run build     # production static build
+npm run release   # validate and create the manual HostGator release kit
 ```
 
-## Content And Theme
+Node.js is a local build and test tool only. Admin changes in production are
+stored by PHP/MySQL and appear on the public site without rebuilding the
+frontend.
 
-Editable site content and theme settings live in `data/site-content.json` for local development. In production on Vercel, set `BLOB_READ_WRITE_TOKEN` so `/admin` saves persist across refreshes, cold starts, and deploys. This keeps the repo simple while using durable storage only where the platform requires it.
+For the optional PHP/MySQL integration suite, use the repository's local test
+environment or provide the disposable test database configuration described by
+the test command. Never point tests at a production database.
 
-Default fallback content is in `src/lib/default-content.ts`. Theme normalization and contrast safety live in `src/lib/theme-contrast.ts`.
+## Create a release
 
-## Admin
-
-The admin dashboard is available only at `/admin`. There is no public admin button or link on the homepage. Admin access is restricted to emails listed in `ADMIN_EMAILS`, and all content-saving server actions call the server-side admin guard.
-
-## Deploy
-
-`main` is the source of truth. After testing and pushing a release to `main`,
-synchronize both hosting branches with the deployment scripts:
+Start from the reviewed `main` branch with dependencies installed, then run:
 
 ```bash
-git switch main
-git pull --ff-only origin main
-
-# Make and verify the changes.
-npm run lint
-npm test
-npm run build
-
-git add .
-git commit -m "Describe the update"
-git push origin main
-
-# Update the Vercel deployment pointer from main.
-npm run deploy-vercel
+npm run release
 ```
 
-The deployment scripts require a clean worktree, refuse divergent or unpushed
-branches, push the selected deployment branch, and return you to the branch
-where you started.
+The command runs the full quality gate, builds the static frontend, assembles
+the PHP backend, rejects secrets and production Node runtime files, and creates
+a timestamped directory at `dist/releases/<UTC timestamp>-<shortsha>/`. The
+release directory contains:
 
-- `npm run deploy-vercel` updates `codex/deploy-vercel`. Vercel deploys it
-  automatically only when that branch is connected to the Vercel project.
-- `npm run sync:hostgator`, run from `codex/deploy-hostgator`, prepares a
-  reviewed merge from `main` without committing, pushing, or publishing it.
+- `hostgator-site.zip`
+- `hostgator-install.sql` for a new database
+- `hostgator-update.sql` containing only versioned, additive upgrade migrations
+- `config.local.php.example` without credentials
+- `SHA256SUMS`
+- `UPLOAD-INSTRUCTIONS.md`
 
-See [DEPLOYMENTS.md](DEPLOYMENTS.md) for provider configuration and the full
-release checklist.
+The ZIP has top-level `public_html/`, `private/`, and `release.json` entries so
+it can be uploaded to and extracted from the cPanel account home directory.
 
-### HostGator shared hosting
+Treat the generated release directory as immutable. Verify its checksums before
+uploading, keep it out of source control, and never add credentials to it.
 
-The production HostGator artifact does not require Node.js. These commands fail
-closed on unmapped Node routes/server actions, failed PHP checks, detected
-secrets, or Node runtime files in the artifact:
+## Deploy to HostGator
 
-```bash
-npm run build:hostgator
-npm run test:hostgator
-npm run package:hostgator
-npm run deploy-hostgator:dry-run
-```
+Follow [DEPLOYMENTS.md](DEPLOYMENTS.md) for the complete manual procedure. It
+covers cPanel and MySQL setup, first installation, safe upgrades, Google OAuth,
+SSL, smoke testing, backup, and rollback.
 
-A real publication is intentionally separate and requires explicit confirmation:
+The three production-owned paths must survive every update:
 
-```bash
-export DEPLOY_CONFIRM=hostgator
-npm run deploy-hostgator -- --confirm-publish
-```
+- `public_html/.well-known/`
+- `public_html/uploads/`
+- `public_html/api/config.local.php`
 
-Copy `.env.hostgator.example` to ignored `.env.hostgator` and configure it
-before publication. The first publication also requires
-`HOSTGATOR_FIRST_DEPLOY_APPROVED=I_UNDERSTAND_THIS_PUBLISHES`. Building,
-testing, packaging, and dry-running never publish the site.
+Never import `hostgator-install.sql` into an existing site. Use only
+`hostgator-update.sql`; it must not replace saved content, analytics,
+appearance settings, or media records.
 
-### Manual Vercel deployment
+## Runtime and security notes
 
-If an immediate CLI deployment is needed instead of the connected branch:
-
-```bash
-npx vercel --prod --name music-site
-```
-
-Production alias:
-
-```text
-https://guillermo-lopez-guitar.vercel.app
-```
-
-Configure these environment variables in Vercel before deploying:
-
-- `AUTH_SECRET`
-- `NEXTAUTH_URL`
-- `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET`
-- `ADMIN_EMAILS`
-- `BLOB_READ_WRITE_TOKEN`
+- Use PHP 8.x with PDO MySQL enabled.
+- Keep `api/config.local.php` at permission `600` and never commit or package it.
+- Keep `.env*`, private keys, database dumps, and production credentials out of
+  `public_html` and release archives.
+- Keep the supplied Apache rules. They protect PHP internals and prevent script
+  execution inside `uploads/`.
+- Google OAuth uses Authorization Code + PKCE and the callback
+  `https://guillermolopez-music.com/api/auth/google/callback`.
+- Runtime route and storage behavior is documented in
+  [docs/hostgator-route-parity.md](docs/hostgator-route-parity.md).

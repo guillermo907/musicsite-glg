@@ -1,84 +1,51 @@
-# HostGator shared-hosting deployment
+# HostGator release workflow
 
-The release contains static HTML/CSS/JavaScript in `public_html/` and PHP API
-code in `public_html/api/`. MySQL migrations and command-line tools remain in
-the private release directory. Node.js is needed only on the development
-machine that builds the static frontend.
+Production is static HTML/CSS/browser JavaScript plus PHP 8.x and MySQL. Node.js
+is a local build and test tool only. There is no SSH/SFTP publisher and no
+provider deployment branch to synchronize.
 
-## Local requirements
+## Create a release
 
-- Node.js 20.9 or newer and the checked-in npm lockfile
-- PHP 8.x or Docker for PHP linting
-- Docker with Compose for the Apache/PHP/MariaDB integration simulation, or
-  a dedicated disposable MySQL database supplied through `HOSTGATOR_TEST_DSN`
-  for the native PHP/MySQL integration suite
-- `zip`, `ssh`, `sftp`, and `curl` for real releases
-
-Copy `.env.hostgator.example` to `.env.hostgator`. The local Docker defaults are
-not production credentials.
-
-## Validate and package
+Install the locked dependencies once, then run the single release command:
 
 ```bash
 npm ci
-npm run test:hostgator
-npm run package:hostgator
-npm run deploy-hostgator:dry-run
+npm run release
 ```
 
-The test command runs shared tests, TypeScript, ESLint, PHP lint, route parity,
-and integration coverage. Docker runs the full Apache/PHP/MariaDB simulation.
-When Docker is unavailable, configure the exact disposable database name
-`glg_hostgator_test` in `HOSTGATOR_TEST_DSN`; the safety guard refuses every
-other database name. The command fails when neither integration path is usable.
+The command runs frontend tests, TypeScript, ESLint, PHP lint, route-parity and
+artifact/secret checks. It runs the PHP/MySQL integration suite automatically
+when Docker or `HOSTGATOR_TEST_DSN` is available; otherwise it reports that the
+optional local integration was skipped. It then builds and packages the site.
+It never opens a network connection to HostGator or publishes anything.
 
-The build uses an isolated temporary copy with `output: "export"`. It removes
-Node API routes, server actions, Auth.js, and the proxy only from that temporary
-copy. It then places the PHP backend and `.htaccess` protections in the staged
-artifact. `scripts/hostgator/validate-artifact.mjs` rejects likely secrets and
-Node production-runtime files before ZIP creation.
+The timestamped directory under `dist/hostgator/releases/` contains:
 
-## cPanel preparation
+- `public_html/` — unpacked production files for inspection
+- `private/` — optional offline maintenance helpers; keep outside web root
+- `hostgator-site.zip` — upload to and extract from the cPanel account home;
+  it contains top-level `public_html/`, `private/`, and `release.json`
+- `hostgator-install.sql` — first installation only
+- `hostgator-update.sql` and `migrations/` — additive existing-site updates
+- `config.local.php.example` — credential-free configuration template
+- `SHA256SUMS` — release integrity checks
+- `UPLOAD-INSTRUCTIONS.md` — cPanel, phpMyAdmin, verification, and rollback steps
 
-1. Create a MySQL database and least-privilege database user.
-2. Enable PHP 8.x with PDO MySQL.
-3. Create private release/configuration directories outside `public_html`.
-4. Configure `.env.hostgator` with absolute remote paths and the HTTPS health URL.
-5. Install the public SSH key in cPanel and verify batch-mode SSH/SFTP access.
-6. Keep the production PHP configuration outside every replaced release path.
-7. Point the domain at `public_html` and enable TLS before the first publication.
+## Local integration coverage
 
-HostGator account-level PHP limits can override repository `php.ini` values.
-Confirm in cPanel that `upload_max_filesize` is at least 100 MB and
-`post_max_size` is greater than 100 MB before testing video uploads.
+For native PHP/MySQL testing, set `HOSTGATOR_TEST_DSN` to a disposable database
+named exactly `glg_hostgator_test`. The safety guard rejects other database
+names. Docker Compose can alternatively provide the isolated Apache/PHP/MySQL
+simulation. HostGator account-level PHP settings may override the checked-in
+`php.ini`; verify upload and post limits in cPanel before testing video uploads.
 
-## Publish
+The local Google OAuth callback is
+`http://localhost:8088/api/auth/google/callback`. Production uses
+`https://YOUR-DOMAIN/api/auth/google/callback`, not NextAuth's callback path.
 
-Push the reviewed `codex/deploy-hostgator` commit, then set the one-time consent
-value shown in `.env.hostgator.example` and run:
+## Installation and updates
 
-```bash
-export DEPLOY_CONFIRM=hostgator
-npm run deploy-hostgator -- --confirm-publish
-```
-
-Before the first release, create `public_html/api/config.local.php` from the
-example and keep it there; deployment preserves that file and the complete
-`public_html/uploads` directory. The script requires both the literal command
-flag and `DEPLOY_CONFIRM=hostgator`. It reruns the complete quality gate before
-creating the publication archive, then uploads it over SFTP, makes a remote public-file
-backup, backs up the database, applies migrations, idempotently seeds missing
-site content from the packaged canonical defaults,
-replaces the site, and calls the HTTPS health endpoint. Publication requires
-the literal flag every time.
-
-## Rollback
-
-If the health endpoint fails, public files are restored automatically from the
-pre-release archive. Database migrations must be additive/backward-compatible.
-When a migration changes data destructively, stop and create a separately
-reviewed restore procedure before publishing; automatic file rollback cannot
-make an unsafe schema backward-compatible.
-
-Never place SQL dumps, production configuration, private keys, `.env` files, or
-database credentials in `public_html` or a release ZIP.
+Follow the generated `UPLOAD-INSTRUCTIONS.md`. On every update, back up both
+`public_html` and the database and preserve `.well-known/`, `uploads/`, and
+`api/config.local.php`. Never upload SQL files, backups, environment files,
+private keys, or the completed PHP configuration into a web-accessible release.

@@ -17,11 +17,14 @@ function walk(directory) {
 }
 
 const forbiddenParts = new Set([".git", ".next", "node_modules"]);
-const forbiddenFiles = /(^|\/)(server\.js|package-lock\.json|config\.local\.php|\.env(?:\..+)?|id_(?:rsa|ed25519))$/i;
+const forbiddenFiles = /(^|\/)(server\.js|package(?:-lock)?\.json|config\.local\.php|\.env(?:\..+)?|id_(?:rsa|ed25519)|.*\.(?:pem|key|p12|pfx|sql\.(?:gz|zip)))$/i;
 const secretPatterns = [
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
   /(?:BLOB_READ_WRITE_TOKEN|GOOGLE_CLIENT_SECRET|AUTH_SECRET|MYSQL_PWD)\s*[=:]\s*["']?[A-Za-z0-9_./+@:-]{8,}/,
   /(?:DB_PASSWORD|DATABASE_PASSWORD)\s*[=:]\s*["']?(?!replace|example|local)[^\s"']{8,}/i,
+  /(?:ghp|github_pat)_[A-Za-z0-9_]{20,}/,
+  /AIza[0-9A-Za-z_-]{30,}/,
+  /(?:sk_live|sk_test)_[0-9A-Za-z]{16,}/,
 ];
 const textExtensions = new Set([".css", ".html", ".htaccess", ".js", ".json", ".md", ".php", ".sql", ".txt", ".xml"]);
 const failures = [];
@@ -31,7 +34,8 @@ for (const file of walk(artifactRoot)) {
   const parts = path.split("/");
   const hasFrontendSource = path === "src" || path.startsWith("src/") ||
     path.startsWith("public_html/src/") || path.startsWith("private/src/");
-  if (parts.some((part) => forbiddenParts.has(part)) || hasFrontendSource || forbiddenFiles.test(path)) {
+  const packagedBackup = parts.includes("backups") && !path.endsWith("/.gitignore");
+  if (parts.some((part) => forbiddenParts.has(part)) || packagedBackup || hasFrontendSource || forbiddenFiles.test(path)) {
     failures.push(`${path}: forbidden production file`);
     continue;
   }

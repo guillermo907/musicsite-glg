@@ -1,16 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { head, put } from "@vercel/blob";
 import { defaultContent } from "./default-content";
 import { normalizeThemeHistory } from "./theme-history";
 import { normalizeThemeForStorage } from "./theme-contrast";
 import { createLegacyShowcaseVideo, normalizeShowcaseVideos } from "./video";
 import { normalizeWhatsAppUrl } from "./contact";
 import type { ShowcaseVideo, SiteContent, SiteTheme, ThemeRevision } from "./types";
-import { usesVercelBlobStorage } from "./storage-driver";
-
-const blobKey = "site-content.json";
 const currentVideoShowcaseVersion = 5;
 const versionTwoVideoIds = new Set([
   "jazzual-chameleon",
@@ -134,10 +130,6 @@ function getContentPath() {
   return configuredPath
     ? path.resolve(configuredPath)
     : path.join(process.cwd(), "data", "site-content.json");
-}
-
-function shouldUseBlobStorage() {
-  return usesVercelBlobStorage();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -330,26 +322,6 @@ export function normalizeSiteContent(value: unknown): SiteContent {
   };
 }
 
-async function getBlobDocument(): Promise<Record<string, unknown> | null> {
-  if (!shouldUseBlobStorage()) {
-    return null;
-  }
-
-  try {
-    const blob = await head(blobKey);
-    const response = await fetch(`${blob.url}?v=${Date.now()}`, { cache: "no-store" });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const value: unknown = await response.json();
-    return isRecord(value) ? value : null;
-  } catch {
-    return null;
-  }
-}
-
 async function getFileDocument(): Promise<Record<string, unknown>> {
   try {
     const raw = await fs.readFile(getContentPath(), "utf8");
@@ -361,7 +333,7 @@ async function getFileDocument(): Promise<Record<string, unknown>> {
 }
 
 export async function getSiteContentDocument(): Promise<Record<string, unknown>> {
-  return (await getBlobDocument()) ?? (await getFileDocument());
+  return getFileDocument();
 }
 
 export async function getSiteContent(): Promise<SiteContent> {
@@ -369,16 +341,6 @@ export async function getSiteContent(): Promise<SiteContent> {
 }
 
 async function writeSiteContentDocument(content: Record<string, unknown>) {
-  if (shouldUseBlobStorage()) {
-    await put(blobKey, JSON.stringify(content, null, 2), {
-      access: "public",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json"
-    });
-    return;
-  }
-
   const contentPath = getContentPath();
   const temporaryPath = `${contentPath}.${process.pid}.${randomUUID()}.tmp`;
   await fs.mkdir(path.dirname(contentPath), { recursive: true });

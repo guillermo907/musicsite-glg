@@ -1,5 +1,5 @@
 import { normalizeSiteContent } from "./content-normalizer";
-import type { AdminMediaAsset } from "./admin-media-storage";
+import type { AdminMediaAsset } from "./admin-media-types";
 import type { SiteContent, SiteTheme, ThemeRevision } from "./types";
 
 export type AdminSession = {

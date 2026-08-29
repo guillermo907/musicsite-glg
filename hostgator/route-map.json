@@ -1,100 +1,30 @@
 {
-  "version": 1,
+  "version": 2,
+  "implementation": "hostgator/api/src/Application.php",
   "testFiles": [
     "tests/hostgator-backend-contract.test.ts",
     "hostgator/api/tests/run.php",
     "hostgator/tests/run.sh"
   ],
-  "mappings": [
-    {
-      "source": "src/app/api/health/route.ts#GET",
-      "phpEndpoint": "GET /api/health",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: routes", "hostgator-php-integration: database health"]
-    },
-    {
-      "source": "src/app/api/auth/[...nextauth]/route.ts#GET",
-      "phpEndpoint": "GET /api/auth/session; GET /api/auth/google; GET /api/auth/google/callback",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: auth and csrf", "hostgator-php-unit: callback sanitization"]
-    },
-    {
-      "source": "src/app/api/auth/[...nextauth]/route.ts#POST",
-      "phpEndpoint": "POST /api/auth/logout",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: auth and csrf"]
-    },
-    {
-      "source": "src/app/api/analytics/track/route.ts#POST",
-      "phpEndpoint": "POST /api/analytics/track",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: analytics validation", "hostgator-php-integration: analytics toggle and inserts"]
-    },
-    {
-      "source": "src/app/api/analytics/data/route.ts#GET",
-      "phpEndpoint": "GET /api/analytics/data (alias: GET /api/admin/analytics)",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: analytics validation", "hostgator-php-integration: analytics range"]
-    },
-    {
-      "source": "src/app/api/admin/media/route.ts#GET",
-      "phpEndpoint": "GET /api/admin/media",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: media hardening", "hostgator-php-integration: media library"]
-    },
-    {
-      "source": "src/app/api/admin/media/route.ts#POST",
-      "phpEndpoint": "POST /api/admin/media",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: media hardening", "hostgator-deployment-smoke: authenticated upload"]
-    },
-    {
-      "source": "src/app/api/admin/media/finalize/route.ts#POST",
-      "phpEndpoint": "POST /api/admin/media/finalize",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: no external finalize", "hostgator-php-integration: local media finalize"]
-    },
-    {
-      "source": "src/app/actions/site-content.ts#saveSiteContentAction",
-      "phpEndpoint": "PUT /api/admin/content (alias: POST /api/admin/content)",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: content contract", "hostgator-php-integration: content save and reload"]
-    },
-    {
-      "source": "src/app/actions/site-content.ts#setAnalyticsTrackingAction",
-      "phpEndpoint": "PATCH /api/admin/analytics/settings",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: analytics settings", "hostgator-php-integration: analytics toggle"]
-    },
-    {
-      "source": "src/app/actions/site-content.ts#saveSiteThemeAction",
-      "phpEndpoint": "PUT /api/admin/theme",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: content contract", "hostgator-php-integration: theme save and history"]
-    },
-    {
-      "source": "src/app/actions/site-content.ts#restoreThemeRevisionAction",
-      "phpEndpoint": "POST /api/admin/theme/restore",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: content contract", "hostgator-php-integration: theme restore"]
-    },
-    {
-      "source": "src/app/actions/site-content.ts#restoreStockThemeAction",
-      "phpEndpoint": "POST /api/admin/theme/stock",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: content contract", "hostgator-php-integration: stock restore"]
-    },
-    {
-      "source": "src/app/actions/site-content.ts#signOutAction",
-      "phpEndpoint": "POST /api/auth/logout",
-      "status": "implemented",
-      "tests": ["hostgator-backend-contract: auth and csrf"]
-    }
-  ],
-  "hostgatorOnly": [
-    "GET /api/public/content",
-    "POST /api/admin/media/youtube",
-    "PATCH /api/admin/media/order",
-    "POST /api/auth/local-test-login (loopback plus explicit test setting only)"
+  "routes": [
+    { "methods": ["GET"], "path": "/api/health", "tests": ["database health"] },
+    { "methods": ["GET"], "path": "/api/public/content", "tests": ["public content"] },
+    { "methods": ["GET"], "path": "/api/auth/session", "tests": ["session payload"] },
+    { "methods": ["GET"], "path": "/api/auth/google", "tests": ["oauth begin"] },
+    { "methods": ["GET"], "path": "/api/auth/google/callback", "tests": ["oauth callback"] },
+    { "methods": ["POST"], "path": "/api/auth/local-test-login", "tests": ["loopback test login guard"] },
+    { "methods": ["POST"], "path": "/api/auth/logout", "tests": ["csrf logout"] },
+    { "methods": ["POST"], "path": "/api/analytics/track", "tests": ["analytics validation"] },
+    { "methods": ["GET"], "path": "/api/analytics/data", "tests": ["analytics range"] },
+    { "methods": ["GET"], "path": "/api/admin/analytics", "tests": ["admin analytics alias"] },
+    { "methods": ["PUT", "POST"], "path": "/api/admin/content", "tests": ["content save and reload"] },
+    { "methods": ["PUT", "PATCH"], "path": "/api/admin/theme", "tests": ["theme save and history"] },
+    { "methods": ["POST"], "path": "/api/admin/theme/restore", "tests": ["theme restore"] },
+    { "methods": ["POST"], "path": "/api/admin/theme/stock", "tests": ["stock theme restore"] },
+    { "methods": ["PATCH", "POST"], "path": "/api/admin/analytics/settings", "tests": ["analytics toggle"] },
+    { "methods": ["GET", "POST"], "path": "/api/admin/media", "tests": ["media list and upload"] },
+    { "methods": ["POST"], "path": "/api/admin/media/finalize", "tests": ["local media finalize"] },
+    { "methods": ["POST"], "path": "/api/admin/media/youtube", "tests": ["youtube registration"] },
+    { "methods": ["PATCH"], "path": "/api/admin/media/order", "tests": ["media ordering"] }
   ]
 }

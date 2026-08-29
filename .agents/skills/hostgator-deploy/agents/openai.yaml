@@ -1,4 +1,0 @@
-interface:
-  display_name: "HostGator Deploy"
-  short_description: "Build, verify, package, and publish HostGator releases"
-  default_prompt: "Use $hostgator-deploy to prepare and validate a HostGator shared-hosting release."

@@ -1,4 +1,4 @@
-import type { AdminMediaAsset } from "./admin-media-storage";
+import type { AdminMediaAsset } from "./admin-media-types";
 import {
   loadHostgatorMedia,
   uploadHostgatorMedia,

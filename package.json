@@ -6,25 +6,14 @@
     "node": ">=20.9.0"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build --webpack",
-    "start": "next start",
-    "lint": "eslint .",
+    "dev": "bash scripts/hostgator/dev.sh",
+    "build": "bash scripts/hostgator/build.sh",
+    "lint": "tsc --noEmit && eslint .",
     "test": "tsx --test tests/**/*.test.ts",
-    "export:vercel": "tsx scripts/export-vercel-data.ts",
-    "deploy-vercel": "bash scripts/sync-deploy-branch.sh codex/deploy-vercel",
-    "sync:hostgator": "bash scripts/hostgator/sync-from-main.sh",
-    "build:hostgator": "bash scripts/hostgator/build.sh",
-    "test:hostgator": "bash scripts/hostgator/test.sh",
-    "test:hostgator:integration": "bash scripts/hostgator/test.sh --integration",
-    "package:hostgator": "bash scripts/hostgator/package.sh",
-    "deploy-hostgator": "bash scripts/hostgator/deploy.sh",
-    "deploy-hostgator:dry-run": "bash scripts/hostgator/deploy.sh --dry-run"
+    "release": "bash scripts/hostgator/release.sh"
   },
   "dependencies": {
-    "@vercel/blob": "^2.3.3",
     "next": "^16.2.12",
-    "next-auth": "^5.0.0-beta.32",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "sass": "^1.93.2"

@@ -11,6 +11,23 @@ cd "$repo_root"
 hostgator_require_command node
 hostgator_require_command rsync
 
+required_sources=(
+  package-lock.json next.config.mjs deploy/hostgator/tsconfig.static.json
+  deploy/hostgator/public-html.htaccess deploy/hostgator/uploads.htaccess
+  hostgator/api/index.php hostgator/api/config.local.php.example
+  hostgator/api/migrations/001_initial_schema.sql data/site-content.json
+)
+for required_source in "${required_sources[@]}"; do
+  if [[ ! -f "$required_source" ]]; then
+    echo "HostGator build failed: required source is missing: $required_source" >&2
+    exit 1
+  fi
+done
+if [[ ! -x "$repo_root/node_modules/.bin/next" ]]; then
+  echo "HostGator build failed: dependencies are missing. Run npm ci first." >&2
+  exit 1
+fi
+
 node scripts/hostgator/check-route-parity.mjs
 
 temp_root="$(mktemp -d "${TMPDIR:-/tmp}/glg-hostgator-build.XXXXXX")"
@@ -89,7 +106,7 @@ rsync -a \
   --exclude 'config.local.php' \
   "$repo_root/hostgator/api/" "$stage/private/api/"
 
-for private_path in migrations bin config backups; do
+for private_path in migrations bin; do
   if [[ -d "$repo_root/hostgator/$private_path" ]]; then
     rsync -a --exclude '.env*' "$repo_root/hostgator/$private_path/" "$stage/private/$private_path/"
   fi

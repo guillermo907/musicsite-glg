@@ -4,10 +4,10 @@ import test from "node:test";
 
 type RouteMap = {
   testFiles: string[];
-  mappings: Array<{
-    source: string;
-    phpEndpoint: string;
-    status: string;
+  implementation: string;
+  routes: Array<{
+    methods: string[];
+    path: string;
     tests: string[];
   }>;
 };
@@ -20,39 +20,35 @@ const media = read("hostgator/api/src/MediaRepository.php");
 const analytics = read("hostgator/api/src/AnalyticsRepository.php");
 const content = read("hostgator/api/src/ContentRepository.php");
 
-test("hostgator-backend-contract: route map covers every Next API handler and server action", () => {
+test("hostgator-backend-contract: canonical PHP route map covers every public operation", () => {
   const expected = [
-    "src/app/api/health/route.ts#GET",
-    "src/app/api/auth/[...nextauth]/route.ts#GET",
-    "src/app/api/auth/[...nextauth]/route.ts#POST",
-    "src/app/api/analytics/track/route.ts#POST",
-    "src/app/api/analytics/data/route.ts#GET",
-    "src/app/api/admin/media/route.ts#GET",
-    "src/app/api/admin/media/route.ts#POST",
-    "src/app/api/admin/media/finalize/route.ts#POST",
-    "src/app/actions/site-content.ts#saveSiteContentAction",
-    "src/app/actions/site-content.ts#setAnalyticsTrackingAction",
-    "src/app/actions/site-content.ts#saveSiteThemeAction",
-    "src/app/actions/site-content.ts#restoreThemeRevisionAction",
-    "src/app/actions/site-content.ts#restoreStockThemeAction",
-    "src/app/actions/site-content.ts#signOutAction",
+    "GET /api/health", "GET /api/public/content", "GET /api/auth/session",
+    "GET /api/auth/google", "GET /api/auth/google/callback",
+    "POST /api/auth/local-test-login", "POST /api/auth/logout",
+    "POST /api/analytics/track", "GET /api/analytics/data",
+    "GET /api/admin/analytics", "PUT /api/admin/content",
+    "POST /api/admin/content", "PUT /api/admin/theme", "PATCH /api/admin/theme",
+    "POST /api/admin/theme/restore", "POST /api/admin/theme/stock",
+    "PATCH /api/admin/analytics/settings", "POST /api/admin/analytics/settings",
+    "GET /api/admin/media", "POST /api/admin/media",
+    "POST /api/admin/media/finalize", "POST /api/admin/media/youtube",
+    "PATCH /api/admin/media/order",
   ];
   assert.deepEqual(
-    routeMap.mappings.map((mapping) => mapping.source).sort(),
+    routeMap.routes.flatMap((route) =>
+      route.methods.map((method) => `${method} ${route.path}`),
+    ).sort(),
     expected.sort(),
   );
-  assert.ok(routeMap.mappings.every((mapping) => mapping.status === "implemented"));
-  assert.ok(routeMap.mappings.every((mapping) => mapping.tests.length > 0));
+  assert.equal(routeMap.implementation, "hostgator/api/src/Application.php");
+  assert.ok(routeMap.routes.every((route) => route.tests.length > 0));
 });
 
 test("hostgator-backend-contract: mapped routes exist in the PHP front controller", () => {
-  for (const mapping of routeMap.mappings) {
-    for (const endpoint of mapping.phpEndpoint.split(";").map((part) => part.trim())) {
-      const match = endpoint.match(/(?:GET|POST|PUT|PATCH|DELETE) (\/api\/[^ (]+)/);
-      assert.ok(match, `invalid endpoint declaration: ${endpoint}`);
-      assert.ok(application.includes(`'${match[1]}'`), `${match[1]} is absent from Application.php`);
-    }
+  for (const route of routeMap.routes) {
+    assert.ok(application.includes(`'${route.path}'`), `${route.path} is absent from Application.php`);
   }
+  assert.doesNotMatch(application, /@vercel\/blob|BLOB_READ_WRITE_TOKEN|next-auth/i);
 });
 
 test("hostgator-backend-contract: auth uses PKCE, strict sessions, allowlists, CSRF, and rate limiting", () => {
