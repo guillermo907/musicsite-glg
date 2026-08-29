@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { EventsPage } from "@/components/home/events-page";
 import { HomePage } from "@/components/home/home-page";
-import { applyThemeVariables } from "@/lib/apply-theme-variables";
 import { loadPublicContent } from "@/lib/hostgator-api";
 import type { SiteContent } from "@/lib/types";
 
@@ -19,6 +18,7 @@ export function RuntimeSitePage({ initialContent, page }: RuntimeSitePageProps) 
     ...initialContent,
     analytics: { trackingEnabled: false },
   }));
+  const [runtimeContentReady, setRuntimeContentReady] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -26,16 +26,26 @@ export function RuntimeSitePage({ initialContent, page }: RuntimeSitePageProps) 
     loadPublicContent(controller.signal)
       .then((nextContent) => {
         setContent(nextContent);
-        applyThemeVariables(nextContent.theme);
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
         // The bundled content remains a fully usable offline/error fallback.
         console.error("[Content] Runtime content refresh failed:", error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setRuntimeContentReady(true);
       });
 
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!runtimeContentReady) return;
+    document.documentElement.dataset.runtimeContentReady = "true";
+    return () => {
+      delete document.documentElement.dataset.runtimeContentReady;
+    };
+  }, [runtimeContentReady]);
 
   return page === "events" ? (
     <EventsPage content={content} />

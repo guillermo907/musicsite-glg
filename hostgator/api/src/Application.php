@@ -7,7 +7,7 @@ use Throwable;
 
 final class Application
 {
-    private readonly AuthService $auth;
+    private ?AuthService $auth = null;
     private readonly ContentRepository $content;
     private readonly MediaRepository $media;
     private readonly AnalyticsRepository $analytics;
@@ -17,7 +17,6 @@ final class Application
         private readonly Database $database,
     ) {
         $this->content = new ContentRepository($database);
-        $this->auth = new AuthService($config, $database);
         $this->media = new MediaRepository($config, $database, $this->content);
         $this->analytics = new AnalyticsRepository($database, $this->content);
     }
@@ -44,31 +43,37 @@ final class Application
         if ($method === 'GET' && $path === '/api/public/content') {
             Http::json($this->content->get());
         }
+        if ($method === 'GET' && $path === '/api/public/theme.css') {
+            $saved = $this->content->get();
+            $theme = is_array($saved['content']['theme'] ?? null) ? $saved['content']['theme'] : [];
+            $css = ThemeStylesheet::render($theme);
+            Http::stylesheet($css, '"' . hash('sha256', $css) . '"');
+        }
         if ($method === 'GET' && $path === '/api/auth/session') {
-            Http::json($this->auth->sessionPayload(), 200, true);
+            Http::json($this->auth()->sessionPayload(), 200, true);
         }
         if ($method === 'GET' && $path === '/api/auth/google') {
-            $this->auth->beginGoogle(is_string($_GET['callbackUrl'] ?? null) ? $_GET['callbackUrl'] : '/admin');
+            $this->auth()->beginGoogle(is_string($_GET['callbackUrl'] ?? null) ? $_GET['callbackUrl'] : '/admin');
         }
         if ($method === 'GET' && $path === '/api/auth/google/callback') {
-            $this->auth->finishGoogle($_GET['state'] ?? null, $_GET['code'] ?? null);
+            $this->auth()->finishGoogle($_GET['state'] ?? null, $_GET['code'] ?? null);
         }
         if ($method === 'POST' && $path === '/api/auth/local-test-login') {
             $body = Http::jsonBody(4096);
-            Http::json($this->auth->localTestLogin($body['email'] ?? null), 200, true);
+            Http::json($this->auth()->localTestLogin($body['email'] ?? null), 200, true);
         }
         if ($method === 'POST' && $path === '/api/auth/logout') {
             $this->adminMutation();
-            $this->auth->logout();
+            $this->auth()->logout();
             Http::json(['ok' => true, 'redirectTo' => '/admin/login'], 200, true);
         }
         if ($method === 'POST' && $path === '/api/analytics/track') {
-            $this->auth->rateLimit('analytics-track', 240, 600);
+            $this->auth()->rateLimit('analytics-track', 240, 600);
             $body = Http::jsonBody(1048576);
             Http::json($this->analytics->track($body['events'] ?? null));
         }
         if ($method === 'GET' && in_array($path, ['/api/analytics/data', '/api/admin/analytics'], true)) {
-            $this->auth->requireAdmin();
+            $this->auth()->requireAdmin();
             Http::json($this->analytics->range($_GET['startDate'] ?? null, $_GET['endDate'] ?? null), 200, true);
         }
         if (in_array($method, ['PUT', 'POST'], true) && $path === '/api/admin/content') {
@@ -134,7 +139,7 @@ final class Application
             ], 200, true);
         }
         if ($method === 'GET' && $path === '/api/admin/media') {
-            $this->auth->requireAdmin();
+            $this->auth()->requireAdmin();
             Http::json(['media' => $this->media->list()], 200, true);
         }
         if ($method === 'POST' && $path === '/api/admin/media') {
@@ -170,12 +175,17 @@ final class Application
 
     private function adminMutation(): void
     {
-        $this->auth->requireAdmin();
-        $this->auth->requireCsrf();
+        $this->auth()->requireAdmin();
+        $this->auth()->requireCsrf();
         $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
         if (is_string($origin) && $origin !== '' && rtrim($origin, '/') !== $this->config->string('app_url')) {
             throw new HttpError(403, 'Cross-origin admin requests are not allowed.');
         }
+    }
+
+    private function auth(): AuthService
+    {
+        return $this->auth ??= new AuthService($this->config, $this->database);
     }
 
     /** @return list<string> */

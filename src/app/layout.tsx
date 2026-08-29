@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { defaultContent } from "@/lib/default-content";
-import { themeCssVariables } from "@/lib/theme-contrast";
 import "./globals.scss";
 
 export const metadata: Metadata = {
@@ -24,13 +22,21 @@ export default function RootLayout({
     <html
       lang="en"
       data-theme="dark"
-      style={themeCssVariables(defaultContent.theme) as React.CSSProperties}
       suppressHydrationWarning
     >
+      <head>
+        {/* The saved runtime theme must block first paint; Next cannot bundle this PHP endpoint. */}
+        {/* eslint-disable-next-line @next/next/no-css-tags */}
+        <link rel="stylesheet" href="/api/public/theme.css" />
+        <script
+          id="theme-mode-bootstrap"
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{var t=localStorage.getItem("guillermo-lopez-theme")||localStorage.getItem("auto-gdl-theme");if(t==="dark"||t==="light"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;}}catch(e){}',
+          }}
+        />
+      </head>
       <body>
-        <Script id="theme-restore" strategy="beforeInteractive">
-          {`try{var t=localStorage.getItem("auto-gdl-theme");if(t==="dark"||t==="light"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;}}catch(e){}`}
-        </Script>
         {children}
       </body>
     </html>

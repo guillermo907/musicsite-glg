@@ -185,6 +185,23 @@ final class Http
         exit;
     }
 
+    public static function stylesheet(string $css, string $etag): never
+    {
+        header('ETag: ' . $etag);
+        header('Cache-Control: public, no-cache, must-revalidate');
+        header('Expires: 0');
+        header('X-Content-Type-Options: nosniff');
+        if (is_string($_SERVER['HTTP_IF_NONE_MATCH'] ?? null)
+            && trim((string) $_SERVER['HTTP_IF_NONE_MATCH']) === $etag) {
+            http_response_code(304);
+            exit;
+        }
+        http_response_code(200);
+        header('Content-Type: text/css; charset=utf-8');
+        echo $css;
+        exit;
+    }
+
     public static function method(): string
     {
         return strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));

@@ -22,7 +22,7 @@ const content = read("hostgator/api/src/ContentRepository.php");
 
 test("hostgator-backend-contract: canonical PHP route map covers every public operation", () => {
   const expected = [
-    "GET /api/health", "GET /api/public/content", "GET /api/auth/session",
+    "GET /api/health", "GET /api/public/content", "GET /api/public/theme.css", "GET /api/auth/session",
     "GET /api/auth/google", "GET /api/auth/google/callback",
     "POST /api/auth/local-test-login", "POST /api/auth/logout",
     "POST /api/analytics/track", "GET /api/analytics/data",

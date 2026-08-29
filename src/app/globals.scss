@@ -84,6 +84,15 @@ body[data-theme="light"] {
     var(--light-background);
 }
 
+// Decorative presets are React structures, not CSS tokens. Keep the bundled
+// fallback artwork out of the first frame and reveal it only after runtime
+// content has settled, so a saved preset never morphs after paint.
+html:not([data-runtime-content-ready="true"])
+  [data-public-site]
+  [data-shape-preset] {
+  visibility: hidden;
+}
+
 a {
   color: inherit;
   text-decoration: none;

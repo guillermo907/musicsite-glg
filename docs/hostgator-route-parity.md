@@ -38,6 +38,7 @@ configuration must always set it to `false`.
 | `GET /api/auth/google/callback` | OAuth query | signs in or rejects | state + PKCE + allowlist | `admins`, PHP session |
 | `POST /api/auth/logout` | CSRF header | closes session | admin + CSRF | PHP session |
 | `GET /api/public/content` | none | runtime content/version | public | `site_documents` |
+| `GET /api/public/theme.css` | optional `If-None-Match` | validated theme tokens as CSS; supports `ETag`/`304` revalidation | public, no session | `site_documents` |
 | `POST /api/analytics/track` | up to 100 events / 1 MB | records enabled analytics | validation + rate limit | analytics tables |
 | `GET /api/analytics/data` | start/end date, max 366 days | events and visitor emails | admin | analytics tables |
 | `GET /api/admin/media` | none | media inventory | admin | `media_assets` |
@@ -72,6 +73,15 @@ Admin changes are runtime-driven. Content and theme changes appear without a
 new static build. Static HTML metadata remains the build-time SEO default until
 the next release; secrets, sessions, analytics, uploads, and private records
 never enter public JSON.
+
+The static document links `/api/public/theme.css` as a render-blocking
+stylesheet in `<head>`. The PHP route reads the saved theme without starting an
+authentication session and emits only normalized, allowlisted public tokens.
+This makes the stored colors, wallpaper, surfaces, blur, borders, and decorative
+colors available before the browser's first paint. A tiny head script selects
+the visitor's saved light/dark mode before paint; it reads the current storage
+key first and retains the legacy key only for backwards compatibility. The
+admin-only border width is intentionally excluded from this public stylesheet.
 
 ## Upload hardening
 

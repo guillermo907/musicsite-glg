@@ -281,7 +281,11 @@ export function sanitizeWallpaperUrl(value: unknown) {
     return "";
   }
 
-  if (raw.startsWith("/") && !raw.startsWith("//")) {
+  if (
+    raw.startsWith("/") &&
+    !raw.startsWith("//") &&
+    !/[\u0000-\u001f\u007f]/.test(raw)
+  ) {
     return raw;
   }
 
@@ -516,8 +520,18 @@ export function themeCssVariables(value: unknown) {
     "--shape-primary": decorativeShapes.primaryColor,
     "--shape-secondary": decorativeShapes.secondaryColor,
     "--shape-opacity": String(decorativeShapes.intensity / 100),
-    "--shape-animated": decorativeShapes.animated !== false ? "1" : "0"
+    "--shape-animated": decorativeShapes.animated !== false ? "1" : "0",
+    "--shape-preset": decorativeShapes.preset,
+    "--shape-angle": decorativeShapes.angle ?? "bottom-center"
   };
+}
+
+export function publicThemeCssVariables(value: unknown) {
+  return Object.fromEntries(
+    Object.entries(themeCssVariables(value)).filter(
+      ([property]) => property !== "--theme-admin-border-width"
+    )
+  );
 }
 
 export function contrastGrade(ratio: number) {

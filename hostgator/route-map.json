@@ -9,6 +9,7 @@
   "routes": [
     { "methods": ["GET"], "path": "/api/health", "tests": ["database health"] },
     { "methods": ["GET"], "path": "/api/public/content", "tests": ["public content"] },
+    { "methods": ["GET"], "path": "/api/public/theme.css", "tests": ["render-blocking saved theme stylesheet", "ETag revalidation"] },
     { "methods": ["GET"], "path": "/api/auth/session", "tests": ["session payload"] },
     { "methods": ["GET"], "path": "/api/auth/google", "tests": ["oauth begin"] },
     { "methods": ["GET"], "path": "/api/auth/google/callback", "tests": ["oauth callback"] },

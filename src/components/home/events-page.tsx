@@ -331,7 +331,7 @@ export function EventsPage({ content }: EventsPageProps) {
   }, [locale]);
 
   return (
-    <main className={styles.page} data-theme-scope>
+    <main className={styles.page} data-public-site data-theme-scope>
       <nav className={styles.nav} aria-label="Events navigation">
         <Link className={styles.brand} href="/">
           <span>GL</span>

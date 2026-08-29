@@ -106,7 +106,7 @@ export function HomePage({ content }: HomePageProps) {
   const showContactEmail = hasConfiguredBusinessEmail(localized.contactEmail);
 
   return (
-    <main className={styles.page} data-locale={locale} data-theme-scope>
+    <main className={styles.page} data-locale={locale} data-public-site data-theme-scope>
       <nav className={styles.nav} aria-label="Main navigation">
         <a className={styles.brand} href="#top">
           <span>GL</span>

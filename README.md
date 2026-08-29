@@ -32,6 +32,12 @@ Node.js is a local build and test tool only. Admin changes in production are
 stored by PHP/MySQL and appear on the public site without rebuilding the
 frontend.
 
+The public document loads the saved theme from `/api/public/theme.css` as a
+render-blocking stylesheet. The endpoint is generated from validated MySQL
+settings, supports ETag revalidation, and does not create an authentication
+session. This prevents the build-time fallback palette from flashing before the
+saved production theme appears.
+
 For the optional PHP/MySQL integration suite, use the repository's local test
 environment or provide the disposable test database configuration described by
 the test command. Never point tests at a production database.

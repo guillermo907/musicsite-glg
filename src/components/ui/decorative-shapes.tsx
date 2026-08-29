@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, type CSSProperties } from "react";
 import type {
   DecorativeShapePreset,
-  DecorativeShapeSettings,
-  RadianceAnglePreset
+  DecorativeShapeSettings
 } from "@/lib/types";
 import styles from "./decorative-shapes.module.scss";
 

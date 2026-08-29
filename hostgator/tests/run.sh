@@ -13,6 +13,32 @@ curl --fail --silent --show-error "$base_url/admin/" >/dev/null
 curl --fail --silent --show-error "$base_url/api/health" | grep -q '"ok":true'
 curl --fail --silent --show-error "$base_url/api/public/content" | grep -q '"content"'
 
+curl --fail --silent --show-error --dump-header "$temp_root/theme-headers.txt" \
+  --output "$temp_root/theme.css" "$base_url/api/public/theme.css"
+grep -qi '^Content-Type: text/css; charset=utf-8' "$temp_root/theme-headers.txt"
+grep -qi '^Cache-Control: public, no-cache, must-revalidate' "$temp_root/theme-headers.txt"
+if grep -qi '^Set-Cookie:' "$temp_root/theme-headers.txt"; then
+  echo "Public theme CSS unexpectedly started an authenticated session." >&2
+  exit 1
+fi
+grep -q '^html:root {' "$temp_root/theme.css"
+grep -q -- '--theme-border-width:' "$temp_root/theme.css"
+if grep -q -- '--theme-admin-border-width:' "$temp_root/theme.css"; then
+  echo "Public theme CSS exposed the admin-only border token." >&2
+  exit 1
+fi
+theme_etag="$(sed -n 's/^ETag: //Ip' "$temp_root/theme-headers.txt" | tr -d '\r' | head -n 1)"
+if [[ -z "$theme_etag" ]]; then
+  echo "Public theme CSS did not return an ETag." >&2
+  exit 1
+fi
+theme_304="$(curl --silent --show-error --output "$temp_root/theme-304.css" --write-out '%{http_code}' \
+  -H "If-None-Match: $theme_etag" "$base_url/api/public/theme.css")"
+if [[ "$theme_304" != "304" || -s "$temp_root/theme-304.css" ]]; then
+  echo "Public theme CSS revalidation did not return an empty 304 response." >&2
+  exit 1
+fi
+
 unauthorized_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
   "$base_url/api/analytics/data?startDate=2026-01-01T00%3A00%3A00.000Z&endDate=2026-01-01T23%3A59%3A59.999Z")"
 if [[ "$unauthorized_status" != "401" ]]; then
