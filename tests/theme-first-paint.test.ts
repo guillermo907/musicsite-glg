@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { DEFAULT_SITE_THEME, themeCssVariables } from "../src/lib/theme-contrast";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -16,7 +17,9 @@ const phpThemeSources = readdirSync(new URL("../hostgator/api/src", import.meta.
   .join("\n");
 
 function renderPhpTheme(theme: unknown) {
-  const themePath = new URL("../hostgator/api/src/ThemeStylesheet.php", import.meta.url).pathname;
+  const themePath = fileURLToPath(
+    new URL("../hostgator/api/src/ThemeStylesheet.php", import.meta.url),
+  );
   const encoded = Buffer.from(JSON.stringify(theme), "utf8").toString("base64");
   return execFileSync(
     "php",
