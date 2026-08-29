@@ -639,14 +639,14 @@ export function ThemeStudio({
                       <small>Select where the ray burst originates on the page section.</small>
                     </label>
                     <div className={styles.anglePresetGrid}>
-                      {[
+                      {([
                         { label: "Bottom Center (Default)", value: "bottom-center" },
                         { label: "Bottom Left", value: "bottom-left" },
                         { label: "Bottom Right", value: "bottom-right" },
                         { label: "Top Center", value: "top-center" },
                         { label: "Top Left", value: "top-left" },
                         { label: "Top Right", value: "top-right" }
-                      ].map((angleOption) => (
+                      ] as const).map((angleOption) => (
                         <button
                           key={angleOption.value}
                           type="button"

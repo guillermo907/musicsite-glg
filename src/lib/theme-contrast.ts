@@ -1,6 +1,7 @@
 import type {
   DecorativeShapePreset,
   DecorativeShapeSettings,
+  RadianceAnglePreset,
   SiteTheme,
   ThemeContrastMode,
   ThemeSettings,
@@ -267,7 +268,9 @@ export function normalizeDecorativeShapes(value: unknown): DecorativeShapeSettin
       100
     ),
     animated: typeof shapes.animated === "boolean" ? shapes.animated : (DEFAULT_DECORATIVE_SHAPES.animated ?? true),
-    angle: radianceAnglePresets.has(shapes.angle as any) ? (shapes.angle as RadianceAnglePreset) : "bottom-center"
+    angle: radianceAnglePresets.has(shapes.angle as RadianceAnglePreset)
+      ? (shapes.angle as RadianceAnglePreset)
+      : "bottom-center"
   };
 }
 

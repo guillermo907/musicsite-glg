@@ -128,7 +128,8 @@ test("decorative settings default to Radiance and clamp malformed saved values",
     primaryColor: "#ff5c35",
     secondaryColor: "#36e6d1",
     intensity: 72,
-    animated: true
+    animated: true,
+    angle: "bottom-center"
   });
 
   assert.deepEqual(
@@ -143,7 +144,8 @@ test("decorative settings default to Radiance and clamp malformed saved values",
       primaryColor: "#ff5c35",
       secondaryColor: "#36e6d1",
       intensity: 100,
-      animated: true
+      animated: true,
+      angle: "bottom-center"
     }
   );
 });
@@ -191,7 +193,8 @@ test("retired shape settings migrate safely without losing their colors", () => 
       primaryColor: "#b65c3a",
       secondaryColor: "#2a7f73",
       intensity: 63,
-      animated: true
+      animated: true,
+      angle: "bottom-center"
     }
   );
 
@@ -247,7 +250,8 @@ test("decorative and border settings persist through the real file save pipeline
         primaryColor: "#a14c32",
         secondaryColor: "#24766b",
         intensity: 38,
-        animated: true
+        animated: true,
+        angle: "bottom-center"
       });
     }
   } finally {
@@ -423,18 +427,17 @@ test("stock theme and its replaced-theme backup survive save and reload", async 
 });
 
 test("stock restoration is an authenticated server-owned action", () => {
-  const actionSource = readFileSync(
-    new URL("../src/app/actions/site-content.ts", import.meta.url),
+  const applicationSource = readFileSync(
+    new URL("../hostgator/api/src/Application.php", import.meta.url),
     "utf8"
   );
-  const stockAction = actionSource
-    .split("export async function restoreStockThemeAction")[1]
-    ?.split("export async function signOutAction")[0] ?? "";
+  const stockAction = applicationSource
+    .split("$path === '/api/admin/theme/stock'")[1]
+    ?.split("$path === '/api/admin/analytics/settings'")[0] ?? "";
 
-  assert.match(actionSource, /^"use server";/);
-  assert.match(stockAction, /await requireAdmin\(\)/);
-  assert.match(stockAction, /restoreStockTheme\(current\.theme, current\.themeHistory\)/);
-  assert.doesNotMatch(stockAction, /formData\.get\(["']theme["']\)/);
+  assert.match(stockAction, /\$this->adminMutation\(\)/);
+  assert.match(stockAction, /\$this->content->restoreStockTheme\(\)/);
+  assert.doesNotMatch(stockAction, /\$_POST|jsonBody/);
 });
 
 test("stock theme remains pinned outside the three-slot revision list", () => {

@@ -152,7 +152,7 @@ test("analytics dashboard reads through the authenticated server API", async () 
   assert.match(dashboard, /setAdminAnalyticsTracking/);
   assert.match(analyticsHook, /if \(!enabled\)/);
   assert.match(analyticsHook, /clearPendingEvents\(\)/);
-  assert.match(hostgatorApplication, /analyticsTrackingEnabled/);
+  assert.match(hostgatorApplication, /setAnalyticsEnabled/);
   assert.match(hostgatorApplication, /\/api\/analytics\/track/);
 });
 
