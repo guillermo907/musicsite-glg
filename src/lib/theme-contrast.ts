@@ -55,11 +55,22 @@ export const DEFAULT_THEME_SURFACE: ThemeSurfaceSettings = {
   blurStrength: 14
 };
 
+export const radianceAnglePresets = new Set<RadianceAnglePreset>([
+  "bottom-center",
+  "bottom-left",
+  "bottom-right",
+  "top-center",
+  "top-left",
+  "top-right"
+]);
+
 export const DEFAULT_DECORATIVE_SHAPES: DecorativeShapeSettings = {
   preset: "radiance",
   primaryColor: "#ff5c35",
   secondaryColor: "#36e6d1",
-  intensity: 72
+  intensity: 72,
+  animated: true,
+  angle: "bottom-center"
 };
 
 export const DEFAULT_SITE_THEME: SiteTheme = {
@@ -85,7 +96,10 @@ const decorativeShapePresets = new Set<DecorativeShapePreset>([
   "radiance",
   "refraction",
   "strata",
-  "silk"
+  "silk",
+  "polyphony",
+  "tremolo",
+  "virtuoso"
 ]);
 const legacyDecorativeShapePresets: Record<string, DecorativeShapePreset> = {
   natural: "silk",
@@ -251,7 +265,9 @@ export function normalizeDecorativeShapes(value: unknown): DecorativeShapeSettin
       DEFAULT_DECORATIVE_SHAPES.intensity,
       0,
       100
-    )
+    ),
+    animated: typeof shapes.animated === "boolean" ? shapes.animated : (DEFAULT_DECORATIVE_SHAPES.animated ?? true),
+    angle: radianceAnglePresets.has(shapes.angle as any) ? (shapes.angle as RadianceAnglePreset) : "bottom-center"
   };
 }
 
@@ -496,7 +512,8 @@ export function themeCssVariables(value: unknown) {
     "--theme-blur-strength": `${surface.blurStrength}px`,
     "--shape-primary": decorativeShapes.primaryColor,
     "--shape-secondary": decorativeShapes.secondaryColor,
-    "--shape-opacity": String(decorativeShapes.intensity / 100)
+    "--shape-opacity": String(decorativeShapes.intensity / 100),
+    "--shape-animated": decorativeShapes.animated !== false ? "1" : "0"
   };
 }
 

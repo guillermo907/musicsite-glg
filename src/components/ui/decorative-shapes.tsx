@@ -1,12 +1,24 @@
-import { useId, type CSSProperties } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
 import type {
   DecorativeShapePreset,
-  DecorativeShapeSettings
+  DecorativeShapeSettings,
+  RadianceAnglePreset
 } from "@/lib/types";
 import styles from "./decorative-shapes.module.scss";
 
 function svgNumber(value: number, precision = 2) {
   return Number(value.toFixed(precision));
+}
+
+function mulberry32(seed: number) {
+  let value = seed >>> 0;
+  return () => {
+    value += 0x6d2b79f5;
+    let result = value;
+    result = Math.imul(result ^ (result >>> 15), result | 1);
+    result ^= result + Math.imul(result ^ (result >>> 7), result | 61);
+    return ((result ^ (result >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 const shapeColors = [
@@ -61,6 +73,47 @@ const auroraVeils = [
   "M-320 930 C120 690 510 972 948 904 C1305 848 1555 696 1920 826"
 ];
 
+// Polyphony: Concentric acoustic soundhole rings and resonant harmonic curves
+const polyphonyRings = Array.from({ length: 14 }, (_, index) => {
+  const radius = 180 + index * 52;
+  return {
+    radius,
+    color: shapeColors[index % shapeColors.length],
+    opacity: svgNumber(0.18 + (index % 5) * 0.08),
+    width: index % 3 === 0 ? 2.5 : 1.2
+  };
+});
+
+const polyphonyCurves = [
+  "M-280 340 C180 120 580 840 1020 380 C1420 120 1720 640 1920 380",
+  "M-280 500 C220 280 620 960 1100 480 C1480 200 1750 780 1920 520",
+  "M-280 660 C280 440 560 1060 1060 620 C1420 360 1780 900 1920 660"
+];
+
+// Tremolo: Oscillating tone envelope ribbons and acoustic guide rails
+const tremoloRibbons = Array.from({ length: 11 }, (_, index) => {
+  const y = 180 + index * 68;
+  const amp = 45 + (index % 4) * 25;
+  return {
+    d: `M-280 ${y} Q250 ${y - amp} 650 ${y + amp} T1450 ${y - amp} T1920 ${y}`,
+    color: shapeColors[index % shapeColors.length],
+    width: index % 3 === 0 ? 3.2 : 1.5,
+    opacity: svgNumber(0.24 + (index % 5) * 0.1)
+  };
+});
+
+const tremoloGuideRails = Array.from({ length: 16 }, (_, index) => {
+  const x = -100 + index * 125;
+  return {
+    x1: x,
+    y1: 200,
+    x2: x + 180,
+    y2: 980,
+    color: shapeColors[index % shapeColors.length],
+    opacity: svgNumber(0.12 + (index % 4) * 0.06)
+  };
+});
+
 type DecorativeShapePalette = {
   accent: string;
   accentAlt: string;
@@ -110,8 +163,264 @@ export const decorativeShapeOptions: Array<{
     label: "Silk",
     preset: "silk",
     description: "Layered veils of light with a slow, expansive stage presence."
+  },
+  {
+    label: "Polyphony",
+    preset: "polyphony",
+    description: "Concentric acoustic soundhole rings and resonant harmonic curves."
+  },
+  {
+    label: "Tremolo",
+    preset: "tremolo",
+    description: "Oscillating tone envelope ribbons and acoustic guide rails."
+  },
+  {
+    label: "Virtuoso",
+    preset: "virtuoso",
+    description: "A high-performance upward fan burst matching SignalBurst (PULSO / 04)."
   }
 ];
+
+function VirtuosoBurstCanvas({
+  isAnimated,
+  palette,
+  placement,
+  settings
+}: {
+  isAnimated: boolean;
+  placement: DecorativeShapePlacement;
+  settings: DecorativeShapeSettings;
+  palette?: DecorativeShapePalette;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const angleMode = settings.angle ?? "bottom-center";
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    let ctx: CanvasRenderingContext2D | null = null;
+    try {
+      ctx = canvas.getContext("2d");
+    } catch {
+      return;
+    }
+    if (!ctx) return;
+
+    const context = ctx;
+    let animationFrameId = 0;
+    let elapsed = 0;
+    let lastTime = 0;
+    let inView = true;
+
+    // Origin angle configuration
+    let originXFactor = 0.5;
+    let originYFactor = 1.0;
+    let minAngle = -170;
+    let maxAngle = -10;
+
+    if (angleMode === "bottom-left") {
+      originXFactor = 0.05;
+      originYFactor = 1.0;
+      minAngle = -95;
+      maxAngle = 5;
+    } else if (angleMode === "bottom-right") {
+      originXFactor = 0.95;
+      originYFactor = 1.0;
+      minAngle = -185;
+      maxAngle = -85;
+    } else if (angleMode === "top-center") {
+      originXFactor = 0.5;
+      originYFactor = 0.0;
+      minAngle = 10;
+      maxAngle = 170;
+    } else if (angleMode === "top-left") {
+      originXFactor = 0.05;
+      originYFactor = 0.0;
+      minAngle = -5;
+      maxAngle = 95;
+    } else if (angleMode === "top-right") {
+      originXFactor = 0.95;
+      originYFactor = 0.0;
+      minAngle = 85;
+      maxAngle = 185;
+    }
+
+    const random = mulberry32(0x4f1a9d);
+    const targetCount = 148;
+
+    const baseRays = Array.from({ length: targetCount }, (_, index) => {
+      const position = index / (targetCount - 1);
+      const clustered =
+        0.5 + Math.sign(position - 0.5) * Math.pow(Math.abs(position - 0.5) * 2, 1.13) * 0.5;
+      const angleJitter = (random() - 0.5) * 2.1;
+      const lengthBias = Math.pow(random(), 0.72);
+      const strongRay = random() > 0.7;
+      const colorRoll = random();
+      let colorRole = 4;
+      if (strongRay) {
+        colorRole = colorRoll < 0.32 ? 0 : colorRoll < 0.62 ? 1 : colorRoll < 0.87 ? 2 : 3;
+      } else if (colorRoll > 0.84) {
+        colorRole = colorRoll > 0.95 ? 3 : 2;
+      }
+
+      return {
+        angleAmplitude: ((0.5 + random() * 1.5) * Math.PI) / 180,
+        angularFrequency: (Math.PI * 2) / (10 + random() * 12),
+        baseAngle: ((minAngle + clustered * (maxAngle - minAngle) + angleJitter) * Math.PI) / 180,
+        colorRole,
+        endpointRadius: 1.2 + random() * 1.6,
+        lineWidth: strongRay ? 1.8 + random() * 0.75 : 0.7 + random() * 0.6,
+        opacity: strongRay ? 0.46 + random() * 0.38 : 0.14 + random() * 0.25,
+        phase: random() * Math.PI * 2,
+        phaseSecondary: random() * Math.PI * 2,
+        radialAmplitude: 0.03 + random() * 0.06,
+        radialFrequency: (Math.PI * 2) / (7 + random() * 11),
+        lengthFactor: 0.34 + lengthBias * 0.69,
+        sourceX: (random() - 0.5) * 3.2,
+        sourceY: (random() - 0.5) * 1.8
+      };
+    });
+
+    function getColors() {
+      return [
+        settings.primaryColor,
+        settings.secondaryColor,
+        palette?.accent ?? "var(--accent)",
+        palette?.accentAlt ?? "var(--accent-alt)",
+        palette?.foreground ?? "var(--foreground)"
+      ];
+    }
+
+    function render(time: number) {
+      if (!canvas || !container) return;
+      const width = container.clientWidth || 300;
+      const height = container.clientHeight || 150;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
+
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.clearRect(0, 0, width, height);
+
+      const colors = getColors();
+      const originX = width * originXFactor;
+      const originY = height * originYFactor;
+      const maxRadius = Math.hypot(width * 0.65, height * 0.95);
+      const globalLean = Math.sin((time / 18.4) * Math.PI * 2) * ((4.2 * Math.PI) / 180);
+
+      // Radial Bloom behind burst
+      const bloom = context.createRadialGradient(
+        originX,
+        originY,
+        0,
+        originX,
+        originY,
+        maxRadius * 0.65
+      );
+      bloom.addColorStop(0, settings.primaryColor + "45");
+      bloom.addColorStop(0.4, settings.secondaryColor + "18");
+      bloom.addColorStop(1, "transparent");
+      context.fillStyle = bloom;
+      context.fillRect(0, 0, width, height);
+
+      context.lineCap = "round";
+
+      for (let i = 0; i < baseRays.length; i++) {
+        const ray = baseRays[i];
+        const radialWave =
+          Math.sin(time * ray.radialFrequency + ray.phase) +
+          Math.sin(time * ray.radialFrequency * 0.43 + ray.phaseSecondary) * 0.34;
+        const angularWave =
+          Math.sin(time * ray.angularFrequency + ray.phaseSecondary) +
+          Math.sin(time * ray.angularFrequency * 0.37 + ray.phase) * 0.28;
+        const length = maxRadius * ray.lengthFactor * (1 + radialWave * ray.radialAmplitude);
+        const angle = ray.baseAngle + globalLean + angularWave * ray.angleAmplitude;
+
+        const sx = originX + ray.sourceX;
+        const sy = originY + ray.sourceY;
+        const ex = sx + Math.cos(angle) * length;
+        const ey = sy + Math.sin(angle) * length;
+        const color = colors[ray.colorRole % colors.length];
+
+        context.globalAlpha = ray.opacity;
+        context.strokeStyle = color;
+        context.lineWidth = ray.lineWidth;
+        context.beginPath();
+        context.moveTo(sx, sy);
+        context.lineTo(ex, ey);
+        context.stroke();
+
+        // Endpoint Dot
+        context.globalAlpha = Math.min(0.96, ray.opacity + 0.18);
+        context.fillStyle = color;
+        context.beginPath();
+        context.arc(ex, ey, ray.endpointRadius, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      // Origin Core Dot
+      context.globalAlpha = 1;
+      context.fillStyle = settings.primaryColor;
+      context.beginPath();
+      context.arc(originX, originY, 4, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    function loop(timestamp: number) {
+      if (!isAnimated || !inView) {
+        render(5.8);
+        return;
+      }
+
+      if (lastTime > 0) {
+        const delta = Math.min(0.05, Math.max(0, (timestamp - lastTime) / 1000));
+        elapsed += delta;
+      }
+      lastTime = timestamp;
+
+      render(elapsed);
+      animationFrameId = window.requestAnimationFrame(loop);
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting;
+        if (inView && isAnimated) {
+          lastTime = 0;
+          animationFrameId = window.requestAnimationFrame(loop);
+        } else {
+          if (animationFrameId) window.cancelAnimationFrame(animationFrameId);
+          render(5.8);
+        }
+      },
+      { threshold: 0.01 }
+    );
+
+    observer.observe(container);
+    render(5.8);
+
+    if (isAnimated) {
+      animationFrameId = window.requestAnimationFrame(loop);
+    }
+
+    return () => {
+      if (animationFrameId) window.cancelAnimationFrame(animationFrameId);
+      observer.disconnect();
+    };
+  }, [angleMode, isAnimated, placement, settings.primaryColor, settings.secondaryColor, palette]);
+
+  return (
+    <div ref={containerRef} className={styles.virtuosoCanvasContainer}>
+      <canvas ref={canvasRef} />
+    </div>
+  );
+}
 
 export function DecorativeShapes({
   className,
@@ -124,6 +433,7 @@ export function DecorativeShapes({
   const rootClassName = [styles.root, styles[placement], className]
     .filter(Boolean)
     .join(" ");
+  const isAnimated = settings.animated !== false;
   const style = {
     "--shape-primary-local": settings.primaryColor,
     "--shape-secondary-local": settings.secondaryColor,
@@ -133,11 +443,32 @@ export function DecorativeShapes({
     "--shape-opacity-local": String(settings.intensity / 100)
   } as CSSProperties;
 
+  if (settings.preset === "virtuoso") {
+    return (
+      <div
+        className={rootClassName}
+        data-shape-placement={placement}
+        data-shape-preset="virtuoso"
+        data-animated={isAnimated ? "true" : "false"}
+        style={style}
+        aria-hidden="true"
+      >
+        <VirtuosoBurstCanvas
+          isAnimated={isAnimated}
+          palette={palette}
+          placement={placement}
+          settings={settings}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className={rootClassName}
       data-shape-placement={placement}
       data-shape-preset={settings.preset}
+      data-animated={isAnimated ? "true" : "false"}
       style={style}
       aria-hidden="true"
     >
@@ -266,6 +597,82 @@ export function DecorativeShapes({
               />
             ))}
             <path className={styles.auroraTrace} d="M-280 710 C170 490 470 790 840 706 C1215 620 1470 486 1900 626" stroke="var(--shape-theme-foreground-local)" />
+          </g>
+        ) : null}
+
+        {settings.preset === "polyphony" ? (
+          <g className={styles.polyphony}>
+            <circle
+              className={styles.polyphonyBloom}
+              cx="1280"
+              cy="340"
+              r="620"
+              fill={`url(#${gradientId}-radial)`}
+              filter={`url(#${gradientId}-blur)`}
+            />
+            <g className={styles.polyphonyRings}>
+              {polyphonyRings.map((ring, index) => (
+                <circle
+                  key={`pring-${index}`}
+                  cx="1280"
+                  cy="340"
+                  r={ring.radius}
+                  stroke={ring.color}
+                  strokeWidth={ring.width}
+                  opacity={ring.opacity}
+                />
+              ))}
+            </g>
+            <g className={styles.polyphonyCurves} data-shape-dominant="true">
+              {polyphonyCurves.map((d, index) => (
+                <path
+                  key={`pcurve-${index}`}
+                  d={d}
+                  stroke={index === 0 ? `url(#${gradientId})` : `url(#${gradientId}-reverse)`}
+                  strokeWidth={index === 0 ? 3.5 : 2}
+                  opacity="0.8"
+                />
+              ))}
+            </g>
+          </g>
+        ) : null}
+
+        {settings.preset === "tremolo" ? (
+          <g className={styles.tremolo}>
+            <ellipse
+              className={styles.tremoloBloom}
+              cx="800"
+              cy="540"
+              rx="760"
+              ry="240"
+              fill={`url(#${gradientId}-radial)`}
+              filter={`url(#${gradientId}-blur)`}
+            />
+            <g className={styles.tremoloGuideRails}>
+              {tremoloGuideRails.map((rail, index) => (
+                <line
+                  key={`trail-${index}`}
+                  x1={rail.x1}
+                  y1={rail.y1}
+                  x2={rail.x2}
+                  y2={rail.y2}
+                  stroke={rail.color}
+                  strokeWidth="1.2"
+                  opacity={rail.opacity}
+                />
+              ))}
+            </g>
+            <g className={styles.tremoloRibbons} data-shape-dominant="true">
+              {tremoloRibbons.map((ribbon, index) => (
+                <path
+                  key={`tribbon-${index}`}
+                  d={ribbon.d}
+                  stroke={ribbon.color}
+                  strokeWidth={ribbon.width}
+                  opacity={ribbon.opacity}
+                />
+              ))}
+            </g>
           </g>
         ) : null}
       </svg>

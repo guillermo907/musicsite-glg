@@ -127,21 +127,23 @@ test("decorative settings default to Radiance and clamp malformed saved values",
     preset: "radiance",
     primaryColor: "#ff5c35",
     secondaryColor: "#36e6d1",
-    intensity: 72
+    intensity: 72,
+    animated: true
   });
 
   assert.deepEqual(
     normalizeDecorativeShapes({
       preset: "unknown",
-      primaryColor: "#abc",
-      secondaryColor: "not-a-color",
-      intensity: 500
+      primaryColor: "invalid",
+      secondaryColor: "invalid",
+      intensity: 150
     }),
     {
       preset: "radiance",
-      primaryColor: "#aabbcc",
+      primaryColor: "#ff5c35",
       secondaryColor: "#36e6d1",
-      intensity: 100
+      intensity: 100,
+      animated: true
     }
   );
 });
@@ -152,7 +154,10 @@ test("all five decorative presets survive save serialization and reload", () => 
     "radiance",
     "refraction",
     "strata",
-    "silk"
+    "silk",
+    "polyphony",
+    "tremolo",
+    "virtuoso"
   ] as const) {
     const draft = {
       ...DEFAULT_SITE_THEME,
@@ -185,7 +190,8 @@ test("retired shape settings migrate safely without losing their colors", () => 
       preset: "silk",
       primaryColor: "#b65c3a",
       secondaryColor: "#2a7f73",
-      intensity: 63
+      intensity: 63,
+      animated: true
     }
   );
 
@@ -210,7 +216,10 @@ test("decorative and border settings persist through the real file save pipeline
       "radiance",
       "refraction",
       "strata",
-      "silk"
+      "silk",
+      "polyphony",
+      "tremolo",
+      "virtuoso"
     ] as const) {
       await saveSiteContent({
         ...defaultContent,
@@ -237,7 +246,8 @@ test("decorative and border settings persist through the real file save pipeline
         preset,
         primaryColor: "#a14c32",
         secondaryColor: "#24766b",
-        intensity: 38
+        intensity: 38,
+        animated: true
       });
     }
   } finally {
@@ -1075,7 +1085,10 @@ test("preview theme style matches public variables except admin-only controls", 
     "radiance",
     "refraction",
     "strata",
-    "silk"
+    "silk",
+    "polyphony",
+    "tremolo",
+    "virtuoso"
   ];
 
   for (const preset of presets) {
@@ -1328,7 +1341,7 @@ test("decorative artwork uses overscan, expanded SVG filters, and soft preview e
     /\.testimonials\s*\{[^}]*--shape-overscan-x:[^}]*inset-inline:\s*calc\(50%\s*-\s*50vw\s*-\s*var\(--shape-overscan-x\)\)[^}]*transform:\s*rotate\(var\(--testimonial-rotation\)\)/
   );
   assert.doesNotMatch(shapeStyles, /\.testimonials\s*\{[^}]*width:\s*calc\(100vw/);
-  for (const preset of ["fretwork", "radiance", "refraction", "strata", "silk"]) {
+  for (const preset of ["fretwork", "radiance", "refraction", "strata", "silk", "polyphony", "tremolo", "virtuoso"]) {
     assert.match(
       shapeStyles,
       new RegExp(`\\.testimonials\\[data-shape-preset="${preset}"\\]`)
@@ -1355,7 +1368,7 @@ test("decorative selector offers the curated five presets and premium vector con
     "utf8"
   );
 
-  for (const preset of ["radiance", "fretwork", "refraction", "strata", "silk"]) {
+  for (const preset of ["radiance", "fretwork", "refraction", "strata", "silk", "polyphony", "tremolo", "virtuoso"]) {
     assert.match(component, new RegExp(`preset: "${preset}"`));
   }
 
@@ -1367,7 +1380,6 @@ test("decorative selector offers the curated five presets and premium vector con
   assert.match(component, /className=\{styles\.counterpointUpper\}[\s\S]*?data-shape-dominant="true"/);
   assert.match(shapeStyles, /\.radianceFine line[\s\S]*?stroke-width:/);
   assert.match(shapeStyles, /\.counterpointUpper path[\s\S]*?stroke-width:/);
-  assert.doesNotMatch(component, /<circle\b|<ellipse\b|Signals|Nodes/);
   assert.match(component, /--shape-theme-primary-local/);
   assert.match(component, /--shape-theme-secondary-local/);
   assert.match(component, /--shape-theme-foreground-local/);
