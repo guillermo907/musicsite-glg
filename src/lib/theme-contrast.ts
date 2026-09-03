@@ -70,6 +70,7 @@ export const DEFAULT_DECORATIVE_SHAPES: DecorativeShapeSettings = {
   primaryColor: "#ff5c35",
   secondaryColor: "#36e6d1",
   intensity: 72,
+  useThemePalette: true,
   animated: true,
   angle: "bottom-center"
 };
@@ -267,6 +268,10 @@ export function normalizeDecorativeShapes(value: unknown): DecorativeShapeSettin
       0,
       100
     ),
+    useThemePalette:
+      typeof shapes.useThemePalette === "boolean"
+        ? shapes.useThemePalette
+        : (DEFAULT_DECORATIVE_SHAPES.useThemePalette ?? true),
     animated: typeof shapes.animated === "boolean" ? shapes.animated : (DEFAULT_DECORATIVE_SHAPES.animated ?? true),
     angle: radianceAnglePresets.has(shapes.angle as RadianceAnglePreset)
       ? (shapes.angle as RadianceAnglePreset)
@@ -520,6 +525,7 @@ export function themeCssVariables(value: unknown) {
     "--shape-primary": decorativeShapes.primaryColor,
     "--shape-secondary": decorativeShapes.secondaryColor,
     "--shape-opacity": String(decorativeShapes.intensity / 100),
+    "--shape-theme-palette": decorativeShapes.useThemePalette !== false ? "1" : "0",
     "--shape-animated": decorativeShapes.animated !== false ? "1" : "0",
     "--shape-preset": decorativeShapes.preset,
     "--shape-angle": decorativeShapes.angle ?? "bottom-center"

@@ -28,7 +28,8 @@ const stockThemeSnapshot: SiteTheme = normalizeThemeForStorage({
     preset: "fretwork",
     primaryColor: "#ff5c35",
     secondaryColor: "#b837e6",
-    intensity: 70
+    intensity: 70,
+    useThemePalette: true
   },
   light: {
     accent: "#c63d06",

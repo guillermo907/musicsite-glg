@@ -312,7 +312,8 @@ export const defaultContent: SiteContent = {
       preset: "radiance",
       primaryColor: "#ff5c35",
       secondaryColor: "#36e6d1",
-      intensity: 72
+      intensity: 72,
+      useThemePalette: true
     },
     light: {
       accent: "#6200EE",

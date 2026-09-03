@@ -3,8 +3,14 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { defaultContent } from "../src/lib/default-content";
 import {
+  createPendingRuntimeContentState,
+  resolveFallbackRuntimeContentState,
+  resolveSavedRuntimeContentState,
+} from "../src/lib/runtime-content-state";
+import {
   hostgatorApiUrl,
   loadAdminSession,
+  loadBootstrappedPublicContent,
   loadPublicContent,
   saveAdminContent,
 } from "../src/lib/hostgator-api";
@@ -12,6 +18,151 @@ import {
 test("HostGator API paths remain same-origin by default", () => {
   assert.equal(hostgatorApiUrl("public/content"), "/api/public/content");
   assert.equal(hostgatorApiUrl("/analytics/track"), "/api/analytics/track");
+});
+
+test("ordinary public content loads same-origin with fresh response semantics", async () => {
+  const originalFetch = globalThis.fetch;
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+
+  globalThis.fetch = async (input, init) => {
+    requests.push({ url: String(input), init });
+    return Response.json({ content: defaultContent });
+  };
+
+  try {
+    await loadPublicContent();
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0]?.url, "/api/public/content");
+    assert.equal(requests[0]?.init?.credentials, "same-origin");
+    assert.equal(requests[0]?.init?.cache, "no-store");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("the head bootstrap response is consumed without a duplicate content fetch", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  let fetchCount = 0;
+  const savedContent = {
+    ...defaultContent,
+    heroText: "SAVED CONTENT MUST BE FIRST",
+  };
+
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    throw new Error("a duplicate request was issued");
+  };
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      __GL_PUBLIC_CONTENT_BOOTSTRAP__: {
+        request: Promise.resolve({ content: savedContent }),
+        startedAt: Date.now(),
+        url: "/api/public/content",
+      },
+    },
+  });
+
+  try {
+    const content = await loadBootstrappedPublicContent();
+    assert.equal(content.heroText, "SAVED CONTENT MUST BE FIRST");
+    assert.equal(fetchCount, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow) {
+      Object.defineProperty(globalThis, "window", originalWindow);
+    } else {
+      Reflect.deleteProperty(globalThis, "window");
+    }
+  }
+});
+
+test("aborting one bootstrap consumer does not cancel or refetch the shared request", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  let resolveBootstrap: ((payload: unknown) => void) | undefined;
+  const bootstrapRequest = new Promise<unknown>((resolve) => {
+    resolveBootstrap = resolve;
+  });
+  let fetchCount = 0;
+
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    throw new Error("a duplicate request was issued");
+  };
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      __GL_PUBLIC_CONTENT_BOOTSTRAP__: {
+        request: bootstrapRequest,
+        startedAt: Date.now(),
+        url: "/api/public/content",
+      },
+    },
+  });
+
+  try {
+    const controller = new AbortController();
+    const abandonedConsumer = loadBootstrappedPublicContent(controller.signal);
+    const liveConsumer = loadBootstrappedPublicContent();
+    controller.abort();
+    await assert.rejects(abandonedConsumer, { name: "AbortError" });
+
+    resolveBootstrap?.({
+      content: { ...defaultContent, heroText: "SHARED SAVED RESPONSE" },
+    });
+    assert.equal((await liveConsumer).heroText, "SHARED SAVED RESPONSE");
+    assert.equal(fetchCount, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow) {
+      Object.defineProperty(globalThis, "window", originalWindow);
+    } else {
+      Reflect.deleteProperty(globalThis, "window");
+    }
+  }
+});
+
+test("runtime content state keeps delayed responses neutral and settles to saved or finite fallback", async () => {
+  const pending = createPendingRuntimeContentState();
+  let finishRequest: ((content: typeof defaultContent) => void) | undefined;
+  const delayedContent = new Promise<typeof defaultContent>((resolve) => {
+    finishRequest = resolve;
+  });
+  const savedContent = {
+    ...defaultContent,
+    heroText: "THIS SAVED COPY IS THE FIRST PUBLIC COPY",
+  };
+
+  const settleSaved = delayedContent.then(resolveSavedRuntimeContentState);
+  await Promise.resolve();
+  assert.deepEqual(pending, { status: "pending", content: null });
+
+  finishRequest?.(savedContent);
+  const saved = await settleSaved;
+  assert.equal(saved.status, "saved");
+  assert.equal(saved.content?.heroText, "THIS SAVED COPY IS THE FIRST PUBLIC COPY");
+
+  const fallback = resolveFallbackRuntimeContentState(defaultContent);
+  assert.equal(fallback.status, "fallback");
+  assert.equal(fallback.content?.analytics.trackingEnabled, false);
+});
+
+test("analytics can only inherit opt-in from successfully loaded saved content", () => {
+  const pending = createPendingRuntimeContentState();
+  const fallback = resolveFallbackRuntimeContentState({
+    ...defaultContent,
+    analytics: { trackingEnabled: true },
+  });
+  const saved = resolveSavedRuntimeContentState({
+    ...defaultContent,
+    analytics: { trackingEnabled: true },
+  });
+
+  assert.equal(pending.content, null);
+  assert.equal(fallback.content?.analytics.trackingEnabled, false);
+  assert.equal(saved.content?.analytics.trackingEnabled, true);
 });
 
 test("runtime content preserves saved media ordering", async () => {
@@ -87,4 +238,26 @@ test("static entrypoints and client components do not import Node auth or Server
   }
   assert.match(sources[0], /RuntimeSitePage/);
   assert.match(sources[2], /HostgatorAdminGate/);
+});
+
+test("public routes enforce the saved-content-before-render contract", async () => {
+  const [layout, runtimePage, homeRoute, eventsRoute] = await Promise.all([
+    readFile("src/app/layout.tsx", "utf8"),
+    readFile("src/components/hostgator/runtime-site-page.tsx", "utf8"),
+    readFile("src/app/page.tsx", "utf8"),
+    readFile("src/app/events/page.tsx", "utf8"),
+  ]);
+
+  assert.match(
+    layout,
+    /<head>[\s\S]*?id="public-content-bootstrap"[\s\S]*?<\/head>/,
+  );
+  assert.match(layout, /data-runtime-content-state="pending"/);
+  assert.match(runtimePage, /createPendingRuntimeContentState/);
+  assert.match(runtimePage, /runtimeContent\.status === "pending"/);
+  assert.match(runtimePage, /data-runtime-content-state="pending"/);
+  assert.match(runtimePage, /window\.setTimeout\([\s\S]*?resolveFallbackRuntimeContentState/);
+  assert.match(runtimePage, /resolveSavedRuntimeContentState\(nextContent\)/);
+  assert.doesNotMatch(homeRoute, /defaultContent|initialContent/);
+  assert.doesNotMatch(eventsRoute, /initialContent/);
 });

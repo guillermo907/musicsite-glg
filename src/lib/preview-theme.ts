@@ -28,7 +28,8 @@ export function buildPreviewThemeMapping(theme: unknown, mode: "dark" | "light")
     shapePreset: decorativeShapes.preset,
     shapePrimary: decorativeShapes.primaryColor,
     shapeSecondary: decorativeShapes.secondaryColor,
-    shapeIntensity: decorativeShapes.intensity
+    shapeIntensity: decorativeShapes.intensity,
+    shapeUsesThemePalette: decorativeShapes.useThemePalette !== false
   };
 }
 

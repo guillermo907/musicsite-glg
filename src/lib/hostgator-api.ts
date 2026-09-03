@@ -18,6 +18,18 @@ export type HostgatorSaveResult = {
 
 type JsonRecord = Record<string, unknown>;
 
+type PublicContentBootstrap = {
+  request: Promise<unknown>;
+  startedAt: number;
+  url: string;
+};
+
+declare global {
+  interface Window {
+    __GL_PUBLIC_CONTENT_BOOTSTRAP__?: PublicContentBootstrap;
+  }
+}
+
 const API_BASE = (
   process.env.NEXT_PUBLIC_HOSTGATOR_API_BASE ??
   process.env.NEXT_PUBLIC_HOSTGATOR_API_BASE_URL ??
@@ -27,6 +39,7 @@ const API_BASE = (
   .replace(/\/$/, "");
 
 let csrfToken = "";
+let fallbackPublicContentRequest: Promise<SiteContent> | null = null;
 
 function isRecord(value: unknown): value is JsonRecord {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
@@ -90,6 +103,67 @@ export async function loadPublicContent(signal?: AbortSignal): Promise<SiteConte
     { signal },
     "The latest site content could not be loaded.",
   );
+  const raw = isRecord(payload) && "content" in payload ? payload.content : payload;
+  return normalizeSiteContent(raw);
+}
+
+function consumeWithAbort<T>(request: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return request;
+  if (signal.aborted) {
+    return Promise.reject(new DOMException("The request was aborted.", "AbortError"));
+  }
+
+  return new Promise<T>((resolve, reject) => {
+    const handleAbort = () => {
+      reject(new DOMException("The request was aborted.", "AbortError"));
+    };
+
+    signal.addEventListener("abort", handleAbort, { once: true });
+    request.then(
+      (value) => {
+        signal.removeEventListener("abort", handleAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener("abort", handleAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
+/**
+ * Reuses the parsed public-content request started in the document head. The
+ * shared request is intentionally independent of any component lifecycle;
+ * each consumer gets its own abort wrapper, which keeps React Strict Mode from
+ * cancelling the request and issuing a duplicate.
+ */
+export async function loadBootstrappedPublicContent(
+  signal?: AbortSignal,
+): Promise<SiteContent> {
+  const bootstrap =
+    typeof window === "undefined"
+      ? undefined
+      : window.__GL_PUBLIC_CONTENT_BOOTSTRAP__;
+
+  if (!bootstrap) {
+    if (!fallbackPublicContentRequest) {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 10_000);
+      const request = loadPublicContent(controller.signal).finally(() => {
+        window.clearTimeout(timeoutId);
+      });
+      // React Strict Mode may briefly leave this promise without a consumer.
+      request.catch(() => {
+        fallbackPublicContentRequest = null;
+      });
+      fallbackPublicContentRequest = request;
+    }
+
+    return consumeWithAbort(fallbackPublicContentRequest, signal);
+  }
+
+  const payload = await consumeWithAbort(bootstrap.request, signal);
   const raw = isRecord(payload) && "content" in payload ? payload.content : payload;
   return normalizeSiteContent(raw);
 }

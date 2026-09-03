@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, type CSSProperties } from "react";
+import {
+  buildDecorativeShapePalette,
+  paintVirtuosoRay,
+  withCanvasAlpha,
+  type DecorativeShapeThemePalette,
+  type ResolvedDecorativeShapePalette
+} from "@/lib/decorative-shape-palette";
 import type {
   DecorativeShapePreset,
   DecorativeShapeSettings
@@ -113,12 +120,6 @@ const tremoloGuideRails = Array.from({ length: 16 }, (_, index) => {
   };
 });
 
-type DecorativeShapePalette = {
-  accent: string;
-  accentAlt: string;
-  foreground: string;
-};
-
 export type DecorativeShapePlacement =
   | "gallery"
   | "services"
@@ -129,7 +130,7 @@ export type DecorativeShapePlacement =
 type DecorativeShapesProps = {
   placement: DecorativeShapePlacement;
   settings: DecorativeShapeSettings;
-  palette?: DecorativeShapePalette;
+  palette?: DecorativeShapeThemePalette;
   className?: string;
 };
 
@@ -181,15 +182,15 @@ export const decorativeShapeOptions: Array<{
 ];
 
 function VirtuosoBurstCanvas({
+  colors,
   isAnimated,
-  palette,
   placement,
   settings
 }: {
+  colors: ResolvedDecorativeShapePalette;
   isAnimated: boolean;
   placement: DecorativeShapePlacement;
   settings: DecorativeShapeSettings;
-  palette?: DecorativeShapePalette;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -283,16 +284,6 @@ function VirtuosoBurstCanvas({
       };
     });
 
-    function getColors() {
-      return [
-        settings.primaryColor,
-        settings.secondaryColor,
-        palette?.accent ?? "var(--accent)",
-        palette?.accentAlt ?? "var(--accent-alt)",
-        palette?.foreground ?? "var(--foreground)"
-      ];
-    }
-
     function render(time: number) {
       if (!canvas || !container) return;
       const width = container.clientWidth || 300;
@@ -307,7 +298,6 @@ function VirtuosoBurstCanvas({
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
 
-      const colors = getColors();
       const originX = width * originXFactor;
       const originY = height * originYFactor;
       const maxRadius = Math.hypot(width * 0.65, height * 0.95);
@@ -322,8 +312,8 @@ function VirtuosoBurstCanvas({
         originY,
         maxRadius * 0.65
       );
-      bloom.addColorStop(0, settings.primaryColor + "45");
-      bloom.addColorStop(0.4, settings.secondaryColor + "18");
+      bloom.addColorStop(0, withCanvasAlpha(colors[0], "45"));
+      bloom.addColorStop(0.4, withCanvasAlpha(colors[1], "18"));
       bloom.addColorStop(1, "transparent");
       context.fillStyle = bloom;
       context.fillRect(0, 0, width, height);
@@ -347,25 +337,21 @@ function VirtuosoBurstCanvas({
         const ey = sy + Math.sin(angle) * length;
         const color = colors[ray.colorRole % colors.length];
 
-        context.globalAlpha = ray.opacity;
-        context.strokeStyle = color;
-        context.lineWidth = ray.lineWidth;
-        context.beginPath();
-        context.moveTo(sx, sy);
-        context.lineTo(ex, ey);
-        context.stroke();
-
-        // Endpoint Dot
-        context.globalAlpha = Math.min(0.96, ray.opacity + 0.18);
-        context.fillStyle = color;
-        context.beginPath();
-        context.arc(ex, ey, ray.endpointRadius, 0, Math.PI * 2);
-        context.fill();
+        paintVirtuosoRay(context, {
+          color,
+          endpointRadius: ray.endpointRadius,
+          ex,
+          ey,
+          lineWidth: ray.lineWidth,
+          opacity: ray.opacity,
+          sx,
+          sy
+        });
       }
 
       // Origin Core Dot
       context.globalAlpha = 1;
-      context.fillStyle = settings.primaryColor;
+      context.fillStyle = colors[0];
       context.beginPath();
       context.arc(originX, originY, 4, 0, Math.PI * 2);
       context.fill();
@@ -412,7 +398,13 @@ function VirtuosoBurstCanvas({
       if (animationFrameId) window.cancelAnimationFrame(animationFrameId);
       observer.disconnect();
     };
-  }, [angleMode, isAnimated, placement, settings.primaryColor, settings.secondaryColor, palette]);
+  }, [
+    angleMode,
+    colors,
+    isAnimated,
+    placement,
+    settings.primaryColor
+  ]);
 
   return (
     <div ref={containerRef} className={styles.virtuosoCanvasContainer}>
@@ -433,12 +425,17 @@ export function DecorativeShapes({
     .filter(Boolean)
     .join(" ");
   const isAnimated = settings.animated !== false;
+  const useThemePalette = settings.useThemePalette !== false;
+  const resolvedPalette = useMemo(
+    () => buildDecorativeShapePalette(settings, palette),
+    [palette, settings]
+  );
   const style = {
-    "--shape-primary-local": settings.primaryColor,
-    "--shape-secondary-local": settings.secondaryColor,
-    "--shape-theme-primary-local": palette?.accent ?? "var(--accent)",
-    "--shape-theme-secondary-local": palette?.accentAlt ?? "var(--accent-alt)",
-    "--shape-theme-foreground-local": palette?.foreground ?? "var(--foreground)",
+    "--shape-primary-local": resolvedPalette[0],
+    "--shape-secondary-local": resolvedPalette[1],
+    "--shape-theme-primary-local": resolvedPalette[2] ?? resolvedPalette[0],
+    "--shape-theme-secondary-local": resolvedPalette[3] ?? resolvedPalette[1],
+    "--shape-theme-foreground-local": resolvedPalette[4] ?? resolvedPalette[0],
     "--shape-opacity-local": String(settings.intensity / 100)
   } as CSSProperties;
 
@@ -448,13 +445,14 @@ export function DecorativeShapes({
         className={rootClassName}
         data-shape-placement={placement}
         data-shape-preset="virtuoso"
+        data-shape-theme-palette={useThemePalette ? "on" : "off"}
         data-animated={isAnimated ? "true" : "false"}
         style={style}
         aria-hidden="true"
       >
         <VirtuosoBurstCanvas
+          colors={resolvedPalette}
           isAnimated={isAnimated}
-          palette={palette}
           placement={placement}
           settings={settings}
         />
@@ -467,6 +465,7 @@ export function DecorativeShapes({
       className={rootClassName}
       data-shape-placement={placement}
       data-shape-preset={settings.preset}
+      data-shape-theme-palette={useThemePalette ? "on" : "off"}
       data-animated={isAnimated ? "true" : "false"}
       style={style}
       aria-hidden="true"

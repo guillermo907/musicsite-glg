@@ -33,6 +33,7 @@ final class ThemeStylesheet
                 'primaryColor' => '#ff5c35',
                 'secondaryColor' => '#36e6d1',
                 'intensity' => 72,
+                'useThemePalette' => true,
                 'animated' => true,
                 'angle' => 'bottom-center',
             ],
@@ -84,6 +85,7 @@ final class ThemeStylesheet
             '--shape-primary' => $shapes['primaryColor'],
             '--shape-secondary' => $shapes['secondaryColor'],
             '--shape-opacity' => self::number((float) $shapes['intensity'] / 100),
+            '--shape-theme-palette' => $shapes['useThemePalette'] === false ? '0' : '1',
             '--shape-animated' => $shapes['animated'] === false ? '0' : '1',
             '--shape-preset' => $shapes['preset'],
             '--shape-angle' => $shapes['angle'],
@@ -159,6 +161,9 @@ final class ThemeStylesheet
             'primaryColor' => self::hex($shapes['primaryColor'] ?? null, (string) $fallback['primaryColor']),
             'secondaryColor' => self::hex($shapes['secondaryColor'] ?? null, (string) $fallback['secondaryColor']),
             'intensity' => self::numeric($shapes['intensity'] ?? null, (float) $fallback['intensity'], 0, 100),
+            'useThemePalette' => is_bool($shapes['useThemePalette'] ?? null)
+                ? $shapes['useThemePalette']
+                : (bool) $fallback['useThemePalette'],
             'animated' => is_bool($shapes['animated'] ?? null) ? $shapes['animated'] : true,
             'angle' => $angle,
         ];

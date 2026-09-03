@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "@/components/ui/vector-icons";
 import styles from "./theme-mode-toggle.module.scss";
 
-type ThemeMode = "dark" | "light";
+export type ThemeMode = "dark" | "light";
 
 const storageKey = "guillermo-lopez-theme";
 const legacyStorageKey = "auto-gdl-theme";
@@ -63,8 +63,12 @@ function storeTheme(mode: ThemeMode) {
   window.dispatchEvent(new Event(changeEvent));
 }
 
+export function useThemeMode() {
+  return useSyncExternalStore<ThemeMode>(subscribeTheme, readStoredTheme, () => "dark");
+}
+
 export function ThemeModeToggle() {
-  const mode = useSyncExternalStore<ThemeMode>(subscribeTheme, readStoredTheme, () => "dark");
+  const mode = useThemeMode();
 
   useEffect(() => {
     applyTheme(mode);

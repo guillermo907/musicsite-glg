@@ -29,6 +29,53 @@ const secretPatterns = [
 const textExtensions = new Set([".css", ".html", ".htaccess", ".js", ".json", ".md", ".php", ".sql", ".txt", ".xml"]);
 const failures = [];
 
+function validatePublicContentGate() {
+  const publicRoot = resolve(artifactRoot, "public_html");
+  if (!existsSync(publicRoot)) return;
+
+  const stockCopy = [
+    "Guillermo Lopez Guitar",
+    "Jazz for weddings, parties, and recordings with musical judgment.",
+    "Three rooms. One musical instinct.",
+    "A clear starting point for every kind of room.",
+  ];
+
+  for (const routeFile of ["index.html", "events/index.html"]) {
+    const file = resolve(publicRoot, routeFile);
+    if (!existsSync(file)) {
+      failures.push(`public_html/${routeFile}: required public route is missing`);
+      continue;
+    }
+
+    const html = readFileSync(file, "utf8");
+    if (!/data-runtime-content-state=["']pending["']/i.test(html)) {
+      failures.push(
+        `public_html/${routeFile}: missing the runtime-content pending gate`,
+      );
+    }
+    // Static metadata and Next's hydration payload can legitimately mention the
+    // bundled defaults. Only markup/text that the browser can visibly emit before
+    // hydration is forbidden here.
+    const body = html.match(/<body(?:\s[^>]*)?>([\s\S]*?)<\/body>/i)?.[1] ?? html;
+    const visibleBody = body.replace(
+      /<(?:script|style|template|noscript)(?:\s[^>]*)?>[\s\S]*?<\/(?:script|style|template|noscript)>/gi,
+      "",
+    );
+    if (/data-public-site(?:\s|=|>)/i.test(visibleBody)) {
+      failures.push(
+        `public_html/${routeFile}: public site content was rendered before the runtime API resolved`,
+      );
+    }
+    for (const copy of stockCopy) {
+      if (visibleBody.includes(copy)) {
+        failures.push(
+          `public_html/${routeFile}: bundled stock content was serialized (${JSON.stringify(copy)})`,
+        );
+      }
+    }
+  }
+}
+
 for (const file of walk(artifactRoot)) {
   const path = relative(artifactRoot, file).replaceAll("\\", "/");
   const parts = path.split("/");
@@ -47,6 +94,8 @@ for (const file of walk(artifactRoot)) {
     if (pattern.test(content)) failures.push(`${path}: possible secret (${pattern.source})`);
   }
 }
+
+validatePublicContentGate();
 
 if (failures.length > 0) {
   console.error("HostGator artifact validation failed:");

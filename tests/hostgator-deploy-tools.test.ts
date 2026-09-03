@@ -51,8 +51,12 @@ test("PHP route contract fails closed and accepts an implemented, tested route",
 test("artifact validation rejects Node runtime files and likely secrets", () => {
   const root = fixture();
   try {
-    mkdirSync(join(root, "public_html"), { recursive: true });
-    writeFileSync(join(root, "public_html/index.html"), "<!doctype html><title>Safe</title>");
+    mkdirSync(join(root, "public_html/events"), { recursive: true });
+    const pendingHtml =
+      '<!doctype html><body><main data-runtime-content-state="pending" aria-busy="true"></main>' +
+      '<script>self.__metadata="Guillermo Lopez Guitar"</script></body>';
+    writeFileSync(join(root, "public_html/index.html"), pendingHtml);
+    writeFileSync(join(root, "public_html/events/index.html"), pendingHtml);
     const safe = spawnSync(process.execPath, [artifactScript, root], { encoding: "utf8" });
     assert.equal(safe.status, 0, safe.stderr);
 
@@ -62,6 +66,31 @@ test("artifact validation rejects Node runtime files and likely secrets", () => 
     assert.notEqual(unsafe.status, 0);
     assert.match(unsafe.stderr, /server\.js: forbidden production file/);
     assert.match(unsafe.stderr, /possible secret/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("artifact validation rejects public HTML that bypasses the runtime content gate", () => {
+  const root = fixture();
+  try {
+    mkdirSync(join(root, "public_html/events"), { recursive: true });
+    writeFileSync(
+      join(root, "public_html/index.html"),
+      '<!doctype html><main data-public-site="true">Guillermo Lopez Guitar</main>',
+    );
+    writeFileSync(
+      join(root, "public_html/events/index.html"),
+      '<!doctype html><main data-runtime-content-state="pending"></main>',
+    );
+
+    const result = spawnSync(process.execPath, [artifactScript, root], {
+      encoding: "utf8",
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /missing the runtime-content pending gate/);
+    assert.match(result.stderr, /public site content was rendered before the runtime API resolved/);
+    assert.match(result.stderr, /bundled stock content was serialized/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

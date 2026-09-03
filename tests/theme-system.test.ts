@@ -46,6 +46,11 @@ import {
 } from "../src/lib/theme-contrast";
 import { serializeThemeDraft } from "../src/lib/theme-payload";
 import {
+  buildDecorativeShapePalette,
+  isResolvedCanvasColor,
+  paintVirtuosoRay
+} from "../src/lib/decorative-shape-palette";
+import {
   getVideoContextLinks,
   getYouTubeEmbedUrl,
   getYouTubeStartSeconds,
@@ -128,6 +133,7 @@ test("decorative settings default to Radiance and clamp malformed saved values",
     primaryColor: "#ff5c35",
     secondaryColor: "#36e6d1",
     intensity: 72,
+    useThemePalette: true,
     animated: true,
     angle: "bottom-center"
   });
@@ -144,6 +150,7 @@ test("decorative settings default to Radiance and clamp malformed saved values",
       primaryColor: "#ff5c35",
       secondaryColor: "#36e6d1",
       intensity: 100,
+      useThemePalette: true,
       animated: true,
       angle: "bottom-center"
     }
@@ -193,6 +200,7 @@ test("retired shape settings migrate safely without losing their colors", () => 
       primaryColor: "#b65c3a",
       secondaryColor: "#2a7f73",
       intensity: 63,
+      useThemePalette: true,
       animated: true,
       angle: "bottom-center"
     }
@@ -237,7 +245,8 @@ test("decorative and border settings persist through the real file save pipeline
             preset,
             primaryColor: "#a14c32",
             secondaryColor: "#24766b",
-            intensity: 38
+            intensity: 38,
+            useThemePalette: false
           }
         }
       });
@@ -250,6 +259,7 @@ test("decorative and border settings persist through the real file save pipeline
         primaryColor: "#a14c32",
         secondaryColor: "#24766b",
         intensity: 38,
+        useThemePalette: false,
         animated: true,
         angle: "bottom-center"
       });
@@ -303,6 +313,42 @@ test("restoring a revision first backs up the current theme", () => {
   assert.equal(restored.theme.accent, target.theme.accent);
   assert.equal(restored.themeHistory[0].theme.accent, d.accent);
   assert.equal(restored.themeHistory.length, 3);
+});
+
+test("theme history and restoration preserve the theme-color selection", () => {
+  const included = normalizeThemeForStorage({
+    ...DEFAULT_SITE_THEME,
+    decorativeShapes: {
+      ...DEFAULT_SITE_THEME.decorativeShapes,
+      useThemePalette: true
+    }
+  });
+  const excluded = normalizeThemeForStorage({
+    ...included,
+    decorativeShapes: {
+      ...included.decorativeShapes,
+      useThemePalette: false
+    }
+  });
+  const history = buildThemeHistory(
+    [],
+    included,
+    excluded,
+    "2026-01-01T00:00:01.000Z"
+  );
+  const restored = restoreThemeFromHistory(
+    excluded,
+    history,
+    history[0].id,
+    "2026-01-01T00:00:02.000Z"
+  );
+
+  assert.ok(restored);
+  assert.equal(restored.theme.decorativeShapes.useThemePalette, true);
+  assert.equal(
+    restored.themeHistory[0].theme.decorativeShapes.useThemePalette,
+    false
+  );
 });
 
 test("stock theme is a normalized immutable copy of the approved production baseline", () => {
@@ -1387,7 +1433,156 @@ test("decorative selector offers the curated five presets and premium vector con
   assert.match(component, /--shape-theme-secondary-local/);
   assert.match(component, /--shape-theme-foreground-local/);
   assert.match(studio, /palette=\{activeEffective\}/);
+  assert.match(studio, /data-testid="shape-theme-palette-checkbox"/);
+  assert.match(studio, /<strong>Include theme colors<\/strong>/);
+  assert.match(studio, /updateDecorativeShape\("useThemePalette", event\.target\.checked\)/);
   assert.ok(studio.indexOf('data-testid="shape-live-preview"') < studio.indexOf('id="shape-primary"'));
+});
+
+test("the shared decorative palette follows the checkbox and active dark/light theme", () => {
+  const component = readFileSync(
+    new URL("../src/components/ui/decorative-shapes.tsx", import.meta.url),
+    "utf8"
+  );
+  const preview = readFileSync(
+    new URL("../src/components/admin/live-theme-preview.tsx", import.meta.url),
+    "utf8"
+  );
+  const publicPage = readFileSync(
+    new URL("../src/components/home/home-page.tsx", import.meta.url),
+    "utf8"
+  );
+  const enabledTheme = normalizeThemeForStorage({
+    ...DEFAULT_SITE_THEME,
+    accent: "#d15a36",
+    accentAlt: "#2b8a78",
+    light: {
+      ...DEFAULT_SITE_THEME.light,
+      accent: "#285f91",
+      accentAlt: "#9a641f"
+    },
+    decorativeShapes: {
+      ...DEFAULT_SITE_THEME.decorativeShapes,
+      preset: "virtuoso",
+      primaryColor: "#a14c32",
+      secondaryColor: "#24766b",
+      useThemePalette: true
+    }
+  });
+  const effective = normalizeSiteTheme(enabledTheme);
+  const darkColors = buildDecorativeShapePalette(
+    enabledTheme.decorativeShapes,
+    effective
+  );
+  const lightColors = buildDecorativeShapePalette(
+    enabledTheme.decorativeShapes,
+    effective.light
+  );
+  const disabledTheme = normalizeThemeForStorage({
+    ...enabledTheme,
+    decorativeShapes: {
+      ...enabledTheme.decorativeShapes,
+      useThemePalette: false
+    }
+  });
+  const disabledColors = buildDecorativeShapePalette(
+    disabledTheme.decorativeShapes,
+    effective
+  );
+
+  assert.deepEqual(disabledColors, ["#a14c32", "#24766b"]);
+  assert.deepEqual(darkColors, [
+    "#a14c32",
+    "#24766b",
+    effective.accent,
+    effective.accentAlt,
+    effective.foreground
+  ]);
+  assert.deepEqual(lightColors, [
+    "#a14c32",
+    "#24766b",
+    effective.light.accent,
+    effective.light.accentAlt,
+    effective.light.foreground
+  ]);
+  assert.notDeepEqual(darkColors.slice(2), lightColors.slice(2));
+  assert.ok(darkColors.every(isResolvedCanvasColor));
+  assert.ok(lightColors.every(isResolvedCanvasColor));
+  assert.ok(disabledColors.every(isResolvedCanvasColor));
+  assert.equal(buildPreviewThemeMapping(enabledTheme, "dark").shapeUsesThemePalette, true);
+  assert.equal(buildPreviewThemeMapping(disabledTheme, "dark").shapeUsesThemePalette, false);
+  assert.match(component, /buildDecorativeShapePalette\(settings, palette\)/);
+  assert.match(component, /colors=\{resolvedPalette\}/);
+  assert.match(publicPage, /useThemeMode\(\)/);
+  assert.match(publicPage, /palette=\{activeShapePalette\}/);
+  assert.match(preview, /palette=\{shapePalette\}/);
+  assert.match(component, /data-shape-theme-palette=\{useThemePalette \? "on" : "off"\}/);
+  assert.match(preview, /data-shape-theme-palette/);
+});
+
+test("the production Canvas ray painter receives only resolved colors", () => {
+  const strokes: string[] = [];
+  const fills: string[] = [];
+  let strokeCalls = 0;
+  let fillCalls = 0;
+  const context = {
+    globalAlpha: 1,
+    lineWidth: 1,
+    arc() {},
+    beginPath() {},
+    fill() { fillCalls += 1; },
+    lineTo() {},
+    moveTo() {},
+    stroke() { strokeCalls += 1; }
+  } as Record<string, unknown>;
+  Object.defineProperty(context, "strokeStyle", {
+    configurable: true,
+    get: () => strokes.at(-1) ?? "#000000",
+    set: (value: string) => strokes.push(value)
+  });
+  Object.defineProperty(context, "fillStyle", {
+    configurable: true,
+    get: () => fills.at(-1) ?? "#000000",
+    set: (value: string) => fills.push(value)
+  });
+
+  const effective = normalizeSiteTheme({
+    ...DEFAULT_SITE_THEME,
+    decorativeShapes: {
+      ...DEFAULT_SITE_THEME.decorativeShapes,
+      preset: "virtuoso",
+      useThemePalette: true
+    }
+  });
+  const colors = buildDecorativeShapePalette(
+    effective.decorativeShapes,
+    effective
+  );
+
+  for (const color of [...colors, "var(--accent)"]) {
+    paintVirtuosoRay(
+      context as Parameters<typeof paintVirtuosoRay>[0],
+      {
+        color,
+        endpointRadius: 2,
+        ex: 20,
+        ey: 30,
+        lineWidth: 1.5,
+        opacity: 0.5,
+        sx: 1,
+        sy: 2
+      }
+    );
+  }
+
+  assert.equal(strokeCalls, colors.length + 1);
+  assert.equal(fillCalls, colors.length + 1);
+  assert.ok(strokes.every(isResolvedCanvasColor));
+  assert.ok(fills.every(isResolvedCanvasColor));
+  assert.doesNotMatch(strokes.join(" "), /var\(/);
+  assert.doesNotMatch(fills.join(" "), /var\(/);
+  assert.deepEqual(strokes.slice(0, colors.length), colors);
+  assert.deepEqual(fills.slice(0, colors.length), colors);
 });
 
 test("admin device preview includes a lower ribbon behind testimonial surfaces", () => {
@@ -1417,9 +1612,9 @@ test("decorative shape intensity is applied without preview-only attenuation", (
   );
 
   assert.match(component, /"--shape-opacity-local":\s*String\(settings\.intensity\s*\/\s*100\)/);
-  assert.match(component, /"--shape-primary-local":\s*settings\.primaryColor/);
-  assert.match(component, /"--shape-secondary-local":\s*settings\.secondaryColor/);
-  assert.match(component, /"--shape-theme-primary-local":\s*palette\?\.accent\s*\?\?/);
+  assert.match(component, /"--shape-primary-local":\s*resolvedPalette\[0\]/);
+  assert.match(component, /"--shape-secondary-local":\s*resolvedPalette\[1\]/);
+  assert.match(component, /"--shape-theme-primary-local":\s*resolvedPalette\[2\]/);
   assert.doesNotMatch(component, /placementOpacity|\*\s*0\.8/);
 });
 

@@ -25,5 +25,5 @@ export const metadata: Metadata = (() => {
 })();
 
 export default function EventsRoute() {
-  return <RuntimeSitePage initialContent={defaultContent} page="events" />;
+  return <RuntimeSitePage page="events" />;
 }

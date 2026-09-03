@@ -123,6 +123,7 @@ export type DecorativeShapeSettings = {
   primaryColor: string;
   secondaryColor: string;
   intensity: number;
+  useThemePalette?: boolean;
   animated?: boolean;
   angle?: RadianceAnglePreset;
 };

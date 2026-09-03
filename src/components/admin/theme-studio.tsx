@@ -617,6 +617,24 @@ export function ThemeStudio({
                   value={draft.decorativeShapes.intensity}
                   onChange={(value) => updateDecorativeShape("intensity", value)}
                 />
+                <label className={styles.checkboxControl} htmlFor="shape-theme-palette">
+                  <input
+                    id="shape-theme-palette"
+                    type="checkbox"
+                    checked={draft.decorativeShapes.useThemePalette !== false}
+                    data-testid="shape-theme-palette-checkbox"
+                    onChange={(event) =>
+                      updateDecorativeShape("useThemePalette", event.target.checked)
+                    }
+                  />
+                  <span>
+                    <strong>Include theme colors</strong>
+                    <small>
+                      Blend the two shape colors with the active theme accents and foreground.
+                      The live preview and public page use the same palette.
+                    </small>
+                  </span>
+                </label>
                 <label className={styles.checkboxControl} htmlFor="shape-animated">
                   <input
                     id="shape-animated"

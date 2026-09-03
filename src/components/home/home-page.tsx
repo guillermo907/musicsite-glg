@@ -8,6 +8,7 @@ import {
 import type { GalleryItem, SiteContent, SiteLocale } from "@/lib/types";
 import { HOMEPAGE_PHOTO_LIMIT } from "@/lib/site-photo-library";
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from "@/lib/video";
+import { normalizeSiteTheme } from "@/lib/theme-contrast";
 import Image from "next/image";
 import { useEffect, useSyncExternalStore } from "react";
 import { useAnalytics } from "@/hooks/useAnalytics";
@@ -18,7 +19,7 @@ import {
   PlayIcon,
 } from "@/components/ui/vector-icons";
 import { SignalBurst } from "./signal-burst";
-import { ThemeModeToggle } from "./theme-mode-toggle";
+import { ThemeModeToggle, useThemeMode } from "./theme-mode-toggle";
 import { VideoShowcase } from "./video-showcase";
 import styles from "./home-page.module.scss";
 
@@ -80,6 +81,7 @@ function setStoredLocale(locale: SiteLocale) {
 }
 
 export function HomePage({ content }: HomePageProps) {
+  const themeMode = useThemeMode();
   const analytics = useAnalytics({
     page: "home",
     enabled: content.analytics.trackingEnabled,
@@ -99,6 +101,8 @@ export function HomePage({ content }: HomePageProps) {
   const hasVideos = localized.videos.length > 0;
   const galleryItems = prepareGalleryItems(localized.gallery);
   const shapeSettings = localized.theme.decorativeShapes;
+  const effectiveTheme = normalizeSiteTheme(localized.theme);
+  const activeShapePalette = themeMode === "dark" ? effectiveTheme : effectiveTheme.light;
   const whatsappUrl = buildWhatsAppContactUrl(
     content.socialLinks.whatsapp,
     locale,
@@ -208,7 +212,11 @@ export function HomePage({ content }: HomePageProps) {
         className={`${styles.section} ${styles.decoratedSection}`}
         data-analytics-section="services"
       >
-        <DecorativeShapes placement="services" settings={shapeSettings} />
+        <DecorativeShapes
+          palette={activeShapePalette}
+          placement="services"
+          settings={shapeSettings}
+        />
         <div className={styles.sectionHeader}>
           <p className={styles.sectionLabel}>{labels.servicesLabel}</p>
           <h2>{labels.servicesTitle}</h2>
@@ -311,7 +319,11 @@ export function HomePage({ content }: HomePageProps) {
         data-shape-preset={shapeSettings.preset}
       >
         <div className={styles.galleryAtmosphere} aria-hidden="true">
-          <DecorativeShapes placement="gallery" settings={shapeSettings} />
+          <DecorativeShapes
+            palette={activeShapePalette}
+            placement="gallery"
+            settings={shapeSettings}
+          />
         </div>
 
         <div className={styles.galleryShell}>
@@ -414,7 +426,11 @@ export function HomePage({ content }: HomePageProps) {
       </section>
 
       <section className={styles.testimonials} aria-label="Testimonials">
-        <DecorativeShapes placement="testimonials" settings={shapeSettings} />
+        <DecorativeShapes
+          palette={activeShapePalette}
+          placement="testimonials"
+          settings={shapeSettings}
+        />
         {localized.testimonials.map((testimonial) => (
           <figure key={testimonial.name}>
             <blockquote>{testimonial.quote}</blockquote>

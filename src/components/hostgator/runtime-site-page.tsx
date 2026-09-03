@@ -3,53 +3,98 @@
 import { useEffect, useState } from "react";
 import { EventsPage } from "@/components/home/events-page";
 import { HomePage } from "@/components/home/home-page";
-import { loadPublicContent } from "@/lib/hostgator-api";
-import type { SiteContent } from "@/lib/types";
+import { defaultContent } from "@/lib/default-content";
+import { loadBootstrappedPublicContent } from "@/lib/hostgator-api";
+import {
+  createPendingRuntimeContentState,
+  resolveFallbackRuntimeContentState,
+  resolveSavedRuntimeContentState,
+  type RuntimeContentState,
+} from "@/lib/runtime-content-state";
+import styles from "./runtime-site-page.module.scss";
 
 type RuntimeSitePageProps = {
-  initialContent: SiteContent;
   page: "home" | "events";
 };
 
-export function RuntimeSitePage({ initialContent, page }: RuntimeSitePageProps) {
-  // A static fallback must never emit analytics before the server-side toggle
-  // has been read. Tracking starts only after the public endpoint opts in.
-  const [content, setContent] = useState<SiteContent>(() => ({
-    ...initialContent,
-    analytics: { trackingEnabled: false },
-  }));
-  const [runtimeContentReady, setRuntimeContentReady] = useState(false);
+export function RuntimeSitePage({ page }: RuntimeSitePageProps) {
+  const [runtimeContent, setRuntimeContent] = useState<RuntimeContentState>(
+    createPendingRuntimeContentState,
+  );
 
   useEffect(() => {
     const controller = new AbortController();
+    let active = true;
+    const fallbackTimer = window.setTimeout(() => {
+      if (!active) return;
+      active = false;
+      controller.abort();
+      setRuntimeContent(resolveFallbackRuntimeContentState(defaultContent));
+    }, 12_000);
 
-    loadPublicContent(controller.signal)
+    loadBootstrappedPublicContent(controller.signal)
       .then((nextContent) => {
-        setContent(nextContent);
+        if (active) {
+          setRuntimeContent(resolveSavedRuntimeContentState(nextContent));
+        }
       })
       .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        // The bundled content remains a fully usable offline/error fallback.
+        if (!active || controller.signal.aborted) return;
         console.error("[Content] Runtime content refresh failed:", error);
+        if (active) {
+          setRuntimeContent(resolveFallbackRuntimeContentState(defaultContent));
+        }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setRuntimeContentReady(true);
+        window.clearTimeout(fallbackTimer);
       });
 
-    return () => controller.abort();
+    return () => {
+      active = false;
+      window.clearTimeout(fallbackTimer);
+      controller.abort();
+    };
   }, []);
 
   useEffect(() => {
-    if (!runtimeContentReady) return;
+    document.documentElement.dataset.runtimeContentState = runtimeContent.status;
+
+    if (runtimeContent.status === "pending") {
+      delete document.documentElement.dataset.runtimeContentReady;
+      return;
+    }
+
     document.documentElement.dataset.runtimeContentReady = "true";
     return () => {
       delete document.documentElement.dataset.runtimeContentReady;
     };
-  }, [runtimeContentReady]);
+  }, [runtimeContent.status]);
 
-  return page === "events" ? (
-    <EventsPage content={content} />
-  ) : (
-    <HomePage content={content} />
+  if (runtimeContent.status === "pending") {
+    return (
+      <main
+        className={styles.loadingGate}
+        data-runtime-content-state="pending"
+        aria-busy="true"
+        aria-live="polite"
+      >
+        <div className={styles.loadingMark} aria-hidden="true">
+          GL
+        </div>
+        <p>Loading site&hellip;</p>
+      </main>
+    );
+  }
+
+  const content = runtimeContent.content;
+
+  return (
+    <div data-runtime-content-state={runtimeContent.status}>
+      {page === "events" ? (
+        <EventsPage content={content} />
+      ) : (
+        <HomePage content={content} />
+      )}
+    </div>
   );
 }

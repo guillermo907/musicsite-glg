@@ -283,6 +283,7 @@
       "primaryColor": "#5d32f5",
       "secondaryColor": "#7aae7b",
       "intensity": 75,
+      "useThemePalette": true,
       "animated": false,
       "angle": "bottom-center"
     },

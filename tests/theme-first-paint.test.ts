@@ -133,7 +133,7 @@ test("first-paint theme: the canonical browser token contract covers both modes 
     "--theme-wallpaper-dark", "--theme-wallpaper-light", "--theme-wallpaper-opacity",
     "--theme-surface-visibility", "--theme-strong-scrim", "--theme-medium-scrim",
     "--theme-border-radius", "--theme-border-width", "--theme-blur-strength",
-    "--shape-primary", "--shape-secondary", "--shape-opacity", "--shape-animated",
+    "--shape-primary", "--shape-secondary", "--shape-opacity", "--shape-theme-palette", "--shape-animated",
     "--shape-preset", "--shape-angle",
   ];
   for (const property of required) {
@@ -146,6 +146,7 @@ test("first-paint theme: the canonical browser token contract covers both modes 
   assert.equal(variables["--shape-primary"], "#0a0b0c");
   assert.equal(variables["--shape-secondary"], "#d0e0f0");
   assert.equal(variables["--shape-opacity"], "0.47");
+  assert.equal(variables["--shape-theme-palette"], "1");
   assert.equal(variables["--shape-animated"], "0");
   assert.equal(variables["--shape-preset"], "virtuoso");
   assert.equal(variables["--shape-angle"], "top-right");

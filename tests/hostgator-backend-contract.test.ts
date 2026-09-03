@@ -19,6 +19,7 @@ const auth = read("hostgator/api/src/AuthService.php");
 const media = read("hostgator/api/src/MediaRepository.php");
 const analytics = read("hostgator/api/src/AnalyticsRepository.php");
 const content = read("hostgator/api/src/ContentRepository.php");
+const themeStylesheet = read("hostgator/api/src/ThemeStylesheet.php");
 
 test("hostgator-backend-contract: canonical PHP route map covers every public operation", () => {
   const expected = [
@@ -97,6 +98,9 @@ test("hostgator-backend-contract: content saves preserve theme and provide order
   assert.match(content, /version = :current_version/);
   assert.match(content, /selectPhotos/);
   assert.match(content, /syncMediaUsage/);
+  assert.match(themeStylesheet, /'useThemePalette'\s*=>\s*true/);
+  assert.match(themeStylesheet, /is_bool\(\$shapes\['useThemePalette'\]/);
+  assert.match(themeStylesheet, /--shape-theme-palette/);
 });
 
 test("hostgator-backend-contract: migration, backup, restore, and secrets guards ship together", () => {

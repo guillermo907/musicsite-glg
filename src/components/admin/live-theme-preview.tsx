@@ -41,7 +41,8 @@ export function LiveThemePreview({ content, contentStatus, mode, theme }: LiveTh
     "data-shape-preset": previewMapping.shapePreset,
     "data-shape-primary": previewMapping.shapePrimary,
     "data-shape-secondary": previewMapping.shapeSecondary,
-    "data-shape-intensity": String(previewMapping.shapeIntensity)
+    "data-shape-intensity": String(previewMapping.shapeIntensity),
+    "data-shape-theme-palette": previewMapping.shapeUsesThemePalette ? "on" : "off"
   };
 
   return (
