@@ -38,12 +38,19 @@
 .gallery {
   --shape-overscan-x: clamp(4rem, 9vw, 11rem);
 
-  animation: shapeDrift 20s ease-in-out infinite alternate;
   height: 100%;
   inset-inline: calc(50% - 50vw - var(--shape-overscan-x));
   overflow: visible;
   position: absolute;
   top: -4%;
+}
+
+.root[data-animated="true"].gallery {
+  animation: shapeDrift 20s ease-in-out infinite alternate;
+}
+
+.root[data-animated="false"] {
+  animation: none !important;
 }
 
 .services {

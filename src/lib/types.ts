@@ -89,6 +89,38 @@ export type LocalizedSiteCopy = Partial<SiteCopy>;
 
 export type ThemeContrastMode = "soft" | "balanced" | "high" | "editorial";
 
+export type ThemeFaviconShape =
+  | "circle"
+  | "rounded-square"
+  | "square"
+  | "guitar-pick";
+
+export type ThemeFaviconFigure =
+  | "classic-strings"
+  | "soundhole"
+  | "fretboard"
+  | "bridge-strings";
+
+export type ThemeFaviconColorScheme =
+  | "theme-field"
+  | "accent-hero"
+  | "alternate-hero"
+  | "dual-halo";
+
+export type ThemeFaviconFontStyle =
+  | "modern"
+  | "stock"
+  | "editorial"
+  | "compact";
+
+export type ThemeFaviconSettings = {
+  shape: ThemeFaviconShape;
+  figure: ThemeFaviconFigure;
+  colorScheme: ThemeFaviconColorScheme;
+  fontStyle: ThemeFaviconFontStyle;
+  showLetters: boolean;
+};
+
 export type ThemeSurfaceSettings = {
   wallpaperVisibility: number;
   surfaceVisibility: number;
@@ -140,6 +172,7 @@ export type SiteTheme = ThemeSettings & {
   light: ThemeSettings;
   surface: ThemeSurfaceSettings;
   decorativeShapes: DecorativeShapeSettings;
+  favicon: ThemeFaviconSettings;
 };
 
 export type AnalyticsSettings = {

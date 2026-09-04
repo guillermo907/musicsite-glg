@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
-import { applyThemeVariables } from "@/lib/apply-theme-variables";
+import { applyRuntimeThemeVariables } from "@/lib/apply-theme-variables";
 import { loadAdminSession, loadPublicContent } from "@/lib/hostgator-api";
 import type { SiteContent } from "@/lib/types";
 import styles from "./admin-gate.module.scss";
@@ -26,7 +26,7 @@ export function HostgatorAdminGate({ fallbackContent }: { fallbackContent: SiteC
           window.location.replace("/admin/login/");
           return;
         }
-        applyThemeVariables(content.theme);
+        applyRuntimeThemeVariables(content.theme);
         setState({
           status: "ready",
           content,

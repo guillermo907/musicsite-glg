@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { EventsPage } from "@/components/home/events-page";
 import { HomePage } from "@/components/home/home-page";
+import { applyRuntimeThemeVariables } from "@/lib/apply-theme-variables";
 import { defaultContent } from "@/lib/default-content";
 import { loadBootstrappedPublicContent } from "@/lib/hostgator-api";
 import {
@@ -29,12 +30,14 @@ export function RuntimeSitePage({ page }: RuntimeSitePageProps) {
       if (!active) return;
       active = false;
       controller.abort();
+      applyRuntimeThemeVariables(defaultContent.theme);
       setRuntimeContent(resolveFallbackRuntimeContentState(defaultContent));
     }, 12_000);
 
     loadBootstrappedPublicContent(controller.signal)
       .then((nextContent) => {
         if (active) {
+          applyRuntimeThemeVariables(nextContent.theme);
           setRuntimeContent(resolveSavedRuntimeContentState(nextContent));
         }
       })
@@ -42,6 +45,7 @@ export function RuntimeSitePage({ page }: RuntimeSitePageProps) {
         if (!active || controller.signal.aborted) return;
         console.error("[Content] Runtime content refresh failed:", error);
         if (active) {
+          applyRuntimeThemeVariables(defaultContent.theme);
           setRuntimeContent(resolveFallbackRuntimeContentState(defaultContent));
         }
       })

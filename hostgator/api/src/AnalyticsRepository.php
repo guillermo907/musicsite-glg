@@ -67,7 +67,7 @@ final class AnalyticsRepository
         return ['ok' => true, 'count' => count($events)];
     }
 
-    /** @return array{events:list<array<string,mixed>>,visitorEmails:array<string,string>,range:array{start:string,end:string}} */
+    /** @return array{events:list<array<string,mixed>>,visitorEmails:object,range:array{start:string,end:string}} */
     public function range(mixed $startValue, mixed $endValue): array
     {
         $startIso = Security::isoUtc($startValue);
@@ -116,7 +116,9 @@ final class AnalyticsRepository
         }
         return [
             'events' => $events,
-            'visitorEmails' => $visitorEmails,
+            // PHP encodes an empty array as [] even when it represents a map.
+            // Force object semantics so the JSON contract is always stable.
+            'visitorEmails' => (object) $visitorEmails,
             'range' => ['start' => $startIso, 'end' => $endIso],
         ];
     }

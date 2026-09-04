@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "bash scripts/hostgator/dev.sh",
     "build": "bash scripts/hostgator/build.sh",
+    "favicon:generate": "tsx scripts/generate-favicon-assets.ts",
+    "preview:hostgator": "tsx scripts/hostgator/preview.ts",
     "lint": "tsc --noEmit && eslint .",
     "test": "tsx --test tests/**/*.test.ts",
     "release": "bash scripts/hostgator/release.sh"

@@ -9,6 +9,7 @@ import {
   getTimelineStats,
   getVideoStats,
 } from "../src/lib/analytics-aggregates";
+import { parseAnalyticsResponse } from "../src/lib/analytics-response";
 import { parseAnalyticsEvent } from "../src/lib/analytics-validation";
 import {
   collectEvent,
@@ -64,6 +65,31 @@ test("analytics tracking defaults on for legacy content and preserves an explici
     normalizeSiteContent({ analytics: { trackingEnabled: false } }).analytics
       .trackingEnabled,
     false,
+  );
+});
+
+test("analytics response normalizes the legacy empty PHP map without accepting malformed maps", () => {
+  assert.deepEqual(parseAnalyticsResponse({ events: [], visitorEmails: [] }), {
+    events: [],
+    visitorEmails: {},
+  });
+  assert.deepEqual(
+    parseAnalyticsResponse({
+      events: [events[0]],
+      visitorEmails: { "visitor-1": "visitor@example.com" },
+    }),
+    {
+      events: [events[0]],
+      visitorEmails: { "visitor-1": "visitor@example.com" },
+    },
+  );
+  assert.equal(
+    parseAnalyticsResponse({ events: [], visitorEmails: ["not-a-map"] }),
+    null,
+  );
+  assert.equal(
+    parseAnalyticsResponse({ events: [], visitorEmails: { visitor: 123 } }),
+    null,
   );
 });
 
@@ -124,7 +150,7 @@ test("analytics dashboard reads through the authenticated server API", async () 
   assert.match(dashboard, /Your time/);
   assert.match(dashboard, /localDayBoundary/);
   assert.doesNotMatch(dashboard, /Page views by hour \(UTC\)/);
-  assert.match(dashboard, /payload\.visitorEmails/);
+  assert.match(dashboard, /analyticsResponse\.visitorEmails/);
   assert.match(admin, /data-testid="admin-use-site-theme"/);
   assert.match(admin, /gl-admin-use-site-theme/);
   assert.match(adminStyles, /data-use-site-theme="true"/);

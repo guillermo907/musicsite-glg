@@ -14,6 +14,13 @@ ServerSignature Off
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
+
+  # HTML must revalidate after each deployment. Hashed JS/CSS and media keep
+  # their long-lived caching below, but an old document must not pin old chunks.
+  <FilesMatch "(?i)\.html?$">
+    Header always set Cache-Control "no-cache, must-revalidate"
+    Header always set Expires "0"
+  </FilesMatch>
 </IfModule>
 
 <IfModule mod_expires.c>

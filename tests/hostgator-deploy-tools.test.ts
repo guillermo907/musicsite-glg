@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -8,8 +8,27 @@ import test from "node:test";
 const parityScript = resolve("scripts/hostgator/check-route-parity.mjs");
 const artifactScript = resolve("scripts/hostgator/validate-artifact.mjs");
 
+test("HostGator revalidates HTML while retaining long-lived asset caching", () => {
+  const rules = readFileSync("deploy/hostgator/public-html.htaccess", "utf8");
+  const buildScript = readFileSync("scripts/hostgator/build.sh", "utf8");
+  assert.match(rules, /FilesMatch ["']\(\?i\)\\\.html\?\$["']/);
+  assert.match(rules, /Cache-Control ["']no-cache, must-revalidate["']/);
+  assert.match(rules, /ExpiresByType text\/css ["']access plus 1 year["']/);
+  assert.match(rules, /ExpiresByType application\/javascript ["']access plus 1 year["']/);
+  assert.match(buildScript, /NEXT_PUBLIC_SITE_URL[^\n]+https:\/\/guillermolopez-music\.com/);
+  assert.doesNotMatch(buildScript, /https:\/\/guillermolopezguitar\.com/);
+});
+
 function fixture(): string {
   return mkdtempSync(join(tmpdir(), "glg-hostgator-tools-"));
+}
+
+function writeBrandIconFixture(root: string): void {
+  writeFileSync(
+    join(root, "public_html/icon.svg"),
+    `<svg><defs><clipPath id="icon"><circle cx="32" cy="32" r="30"/></clipPath></defs><g clip-path="url(#icon)">${Array.from({ length: 6 }, (_, index) => `<line data-guitar-string="${index + 1}" x1="${index}" y1="0" x2="${index}" y2="64"/>`).join("")}<path data-monogram-letter="G"/><path data-monogram-letter="L"/></g></svg>`,
+  );
+  writeFileSync(join(root, "public_html/apple-icon.png"), "png");
 }
 
 test("PHP route contract fails closed and accepts an implemented, tested route", () => {
@@ -53,10 +72,11 @@ test("artifact validation rejects Node runtime files and likely secrets", () => 
   try {
     mkdirSync(join(root, "public_html/events"), { recursive: true });
     const pendingHtml =
-      '<!doctype html><body><main data-runtime-content-state="pending" aria-busy="true"></main>' +
+      '<!doctype html><head><link rel="icon" href="/icon.svg?fixture"><link rel="apple-touch-icon" href="/apple-icon.png?fixture"></head><body><main data-runtime-content-state="pending" aria-busy="true"></main>' +
       '<script>self.__metadata="Guillermo Lopez Guitar"</script></body>';
     writeFileSync(join(root, "public_html/index.html"), pendingHtml);
     writeFileSync(join(root, "public_html/events/index.html"), pendingHtml);
+    writeBrandIconFixture(root);
     const safe = spawnSync(process.execPath, [artifactScript, root], { encoding: "utf8" });
     assert.equal(safe.status, 0, safe.stderr);
 

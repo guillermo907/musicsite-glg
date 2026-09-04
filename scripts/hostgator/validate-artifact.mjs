@@ -76,6 +76,38 @@ function validatePublicContentGate() {
   }
 }
 
+function validateBrandIcons() {
+  const publicRoot = resolve(artifactRoot, "public_html");
+  const iconPath = resolve(publicRoot, "icon.svg");
+  const appleIconPath = resolve(publicRoot, "apple-icon.png");
+  const indexPath = resolve(publicRoot, "index.html");
+
+  if (!existsSync(iconPath)) {
+    failures.push("public_html/icon.svg: required brand icon is missing");
+  } else {
+    const svg = readFileSync(iconPath, "utf8");
+    const hasModernMonogram = /data-monogram-letter=["']G["']/.test(svg) &&
+      /data-monogram-letter=["']L["']/.test(svg) &&
+      !/<text|font-family|serif/i.test(svg);
+    const hasCircularSafeArea = /<clipPath[^>]*>[\s\S]*?<circle\b/.test(svg);
+    if ((svg.match(/data-guitar-string=/g) ?? []).length !== 6 || !hasModernMonogram || !hasCircularSafeArea) {
+      failures.push("public_html/icon.svg: expected the circular modern GL mark over exactly six vertical guitar strings");
+    }
+  }
+  if (!existsSync(appleIconPath) || statSync(appleIconPath).size === 0) {
+    failures.push("public_html/apple-icon.png: required Apple touch icon is missing or empty");
+  }
+  if (existsSync(indexPath)) {
+    const html = readFileSync(indexPath, "utf8");
+    if (!/rel=["']icon["'][^>]+href=["']\/icon\.svg\?/i.test(html)) {
+      failures.push("public_html/index.html: generated SVG icon metadata is missing");
+    }
+    if (!/rel=["']apple-touch-icon["'][^>]+href=["']\/apple-icon\.png\?/i.test(html)) {
+      failures.push("public_html/index.html: generated Apple icon metadata is missing");
+    }
+  }
+}
+
 for (const file of walk(artifactRoot)) {
   const path = relative(artifactRoot, file).replaceAll("\\", "/");
   const parts = path.split("/");
@@ -96,6 +128,7 @@ for (const file of walk(artifactRoot)) {
 }
 
 validatePublicContentGate();
+validateBrandIcons();
 
 if (failures.length > 0) {
   console.error("HostGator artifact validation failed:");

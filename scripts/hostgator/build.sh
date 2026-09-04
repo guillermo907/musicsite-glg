@@ -28,6 +28,9 @@ if [[ ! -x "$repo_root/node_modules/.bin/next" ]]; then
   exit 1
 fi
 
+echo "Generating the crawlable favicon fallback from the saved theme..."
+"$repo_root/node_modules/.bin/tsx" scripts/generate-favicon-assets.ts
+
 node scripts/hostgator/check-route-parity.mjs
 
 temp_root="$(mktemp -d "${TMPDIR:-/tmp}/glg-hostgator-build.XXXXXX")"
@@ -70,7 +73,7 @@ echo "Building HostGator static export..."
   cd "$temp_root"
   HOSTGATOR_STATIC_EXPORT=1 \
   NEXT_PUBLIC_HOSTGATOR_API_BASE="${NEXT_PUBLIC_HOSTGATOR_API_BASE:-/api}" \
-  NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-https://guillermolopezguitar.com}" \
+  NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-https://guillermolopez-music.com}" \
     "$repo_root/node_modules/.bin/next" build --webpack
 )
 

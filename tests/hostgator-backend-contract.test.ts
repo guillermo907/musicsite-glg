@@ -89,6 +89,7 @@ test("hostgator-backend-contract: analytics enforces the existing event schema",
   assert.match(analytics, /duration[\s\S]*86400/);
   assert.match(analytics, /INSERT INTO analytics_events/);
   assert.match(analytics, /visitor_emails/);
+  assert.match(analytics, /'visitorEmails'\s*=>\s*\(object\) \$visitorEmails/);
 });
 
 test("hostgator-backend-contract: content saves preserve theme and provide ordered media synchronization", () => {
@@ -101,6 +102,12 @@ test("hostgator-backend-contract: content saves preserve theme and provide order
   assert.match(themeStylesheet, /'useThemePalette'\s*=>\s*true/);
   assert.match(themeStylesheet, /is_bool\(\$shapes\['useThemePalette'\]/);
   assert.match(themeStylesheet, /--shape-theme-palette/);
+  assert.match(content, /Theme favicon has an invalid/);
+  assert.match(themeStylesheet, /--favicon-shape/);
+  assert.match(themeStylesheet, /--favicon-figure/);
+  assert.match(themeStylesheet, /--favicon-color-scheme/);
+  assert.match(themeStylesheet, /--favicon-font-style/);
+  assert.match(themeStylesheet, /--favicon-show-letters/);
 });
 
 test("hostgator-backend-contract: migration, backup, restore, and secrets guards ship together", () => {

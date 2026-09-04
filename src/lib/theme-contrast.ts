@@ -4,6 +4,11 @@ import type {
   RadianceAnglePreset,
   SiteTheme,
   ThemeContrastMode,
+  ThemeFaviconColorScheme,
+  ThemeFaviconFigure,
+  ThemeFaviconFontStyle,
+  ThemeFaviconSettings,
+  ThemeFaviconShape,
   ThemeSettings,
   ThemeSurfaceSettings
 } from "./types";
@@ -43,6 +48,7 @@ export type NormalizedSiteTheme = NormalizedPalette & {
   light: NormalizedPalette;
   surface: ThemeSurfaceSettings;
   decorativeShapes: DecorativeShapeSettings;
+  favicon: ThemeFaviconSettings;
 };
 
 export const DEFAULT_THEME_SURFACE: ThemeSurfaceSettings = {
@@ -75,6 +81,14 @@ export const DEFAULT_DECORATIVE_SHAPES: DecorativeShapeSettings = {
   angle: "bottom-center"
 };
 
+export const DEFAULT_THEME_FAVICON: ThemeFaviconSettings = {
+  shape: "circle",
+  figure: "classic-strings",
+  colorScheme: "theme-field",
+  fontStyle: "modern",
+  showLetters: true
+};
+
 export const DEFAULT_SITE_THEME: SiteTheme = {
   accent: "#6200ee",
   accentAlt: "#03dac6",
@@ -83,6 +97,7 @@ export const DEFAULT_SITE_THEME: SiteTheme = {
   contrast: "balanced",
   surface: DEFAULT_THEME_SURFACE,
   decorativeShapes: DEFAULT_DECORATIVE_SHAPES,
+  favicon: DEFAULT_THEME_FAVICON,
   light: {
     accent: "#6200ee",
     accentAlt: "#018786",
@@ -102,6 +117,30 @@ const decorativeShapePresets = new Set<DecorativeShapePreset>([
   "polyphony",
   "tremolo",
   "virtuoso"
+]);
+const themeFaviconShapes = new Set<ThemeFaviconShape>([
+  "circle",
+  "rounded-square",
+  "square",
+  "guitar-pick"
+]);
+const themeFaviconFigures = new Set<ThemeFaviconFigure>([
+  "classic-strings",
+  "soundhole",
+  "fretboard",
+  "bridge-strings"
+]);
+const themeFaviconColorSchemes = new Set<ThemeFaviconColorScheme>([
+  "theme-field",
+  "accent-hero",
+  "alternate-hero",
+  "dual-halo"
+]);
+const themeFaviconFontStyles = new Set<ThemeFaviconFontStyle>([
+  "modern",
+  "stock",
+  "editorial",
+  "compact"
 ]);
 const legacyDecorativeShapePresets: Record<string, DecorativeShapePreset> = {
   natural: "silk",
@@ -242,6 +281,34 @@ export function normalizeThemeSurface(value: unknown): ThemeSurfaceSettings {
   };
 }
 
+export function normalizeThemeFavicon(value: unknown): ThemeFaviconSettings {
+  const favicon =
+    value && typeof value === "object"
+      ? (value as Partial<ThemeFaviconSettings>)
+      : {};
+
+  return {
+    shape: themeFaviconShapes.has(favicon.shape as ThemeFaviconShape)
+      ? (favicon.shape as ThemeFaviconShape)
+      : DEFAULT_THEME_FAVICON.shape,
+    figure: themeFaviconFigures.has(favicon.figure as ThemeFaviconFigure)
+      ? (favicon.figure as ThemeFaviconFigure)
+      : DEFAULT_THEME_FAVICON.figure,
+    colorScheme: themeFaviconColorSchemes.has(
+      favicon.colorScheme as ThemeFaviconColorScheme
+    )
+      ? (favicon.colorScheme as ThemeFaviconColorScheme)
+      : DEFAULT_THEME_FAVICON.colorScheme,
+    fontStyle: themeFaviconFontStyles.has(favicon.fontStyle as ThemeFaviconFontStyle)
+      ? (favicon.fontStyle as ThemeFaviconFontStyle)
+      : DEFAULT_THEME_FAVICON.fontStyle,
+    showLetters:
+      typeof favicon.showLetters === "boolean"
+        ? favicon.showLetters
+        : DEFAULT_THEME_FAVICON.showLetters
+  };
+}
+
 export function normalizeDecorativeShapes(value: unknown): DecorativeShapeSettings {
   const shapes =
     value && typeof value === "object"
@@ -330,6 +397,7 @@ export function normalizeThemeForStorage(value: unknown): SiteTheme {
     ...normalizePaletteForStorage(theme, DEFAULT_SITE_THEME),
     surface: normalizeThemeSurface(theme.surface),
     decorativeShapes: normalizeDecorativeShapes(theme.decorativeShapes),
+    favicon: normalizeThemeFavicon(theme.favicon),
     light: normalizePaletteForStorage(theme.light, DEFAULT_SITE_THEME.light)
   };
 }
@@ -475,7 +543,8 @@ export function normalizeSiteTheme(value: unknown): NormalizedSiteTheme {
     ...normalizeThemePalette(stored, DEFAULT_SITE_THEME, "dark"),
     light: normalizeThemePalette(stored.light, DEFAULT_SITE_THEME.light, "light"),
     surface: stored.surface,
-    decorativeShapes: stored.decorativeShapes
+    decorativeShapes: stored.decorativeShapes,
+    favicon: stored.favicon
   };
 }
 
@@ -528,7 +597,12 @@ export function themeCssVariables(value: unknown) {
     "--shape-theme-palette": decorativeShapes.useThemePalette !== false ? "1" : "0",
     "--shape-animated": decorativeShapes.animated !== false ? "1" : "0",
     "--shape-preset": decorativeShapes.preset,
-    "--shape-angle": decorativeShapes.angle ?? "bottom-center"
+    "--shape-angle": decorativeShapes.angle ?? "bottom-center",
+    "--favicon-shape": stored.favicon.shape,
+    "--favicon-figure": stored.favicon.figure,
+    "--favicon-color-scheme": stored.favicon.colorScheme,
+    "--favicon-font-style": stored.favicon.fontStyle,
+    "--favicon-show-letters": stored.favicon.showLetters ? "1" : "0"
   };
 }
 

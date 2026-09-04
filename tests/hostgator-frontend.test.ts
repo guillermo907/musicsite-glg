@@ -258,6 +258,30 @@ test("public routes enforce the saved-content-before-render contract", async () 
   assert.match(runtimePage, /data-runtime-content-state="pending"/);
   assert.match(runtimePage, /window\.setTimeout\([\s\S]*?resolveFallbackRuntimeContentState/);
   assert.match(runtimePage, /resolveSavedRuntimeContentState\(nextContent\)/);
+  assert.match(
+    runtimePage,
+    /applyRuntimeThemeVariables\(nextContent\.theme\)[\s\S]*?setRuntimeContent\(resolveSavedRuntimeContentState\(nextContent\)\)/,
+  );
+  assert.match(
+    runtimePage,
+    /applyRuntimeThemeVariables\(defaultContent\.theme\)[\s\S]*?resolveFallbackRuntimeContentState\(defaultContent\)/,
+  );
   assert.doesNotMatch(homeRoute, /defaultContent|initialContent/);
   assert.doesNotMatch(eventsRoute, /initialContent/);
+});
+
+test("search metadata uses the production domain and exposes public discovery routes", async () => {
+  const [{ PUBLIC_SITE_URL }, { default: robots }, { default: sitemap }] =
+    await Promise.all([
+      import("../src/lib/public-site-url"),
+      import("../src/app/robots"),
+      import("../src/app/sitemap"),
+    ]);
+
+  assert.equal(PUBLIC_SITE_URL, "https://guillermolopez-music.com");
+  assert.equal(robots().sitemap, `${PUBLIC_SITE_URL}/sitemap.xml`);
+  assert.deepEqual(
+    sitemap().map((entry) => entry.url),
+    [`${PUBLIC_SITE_URL}/`, `${PUBLIC_SITE_URL}/events/`],
+  );
 });

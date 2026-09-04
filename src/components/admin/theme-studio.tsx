@@ -36,6 +36,7 @@ import type {
   ThemeSettings,
   ThemeSurfaceSettings
 } from "@/lib/types";
+import { FaviconStudio } from "./favicon-studio";
 import { LiveThemePreview } from "./live-theme-preview";
 import styles from "./admin-dashboard.module.scss";
 
@@ -202,6 +203,10 @@ export function ThemeStudio({
       ...current,
       decorativeShapes: { ...current.decorativeShapes, [key]: value }
     }));
+  }
+
+  function updateFavicon(favicon: SiteTheme["favicon"]) {
+    commitDraft((current) => ({ ...current, favicon }));
   }
 
   function acceptPersistedState(result: SaveState) {
@@ -683,6 +688,21 @@ export function ThemeStudio({
               </div>
             </div>
           </ControlSection>
+
+          <ControlSection
+            eyebrow="05"
+            title="Favicon"
+            description="Choose one site icon design. Its resolved colors follow whichever theme mode is active."
+            collapsible
+            testId="favicon-section"
+          >
+            <FaviconStudio
+              effectiveTheme={activeEffective}
+              mode={mode}
+              onChange={updateFavicon}
+              settings={draft.favicon}
+            />
+          </ControlSection>
         </div>
 
         <div className={styles.previewColumn}>
@@ -738,24 +758,46 @@ export function ThemeStudio({
 
 function ControlSection({
   children,
+  collapsible = false,
   description,
   eyebrow,
+  testId,
   title
 }: {
   children: React.ReactNode;
+  collapsible?: boolean;
   description: string;
   eyebrow: string;
+  testId?: string;
   title: string;
 }) {
+  const heading = (
+    <header>
+      <span>{eyebrow}</span>
+      <div>
+        <h3>{title}</h3>
+        <p>{description}</p>
+      </div>
+      {collapsible ? <i aria-hidden="true" /> : null}
+    </header>
+  );
+
+  if (collapsible) {
+    return (
+      <details
+        className={`${styles.controlSection} ${styles.collapsibleControlSection}`}
+        data-testid={testId}
+        open
+      >
+        <summary>{heading}</summary>
+        <div className={styles.collapsibleControlBody}>{children}</div>
+      </details>
+    );
+  }
+
   return (
-    <section className={styles.controlSection}>
-      <header>
-        <span>{eyebrow}</span>
-        <div>
-          <h3>{title}</h3>
-          <p>{description}</p>
-        </div>
-      </header>
+    <section className={styles.controlSection} data-testid={testId}>
+      {heading}
       {children}
     </section>
   );

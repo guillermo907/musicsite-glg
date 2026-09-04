@@ -10,6 +10,9 @@ export const metadata: Metadata = (() => {
   return {
     title,
     description,
+    alternates: {
+      canonical: "/events/"
+    },
     openGraph: {
       title,
       description,

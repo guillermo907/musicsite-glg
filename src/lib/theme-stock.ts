@@ -31,6 +31,13 @@ const stockThemeSnapshot: SiteTheme = normalizeThemeForStorage({
     intensity: 70,
     useThemePalette: true
   },
+  favicon: {
+    shape: "circle",
+    figure: "classic-strings",
+    colorScheme: "theme-field",
+    fontStyle: "modern",
+    showLetters: true
+  },
   light: {
     accent: "#c63d06",
     accentAlt: "#0ea080",
@@ -42,6 +49,7 @@ const stockThemeSnapshot: SiteTheme = normalizeThemeForStorage({
 
 Object.freeze(stockThemeSnapshot.surface);
 Object.freeze(stockThemeSnapshot.decorativeShapes);
+Object.freeze(stockThemeSnapshot.favicon);
 Object.freeze(stockThemeSnapshot.light);
 
 /** The immutable theme that represents the approved production baseline. */

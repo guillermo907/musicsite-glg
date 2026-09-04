@@ -287,6 +287,13 @@
       "animated": false,
       "angle": "bottom-center"
     },
+    "favicon": {
+      "shape": "circle",
+      "figure": "classic-strings",
+      "colorScheme": "theme-field",
+      "fontStyle": "modern",
+      "showLetters": true
+    },
     "light": {
       "accent": "#80db81",
       "accentAlt": "#1fadb7",

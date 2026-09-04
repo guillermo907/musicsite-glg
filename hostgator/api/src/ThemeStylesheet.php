@@ -37,6 +37,13 @@ final class ThemeStylesheet
                 'animated' => true,
                 'angle' => 'bottom-center',
             ],
+            'favicon' => [
+                'shape' => 'circle',
+                'figure' => 'classic-strings',
+                'colorScheme' => 'theme-field',
+                'fontStyle' => 'modern',
+                'showLetters' => true,
+            ],
             'light' => [
                 'accent' => '#6200ee',
                 'accentAlt' => '#018786',
@@ -54,6 +61,7 @@ final class ThemeStylesheet
         $light = self::normalizePalette($stored['light'], self::defaultTheme()['light'], 'light');
         $surface = $stored['surface'];
         $shapes = $stored['decorativeShapes'];
+        $favicon = $stored['favicon'];
         $properties = [
             '--dark-accent' => $dark['accent'],
             '--dark-accent-alt' => $dark['accentAlt'],
@@ -89,6 +97,11 @@ final class ThemeStylesheet
             '--shape-animated' => $shapes['animated'] === false ? '0' : '1',
             '--shape-preset' => $shapes['preset'],
             '--shape-angle' => $shapes['angle'],
+            '--favicon-shape' => $favicon['shape'],
+            '--favicon-figure' => $favicon['figure'],
+            '--favicon-color-scheme' => $favicon['colorScheme'],
+            '--favicon-font-style' => $favicon['fontStyle'],
+            '--favicon-show-letters' => $favicon['showLetters'] === false ? '0' : '1',
         ];
 
         $declarations = [];
@@ -106,6 +119,7 @@ final class ThemeStylesheet
         return self::normalizePaletteForStorage($theme, $default) + [
             'surface' => self::normalizeSurface($theme['surface'] ?? null, $default['surface']),
             'decorativeShapes' => self::normalizeShapes($theme['decorativeShapes'] ?? null, $default['decorativeShapes']),
+            'favicon' => self::normalizeFavicon($theme['favicon'] ?? null, $default['favicon']),
             'light' => self::normalizePaletteForStorage($theme['light'] ?? null, $default['light']),
         ];
     }
@@ -166,6 +180,34 @@ final class ThemeStylesheet
                 : (bool) $fallback['useThemePalette'],
             'animated' => is_bool($shapes['animated'] ?? null) ? $shapes['animated'] : true,
             'angle' => $angle,
+        ];
+    }
+
+    /** @param array<string,mixed> $fallback @return array{shape:string,figure:string,colorScheme:string,fontStyle:string,showLetters:bool} */
+    private static function normalizeFavicon(mixed $value, array $fallback): array
+    {
+        $favicon = is_array($value) ? $value : [];
+        $shape = is_string($favicon['shape'] ?? null) ? $favicon['shape'] : '';
+        $figure = is_string($favicon['figure'] ?? null) ? $favicon['figure'] : '';
+        $colorScheme = is_string($favicon['colorScheme'] ?? null) ? $favicon['colorScheme'] : '';
+        $fontStyle = is_string($favicon['fontStyle'] ?? null) ? $favicon['fontStyle'] : '';
+
+        return [
+            'shape' => in_array($shape, ['circle', 'rounded-square', 'square', 'guitar-pick'], true)
+                ? $shape
+                : (string) $fallback['shape'],
+            'figure' => in_array($figure, ['classic-strings', 'soundhole', 'fretboard', 'bridge-strings'], true)
+                ? $figure
+                : (string) $fallback['figure'],
+            'colorScheme' => in_array($colorScheme, ['theme-field', 'accent-hero', 'alternate-hero', 'dual-halo'], true)
+                ? $colorScheme
+                : (string) $fallback['colorScheme'],
+            'fontStyle' => in_array($fontStyle, ['modern', 'stock', 'editorial', 'compact'], true)
+                ? $fontStyle
+                : (string) $fallback['fontStyle'],
+            'showLetters' => is_bool($favicon['showLetters'] ?? null)
+                ? $favicon['showLetters']
+                : (bool) $fallback['showLetters'],
         ];
     }
 

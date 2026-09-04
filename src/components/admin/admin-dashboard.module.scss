@@ -99,6 +99,9 @@
     .shapeColorControl,
     .shapeColorControl input,
     .shapeLivePreview,
+    .faviconHeroPreview,
+    .faviconTabPreviews > div,
+    .faviconChoiceGrid button,
     .rangeControl,
     .rangeNumber input,
     .field input,
@@ -521,7 +524,8 @@
   max-width: 100%;
   padding: clamp(18px, 2vw, 28px);
 
-  > header {
+  > header,
+  > summary > header {
     display: grid;
     grid-template-columns: 34px 1fr;
     gap: 14px;
@@ -546,6 +550,68 @@
       line-height: 1.5;
     }
   }
+}
+
+.collapsibleControlSection {
+  > summary {
+    display: block;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    > header {
+      grid-template-columns: 34px minmax(0, 1fr) 34px;
+      margin-bottom: 0;
+
+      > i {
+        position: relative;
+        align-self: center;
+        width: 30px;
+        height: 30px;
+        border: 1px solid var(--admin-line-soft);
+        border-radius: 50%;
+        background: var(--admin-bg);
+
+        &::before,
+        &::after {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 10px;
+          height: 1.5px;
+          border-radius: 999px;
+          background: var(--admin-accent);
+          content: "";
+          transition: transform 180ms ease;
+        }
+
+        &::before {
+          transform: translate(-50%, -50%);
+        }
+
+        &::after {
+          transform: translate(-50%, -50%) rotate(90deg);
+        }
+      }
+    }
+
+    &:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--admin-accent) 72%, white);
+      outline-offset: 7px;
+      border-radius: 12px;
+    }
+  }
+
+  &[open] > summary > header > i::after {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+
+.collapsibleControlBody {
+  margin-top: 22px;
 }
 
 .colorGrid {
@@ -1095,6 +1161,285 @@
   > :global([data-shape-placement="compact"]) {
     height: auto;
     min-height: 100%;
+  }
+}
+
+.faviconStudio {
+  display: grid;
+  gap: 20px;
+}
+
+.faviconWorkbench {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.82fr) minmax(260px, 1.18fr);
+  gap: 10px;
+}
+
+.faviconHeroPreview {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  min-height: 250px;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid var(--admin-line-soft);
+  border-radius: 16px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--admin-bg-soft) 84%, transparent), var(--admin-bg-soft)),
+    radial-gradient(circle at 50% 38%, var(--admin-accent-soft), transparent 58%);
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    width: 100%;
+    gap: 12px;
+
+    span {
+      color: var(--admin-muted);
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    strong {
+      color: var(--admin-accent);
+      font-size: 0.68rem;
+    }
+  }
+
+  p {
+    max-width: 250px;
+    margin: 0;
+    color: var(--admin-muted);
+    font-size: 0.65rem;
+    line-height: 1.45;
+    text-align: center;
+  }
+}
+
+.faviconLargePreview {
+  display: grid;
+  place-items: center;
+  width: 136px;
+  height: 136px;
+  border: 1px solid color-mix(in srgb, var(--admin-line) 76%, transparent);
+  border-radius: 28px;
+  background:
+    linear-gradient(45deg, color-mix(in srgb, var(--admin-text) 7%, transparent) 25%, transparent 25%) 0 0 / 14px 14px,
+    linear-gradient(-45deg, color-mix(in srgb, var(--admin-text) 7%, transparent) 25%, transparent 25%) 0 7px / 14px 14px,
+    var(--admin-bg);
+  box-shadow: 0 20px 34px rgba(0, 0, 0, 0.24);
+
+  img {
+    display: block;
+    width: 112px;
+    height: 112px;
+  }
+}
+
+.faviconTabPreviews {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+
+  > div {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 13px;
+    min-height: 84px;
+    padding: 15px;
+    border: 1px solid var(--admin-line-soft);
+    border-radius: 16px;
+    background:
+      linear-gradient(115deg, color-mix(in srgb, var(--admin-accent) 5%, transparent), transparent 50%),
+      var(--admin-bg-soft);
+
+    > small {
+      align-self: end;
+      color: var(--admin-muted);
+      font-size: 0.6rem;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.faviconTabControls {
+  display: flex;
+  align-self: start;
+  gap: 4px;
+
+  i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--admin-line);
+
+    &:first-child {
+      background: color-mix(in srgb, var(--admin-danger) 70%, var(--admin-line));
+    }
+
+    &:last-child {
+      background: color-mix(in srgb, var(--admin-success) 70%, var(--admin-line));
+    }
+  }
+}
+
+.faviconTabTitle {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px 12px 5px 5px;
+  background: var(--admin-panel-strong);
+
+  img {
+    display: block;
+    flex: 0 0 auto;
+  }
+
+  strong {
+    overflow: hidden;
+    color: var(--admin-text);
+    font-size: 0.69rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.faviconChoiceGroup {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 9px;
+    color: var(--admin-text);
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+}
+
+.faviconChoiceGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+
+  button {
+    position: relative;
+    display: grid;
+    grid-template-rows: 60px auto auto;
+    align-items: center;
+    justify-items: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 116px;
+    padding: 10px 7px 8px;
+    border: 1px solid var(--admin-line-soft);
+    border-radius: 14px;
+    color: var(--admin-text);
+    background: var(--admin-bg);
+    cursor: pointer;
+    transition: border-color 180ms ease, background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+
+    > span:not(.faviconChoiceImage) {
+      max-width: 100%;
+      font-size: 0.66rem;
+      font-weight: 750;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    small {
+      min-height: 2.4em;
+      color: var(--admin-muted);
+      font-size: 0.56rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      line-height: 1.2;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--admin-accent) 62%, var(--admin-line));
+      transform: translateY(-1px);
+    }
+
+    &:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--admin-accent) 72%, white);
+      outline-offset: 2px;
+    }
+
+    &[aria-pressed="true"] {
+      border-color: var(--admin-accent);
+      background: color-mix(in srgb, var(--admin-accent) 10%, var(--admin-bg));
+      box-shadow: inset 0 0 0 1px var(--admin-accent);
+
+      small {
+        color: var(--admin-accent);
+      }
+    }
+  }
+}
+
+.faviconChoiceImage {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--admin-panel-strong) 86%, transparent);
+
+  img {
+    display: block;
+    width: 52px;
+    height: 52px;
+  }
+}
+
+.faviconLettersControl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 12px 14px;
+  border: 1px solid var(--admin-line-soft);
+  border-radius: 14px;
+  background: var(--admin-bg-soft);
+  cursor: pointer;
+
+  input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--admin-accent);
+  }
+
+  span {
+    display: grid;
+    gap: 3px;
+  }
+
+  strong {
+    color: var(--admin-text);
+    font-size: 0.72rem;
+  }
+
+  small {
+    color: var(--admin-muted);
+    font-size: 0.62rem;
+    line-height: 1.45;
+  }
+
+  &:focus-within {
+    border-color: var(--admin-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--admin-accent) 30%, transparent);
   }
 }
 
@@ -2842,6 +3187,14 @@
 
   .shapeWorkbench {
     grid-template-columns: 1fr;
+  }
+
+  .faviconWorkbench {
+    grid-template-columns: 1fr;
+  }
+
+  .faviconChoiceGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .shapePresetGrid {

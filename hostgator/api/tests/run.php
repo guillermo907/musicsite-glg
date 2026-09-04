@@ -117,6 +117,9 @@ try {
     ]]);
     $assert(($disabled['disabled'] ?? false) === true, 'analytics toggle prevents collection');
     $content->setAnalyticsEnabled(true);
+    $emptyRange = $analytics->range('2000-01-01T00:00:00.000Z', '2000-01-01T23:59:59.999Z');
+    $emptyJson = json_encode($emptyRange, JSON_THROW_ON_ERROR);
+    $assert(str_contains($emptyJson, '"visitorEmails":{}'), 'empty visitor email map serializes as a JSON object');
     $now = gmdate('Y-m-d\TH:i:s.000\Z');
     $tracked = $analytics->track([
         ['visitorId' => 'fp_test', 'timestamp' => $now, 'page' => 'home', 'eventType' => 'pageView', 'email' => 'visitor@example.com'],
@@ -127,7 +130,7 @@ try {
     $range = $analytics->range(gmdate('Y-m-d\T00:00:00.000\Z'), gmdate('Y-m-d\T23:59:59.999\Z'));
     $assert(count($range['events']) === 2, 'analytics range returns stored events');
     $assert(($range['events'][1]['duration'] ?? null) === 12.5, 'time-spent duration is stored');
-    $assert(($range['visitorEmails']['fp_test'] ?? '') === 'visitor@example.com', 'visitor email association is stored');
+    $assert((((array) $range['visitorEmails'])['fp_test'] ?? '') === 'visitor@example.com', 'visitor email association is stored');
     $expectHttp(400, fn() => $analytics->range("' OR 1=1 --", gmdate('c')), 'SQL injection date is rejected before query');
 
     // YouTube, automatic selected-performance insertion, and photo activation/order.

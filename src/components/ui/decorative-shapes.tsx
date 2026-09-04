@@ -6,6 +6,7 @@ import {
   type DecorativeShapeThemePalette,
   type ResolvedDecorativeShapePalette
 } from "@/lib/decorative-shape-palette";
+import { createAnimationFrameLoop } from "@/lib/animation-frame-loop";
 import type {
   DecorativeShapePreset,
   DecorativeShapeSettings
@@ -210,7 +211,6 @@ function VirtuosoBurstCanvas({
     if (!ctx) return;
 
     const context = ctx;
-    let animationFrameId = 0;
     let elapsed = 0;
     let lastTime = 0;
     let inView = true;
@@ -370,17 +370,23 @@ function VirtuosoBurstCanvas({
       lastTime = timestamp;
 
       render(elapsed);
-      animationFrameId = window.requestAnimationFrame(loop);
+      animationLoop.schedule();
     }
+
+    const animationLoop = createAnimationFrameLoop({
+      cancelFrame: (frameId) => window.cancelAnimationFrame(frameId),
+      onFrame: loop,
+      requestFrame: (callback) => window.requestAnimationFrame(callback)
+    });
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting;
         if (inView && isAnimated) {
           lastTime = 0;
-          animationFrameId = window.requestAnimationFrame(loop);
+          animationLoop.schedule();
         } else {
-          if (animationFrameId) window.cancelAnimationFrame(animationFrameId);
+          animationLoop.cancel();
           render(5.8);
         }
       },
@@ -391,11 +397,11 @@ function VirtuosoBurstCanvas({
     render(5.8);
 
     if (isAnimated) {
-      animationFrameId = window.requestAnimationFrame(loop);
+      animationLoop.schedule();
     }
 
     return () => {
-      if (animationFrameId) window.cancelAnimationFrame(animationFrameId);
+      animationLoop.cancel();
       observer.disconnect();
     };
   }, [

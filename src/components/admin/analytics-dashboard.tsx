@@ -18,16 +18,12 @@ import {
   getTimelineStats,
   getVideoStats,
 } from "@/lib/analytics-aggregates";
+import { parseAnalyticsResponse } from "@/lib/analytics-response";
 import { parseAnalyticsEvent } from "@/lib/analytics-validation";
 import type { AnalyticsEvent, AggregatedVisitor } from "@/lib/analytics";
 import styles from "./analytics-dashboard.module.scss";
 
 type DateRange = "today" | "week" | "custom";
-
-type AnalyticsResponse = {
-  events: unknown[];
-  visitorEmails?: Record<string, string>;
-};
 
 const subscribeToTimeZone = () => () => undefined;
 
@@ -127,16 +123,17 @@ export function AnalyticsDashboard({
           controller.signal,
         );
 
-        if (!isAnalyticsResponse(payload)) {
+        const analyticsResponse = parseAnalyticsResponse(payload);
+        if (!analyticsResponse) {
           throw new Error("The analytics response was not valid.");
         }
 
-        const loadedEvents = payload.events
+        const loadedEvents = analyticsResponse.events
           .map(parseAnalyticsEvent)
           .filter((event): event is AnalyticsEvent => event !== null);
 
         setEvents(loadedEvents);
-        setVisitorEmails(payload.visitorEmails ?? {});
+        setVisitorEmails(analyticsResponse.visitorEmails);
         setLastUpdated(new Date());
       } catch (loadError) {
         if (loadError instanceof DOMException && loadError.name === "AbortError") {
@@ -502,20 +499,6 @@ function VisitorTable({
         </table>
       </div>
     </div>
-  );
-}
-
-function isAnalyticsResponse(value: unknown): value is AnalyticsResponse {
-  return Boolean(
-    value &&
-      typeof value === "object" &&
-      "events" in value &&
-      Array.isArray(value.events) &&
-      (!("visitorEmails" in value) ||
-        value.visitorEmails === undefined ||
-        (typeof value.visitorEmails === "object" &&
-          value.visitorEmails !== null &&
-          !Array.isArray(value.visitorEmails))),
   );
 }
 

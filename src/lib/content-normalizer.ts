@@ -102,6 +102,10 @@ export function normalizeSiteContent(value: unknown): SiteContent {
         ...defaultContent.theme.decorativeShapes,
         ...(isRecord(rawTheme.decorativeShapes) ? rawTheme.decorativeShapes : {}),
       },
+      favicon: {
+        ...defaultContent.theme.favicon,
+        ...(isRecord(rawTheme.favicon) ? rawTheme.favicon : {}),
+      },
       light: {
         ...defaultContent.theme.light,
         ...rawLight,

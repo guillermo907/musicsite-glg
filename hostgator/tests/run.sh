@@ -75,6 +75,16 @@ if [[ -z "$csrf" ]]; then
   exit 1
 fi
 
+analytics_day="$(date -u +%Y-%m-%d)"
+admin_analytics_response="$(curl --fail --silent --show-error \
+  --cookie "$temp_root/cookies.txt" \
+  "$base_url/api/admin/analytics?startDate=${analytics_day}T00%3A00%3A00.000Z&endDate=${analytics_day}T23%3A59%3A59.999Z")"
+printf '%s' "$admin_analytics_response" | php -r \
+  '$v=json_decode(stream_get_contents(STDIN)); exit(is_object($v) && is_array($v->events ?? null) && is_object($v->visitorEmails ?? null) ? 0 : 1);' || {
+  echo "Authenticated analytics response did not preserve its events-array/email-map JSON contract." >&2
+  exit 1
+}
+
 wrong_csrf_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
   --cookie "$temp_root/cookies.txt" \
   -H 'Content-Type: application/json' -H 'X-CSRF-Token: incorrect' \

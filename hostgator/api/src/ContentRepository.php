@@ -241,10 +241,28 @@ final class ContentRepository
     /** @param array<string,mixed> $theme */
     private function assertTheme(array $theme): void
     {
-        foreach (['accent', 'accentAlt', 'background', 'backgroundImage', 'contrast', 'light', 'surface', 'decorativeShapes'] as $key) {
+        foreach (['accent', 'accentAlt', 'background', 'backgroundImage', 'contrast', 'light', 'surface', 'decorativeShapes', 'favicon'] as $key) {
             if (!array_key_exists($key, $theme)) {
                 throw new HttpError(422, "Theme is missing {$key}.");
             }
+        }
+        $favicon = $theme['favicon'];
+        if (!is_array($favicon)) {
+            throw new HttpError(422, 'Theme favicon must be an object.');
+        }
+        $allowed = [
+            'shape' => ['circle', 'rounded-square', 'square', 'guitar-pick'],
+            'figure' => ['classic-strings', 'soundhole', 'fretboard', 'bridge-strings'],
+            'colorScheme' => ['theme-field', 'accent-hero', 'alternate-hero', 'dual-halo'],
+            'fontStyle' => ['modern', 'stock', 'editorial', 'compact'],
+        ];
+        foreach ($allowed as $key => $values) {
+            if (!is_string($favicon[$key] ?? null) || !in_array($favicon[$key], $values, true)) {
+                throw new HttpError(422, "Theme favicon has an invalid {$key}.");
+            }
+        }
+        if (!is_bool($favicon['showLetters'] ?? null)) {
+            throw new HttpError(422, 'Theme favicon has an invalid showLetters.');
         }
         if (strlen(Security::canonicalJson($theme)) > 8 * 1024 * 1024) {
             throw new HttpError(413, 'Theme data is too large.');

@@ -78,6 +78,11 @@ test("first-paint theme: the static layout links runtime CSS in head before hydr
     "the mode bootstrap must execute from head before the first paint",
   );
   assert.match(layout, /localStorage\.getItem\(["']guillermo-lopez-theme["']\)/);
+  assert.match(
+    layout,
+    /<link[^>]+href=["']\/api\/public\/theme\.css["'][\s\S]*?id=["']favicon-first-paint-bootstrap["']/,
+    "the build-time favicon must be suppressed only after the blocking theme request starts",
+  );
   assert.match(layout, /localStorage\.getItem\(["']auto-gdl-theme["']\)/);
   assert.match(layout, /document\.documentElement\.dataset\.theme/);
   assert.doesNotMatch(
@@ -134,7 +139,8 @@ test("first-paint theme: the canonical browser token contract covers both modes 
     "--theme-surface-visibility", "--theme-strong-scrim", "--theme-medium-scrim",
     "--theme-border-radius", "--theme-border-width", "--theme-blur-strength",
     "--shape-primary", "--shape-secondary", "--shape-opacity", "--shape-theme-palette", "--shape-animated",
-    "--shape-preset", "--shape-angle",
+    "--shape-preset", "--shape-angle", "--favicon-shape", "--favicon-figure",
+    "--favicon-color-scheme", "--favicon-font-style", "--favicon-show-letters",
   ];
   for (const property of required) {
     assert.equal(typeof variables[property], "string", property);
@@ -150,6 +156,11 @@ test("first-paint theme: the canonical browser token contract covers both modes 
   assert.equal(variables["--shape-animated"], "0");
   assert.equal(variables["--shape-preset"], "virtuoso");
   assert.equal(variables["--shape-angle"], "top-right");
+  assert.equal(variables["--favicon-shape"], "circle");
+  assert.equal(variables["--favicon-figure"], "classic-strings");
+  assert.equal(variables["--favicon-color-scheme"], "theme-field");
+  assert.equal(variables["--favicon-font-style"], "modern");
+  assert.equal(variables["--favicon-show-letters"], "1");
 });
 
 test("first-paint theme: PHP serializer is allowlisted and does not publish admin-only borders", () => {

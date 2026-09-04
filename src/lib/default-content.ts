@@ -315,6 +315,13 @@ export const defaultContent: SiteContent = {
       intensity: 72,
       useThemePalette: true
     },
+    favicon: {
+      shape: "circle",
+      figure: "classic-strings",
+      colorScheme: "theme-field",
+      fontStyle: "modern",
+      showLetters: true
+    },
     light: {
       accent: "#6200EE",
       accentAlt: "#018786",
