@@ -85,6 +85,53 @@ export type SiteCopy = {
 
 export type SiteLocale = "en" | "es";
 
+export type LocalizedText = Record<SiteLocale, string>;
+
+export type EventsPageCopy = {
+  navHome: string;
+  navServices: string;
+  navPackages: string;
+  navContact: string;
+  languageLabel: string;
+  kicker: string;
+  title: string;
+  subtitle: string;
+  intro: string;
+  primaryCta: string;
+  secondaryCta: string;
+  sectionLabel: string;
+  sectionTitle: string;
+  sectionText: string;
+  formatsLabel: string;
+  formatsTitle: string;
+  galleryLabel: string;
+  galleryTitle: string;
+  contactTitle: string;
+  contactText: string;
+};
+
+export type EventsFormatItem = {
+  id: string;
+  image: string;
+  eyebrow: LocalizedText;
+  title: LocalizedText;
+  description: LocalizedText;
+};
+
+export type EventsJournalItem = {
+  id: string;
+  images: string[];
+  title: LocalizedText;
+  place: LocalizedText;
+};
+
+export type EventsPageContent = {
+  heroImages: string[];
+  copy: Record<SiteLocale, EventsPageCopy>;
+  formats: EventsFormatItem[];
+  journal: EventsJournalItem[];
+};
+
 export type LocalizedSiteCopy = Partial<SiteCopy>;
 
 export type ThemeContrastMode = "soft" | "balanced" | "high" | "editorial";
@@ -186,8 +233,10 @@ export type ThemeRevision = {
 };
 
 export type SiteContent = SiteCopy & {
+  lessonShowcaseVersion: number;
   videoShowcaseVersion: number;
   analytics: AnalyticsSettings;
+  eventsPage: EventsPageContent;
   theme: SiteTheme;
   themeHistory?: ThemeRevision[];
   seo: {

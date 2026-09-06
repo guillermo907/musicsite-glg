@@ -40,7 +40,7 @@ function validatePublicContentGate() {
     "A clear starting point for every kind of room.",
   ];
 
-  for (const routeFile of ["index.html", "events/index.html"]) {
+  for (const routeFile of ["index.html", "events/index.html", "lessons/index.html"]) {
     const file = resolve(publicRoot, routeFile);
     if (!existsSync(file)) {
       failures.push(`public_html/${routeFile}: required public route is missing`);

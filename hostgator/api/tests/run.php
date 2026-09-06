@@ -94,6 +94,12 @@ try {
     $initial = $content->get();
     $assert(($initial['content']['siteTitle'] ?? '') !== '', 'content loads');
     $assert(strlen(json_encode($initial['content'], JSON_THROW_ON_ERROR)) > 1024 * 1024, 'existing large content is accepted');
+    $public = $content->getPublic();
+    $assert(!array_key_exists('themeHistory', $public['content']), 'public content omits admin-only theme history');
+    $assert(
+        strlen(json_encode($public['content'], JSON_THROW_ON_ERROR)) < strlen(json_encode($initial['content'], JSON_THROW_ON_ERROR)) / 2,
+        'public content removes the multi-wallpaper history payload',
+    );
     $edited = $initial['content'];
     $edited['siteTitle'] = "SQL ' injection <script> remains inert data";
     $savedContent = $content->saveContent($edited);

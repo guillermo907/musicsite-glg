@@ -3,6 +3,11 @@ import { normalizeWhatsAppUrl } from "./contact";
 import { normalizeThemeForStorage } from "./theme-contrast";
 import { normalizeThemeHistory } from "./theme-history";
 import { normalizeShowcaseVideos } from "./video";
+import { normalizeEventsPage } from "./events-content";
+import {
+  CURRENT_LESSON_SHOWCASE_VERSION,
+  normalizeLessonFields,
+} from "./lesson-content";
 import type { SiteContent, SiteCopy, SiteLocale } from "./types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -37,16 +42,17 @@ function normalizeSocialLinks(value: unknown): SiteContent["socialLinks"] {
 function normalizeCopy(
   value: unknown,
   fallback: SiteCopy,
+  restoreRetiredLessons: boolean,
 ): Partial<SiteCopy> {
-  const raw = isRecord(value) ? (value as Partial<SiteCopy>) : {};
+  const source = isRecord(value) ? value : {};
+  const raw = source as Partial<SiteCopy>;
+  const lessons = normalizeLessonFields(source, fallback, restoreRetiredLessons);
   return {
     ...fallback,
     ...raw,
     credentials: Array.isArray(raw.credentials) ? raw.credentials : fallback.credentials,
     services: Array.isArray(raw.services) ? raw.services : fallback.services,
-    lessonPackages: Array.isArray(raw.lessonPackages)
-      ? raw.lessonPackages
-      : fallback.lessonPackages,
+    ...lessons,
     eventPackages: Array.isArray(raw.eventPackages)
       ? raw.eventPackages
       : fallback.eventPackages,
@@ -63,7 +69,14 @@ export function normalizeSiteContent(value: unknown): SiteContent {
   const raw = isRecord(value) ? (value as Partial<SiteContent>) : {};
   const rawTheme: Record<string, unknown> = isRecord(raw.theme) ? raw.theme : {};
   const rawLight: Record<string, unknown> = isRecord(rawTheme.light) ? rawTheme.light : {};
-  const baseCopy = normalizeCopy(raw, defaultContent) as SiteCopy;
+  const savedLessonShowcaseVersion =
+    typeof raw.lessonShowcaseVersion === "number" &&
+    Number.isFinite(raw.lessonShowcaseVersion)
+      ? raw.lessonShowcaseVersion
+      : 0;
+  const restoreRetiredLessons =
+    savedLessonShowcaseVersion < CURRENT_LESSON_SHOWCASE_VERSION;
+  const baseCopy = normalizeCopy(raw, defaultContent, restoreRetiredLessons) as SiteCopy;
   const rawLocales = isRecord(raw.locales) ? raw.locales : {};
   const locales: SiteContent["locales"] = { ...defaultContent.locales };
 
@@ -75,12 +88,17 @@ export function normalizeSiteContent(value: unknown): SiteContent {
       videos:
         defaultContent.locales?.[locale]?.videos ?? defaultContent.videos,
     } as SiteCopy;
-    locales[locale] = normalizeCopy(rawLocales[locale], fallback);
+    locales[locale] = normalizeCopy(
+      rawLocales[locale],
+      fallback,
+      restoreRetiredLessons,
+    );
   }
 
   return {
     ...defaultContent,
     ...baseCopy,
+    lessonShowcaseVersion: CURRENT_LESSON_SHOWCASE_VERSION,
     videoShowcaseVersion:
       typeof raw.videoShowcaseVersion === "number"
         ? raw.videoShowcaseVersion
@@ -91,6 +109,7 @@ export function normalizeSiteContent(value: unknown): SiteContent {
           ? raw.analytics.trackingEnabled
           : defaultContent.analytics.trackingEnabled,
     },
+    eventsPage: normalizeEventsPage(raw.eventsPage),
     theme: normalizeThemeForStorage({
       ...defaultContent.theme,
       ...rawTheme,

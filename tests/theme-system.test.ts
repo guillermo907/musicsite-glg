@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { defaultContent } from "../src/lib/default-content";
+import { defaultEventsPage } from "../src/lib/default-events-page";
 import {
   buildWhatsAppContactUrl,
   DEFAULT_WHATSAPP_URL,
@@ -1102,30 +1103,29 @@ test("event pricing funnel is shared by homepage, events page, admin editor, and
 
 test("event photography uses a distinct asset for every visible role", () => {
   const eventsPage = readFileSync("src/components/home/events-page.tsx", "utf8");
-  const englishBlock = eventsPage.split("  en: {")[1]?.split("\n  es: {")[0] ?? "";
-  const spanishBlock = eventsPage.split("\n  es: {")[1]?.split("\n};")[0] ?? "";
-  const heroImages = ["/events/main1-gallery.jpg", "/events/main2-gallery.jpg"];
+  const eventImages = [
+    ...defaultEventsPage.formats.map((item) => item.image),
+    ...defaultEventsPage.journal.flatMap((item) => item.images),
+  ];
 
-  for (const localeBlock of [englishBlock, spanishBlock]) {
-    const localizedImages = [...localeBlock.matchAll(/"(\/events\/[^\"]+)"/g)].map(
-      (match) => match[1]
-    );
-
-    assert.ok(localizedImages.length > 0);
-    assert.equal(new Set(localizedImages).size, localizedImages.length);
-    assert.equal(heroImages.some((image) => localizedImages.includes(image)), false);
-    assert.ok(localizedImages.length >= 15);
-    assert.match(localeBlock, /image: "\/events\/guillermo-stage-les-paul\.jpg"/);
-    assert.match(localeBlock, /images: \["\/events\/guillermo-stage-les-paul-alt\.jpg"\]/);
-    assert.match(localeBlock, /image: "\/events\/live-trio-restaurant\.jpg"/);
-    assert.match(localeBlock, /image: "\/events\/venue-setup-night\.jpg"/);
-    assert.match(localeBlock, /image: "\/events\/entrevista1\.jpg"/);
-    assert.match(localeBlock, /images: \["\/events\/outdoor-event-setup\.jpg"\]/);
-    assert.match(localeBlock, /image: "\/events\/guillermo-purple-live\.jpg"/);
-    assert.doesNotMatch(localeBlock, /guillermo-outdoor-guitar/);
-    assert.doesNotMatch(localeBlock, /beach-ceremony-quartet-v2/);
-    assert.match(localeBlock, /images: \["\/events\/gold-strat-tone-detail\.jpg"\]/);
-  }
+  assert.ok(eventImages.length >= 15);
+  assert.equal(new Set(eventImages).size, eventImages.length);
+  assert.equal(
+    defaultEventsPage.heroImages.some((image) => eventImages.includes(image)),
+    false,
+  );
+  assert.match(eventsPage, /content\.eventsPage\.heroImages\.map/);
+  assert.match(eventsPage, /content\.eventsPage\.formats/);
+  assert.match(eventsPage, /content\.eventsPage\.journal/);
+  assert.doesNotMatch(eventsPage, /const eventCopy/);
+  assert.ok(eventImages.includes("/events/guillermo-stage-les-paul.jpg"));
+  assert.ok(eventImages.includes("/events/guillermo-stage-les-paul-alt.jpg"));
+  assert.ok(eventImages.includes("/events/live-trio-restaurant.jpg"));
+  assert.ok(eventImages.includes("/events/venue-setup-night.jpg"));
+  assert.ok(eventImages.includes("/events/entrevista1.jpg"));
+  assert.ok(eventImages.includes("/events/outdoor-event-setup.jpg"));
+  assert.ok(eventImages.includes("/events/guillermo-purple-live.jpg"));
+  assert.ok(eventImages.includes("/events/gold-strat-tone-detail.jpg"));
 });
 
 test("preview theme style matches public variables except admin-only controls", () => {

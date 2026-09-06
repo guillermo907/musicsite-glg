@@ -95,6 +95,9 @@ test("hostgator-backend-contract: analytics enforces the existing event schema",
 test("hostgator-backend-contract: content saves preserve theme and provide ordered media synchronization", () => {
   assert.match(content, /Content saves must never overwrite/);
   assert.match(content, /themeHistory/);
+  assert.match(content, /function getPublic\(\)/);
+  assert.match(content, /unset\(\$saved\['content'\]\['themeHistory'\]\)/);
+  assert.match(application, /\/api\/public\/content'[\s\S]*?getPublic\(\)/);
   assert.match(content, /FOR UPDATE/);
   assert.match(content, /version = :current_version/);
   assert.match(content, /selectPhotos/);

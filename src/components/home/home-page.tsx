@@ -120,7 +120,7 @@ export function HomePage({ content }: HomePageProps) {
           <a href="#bio">{labels.bio}</a>
           <a href="#services">{labels.services}</a>
           <a href="/events">{labels.events}</a>
-          {hasLessons ? <a href="#lessons">{labels.lessons}</a> : null}
+          {hasLessons ? <a href="/lessons/">{labels.lessons}</a> : null}
           {hasVideos ? <a href="#performances">{labels.videos}</a> : null}
           <a href="#contact">{labels.contact}</a>
           <LanguageToggle
@@ -262,43 +262,7 @@ export function HomePage({ content }: HomePageProps) {
         </aside>
       ) : null}
 
-      {hasLessons ? (
-        <section
-          id="lessons"
-          className={styles.section}
-          data-analytics-section="services"
-        >
-          <div className={styles.sectionHeader}>
-            <p className={styles.sectionLabel}>
-              {locale === "es" ? "Clases" : "Lessons"}
-            </p>
-            <h2>
-              {locale === "es"
-                ? "Educación musical con pulso de escenario."
-                : "Music education with a performance pulse."}
-            </h2>
-            <p>{localized.lessonIntro}</p>
-          </div>
-          <div className={styles.packageGrid}>
-            {localized.lessonPackages.map((lessonPackage) => (
-              <article key={lessonPackage.title} className={styles.packageCard}>
-                <h3>{lessonPackage.title}</h3>
-                <strong>
-                  {formatPackagePrice(lessonPackage.price, locale)}
-                </strong>
-                <span>{lessonPackage.cadence}</span>
-                <p>{lessonPackage.description}</p>
-                <ul>
-                  {lessonPackage.features.map((feature) => (
-                    <li key={feature}>{feature}</li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-          <p className={styles.bookingInfo}>{localized.bookingInfo}</p>
-        </section>
-      ) : localized.eventPackages.length === 0 ? (
+      {!hasLessons && localized.eventPackages.length === 0 ? (
         <p className={styles.bookingInfo}>{localized.bookingInfo}</p>
       ) : null}
 
@@ -565,22 +529,6 @@ function getGalleryImageSizes(role: GalleryRole) {
   };
 
   return `(max-width: 620px) ${role === "anchor" || role === "studio" ? "100vw" : role === "booking" ? "84vw" : "72vw"}, (max-width: 860px) ${role === "anchor" ? "76vw" : role === "studio" ? "68vw" : "48vw"}, ${desktopSizes[role]}`;
-}
-
-function formatPackagePrice(price: string, locale: SiteLocale) {
-  if (locale !== "es") {
-    return price;
-  }
-
-  const usdAmount = Number.parseFloat(price.replace(/[^0-9.]/g, ""));
-
-  if (!Number.isFinite(usdAmount)) {
-    return price;
-  }
-
-  const roundedMxn = Math.round((usdAmount * 17.5) / 100) * 100;
-
-  return `$${roundedMxn.toLocaleString("es-MX")} MXN`;
 }
 
 function VideoEmbed({ title, url }: { title: string; url: string }) {

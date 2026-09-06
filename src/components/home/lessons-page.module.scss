@@ -1,0 +1,479 @@
+.page {
+  background: var(--background);
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+}
+
+:global(html[data-theme="light"]) .page {
+  --accent: var(--light-accent);
+  --accent-alt: var(--light-accent-alt);
+  --background: var(--light-background);
+  --foreground: var(--light-foreground);
+  --muted: var(--light-muted);
+  --line: var(--light-line);
+  --panel: var(--light-panel);
+  --panel-strong: var(--light-panel-strong);
+  --ink: var(--light-ink);
+}
+
+.page::before {
+  background:
+    radial-gradient(circle at 72% 8%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 27rem),
+    linear-gradient(118deg, color-mix(in srgb, var(--background) var(--theme-strong-scrim), transparent), color-mix(in srgb, var(--background) var(--theme-medium-scrim), transparent)),
+    var(--theme-wallpaper-dark, linear-gradient(135deg, rgba(98, 0, 238, 0.14), rgba(3, 218, 198, 0.08)));
+  background-position: center;
+  background-size: cover;
+  content: "";
+  height: 48rem;
+  inset: 0 0 auto;
+  mask-image: linear-gradient(to bottom, #000 0 76%, transparent);
+  opacity: var(--theme-wallpaper-opacity, 0.56);
+  position: absolute;
+  z-index: -2;
+}
+
+:global(html[data-theme="light"]) .page::before {
+  background:
+    radial-gradient(circle at 72% 8%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 27rem),
+    linear-gradient(118deg, color-mix(in srgb, var(--background) var(--theme-strong-scrim), transparent), color-mix(in srgb, var(--background) var(--theme-medium-scrim), transparent)),
+    var(--theme-wallpaper-light, linear-gradient(135deg, rgba(98, 0, 238, 0.12), rgba(1, 135, 134, 0.08)));
+  background-position: center;
+  background-size: cover;
+}
+
+.page::after {
+  background-image:
+    linear-gradient(90deg, color-mix(in srgb, var(--foreground) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--foreground) 2%, transparent) 1px, transparent 1px);
+  background-size: 82px 82px;
+  content: "";
+  inset: 0;
+  mask-image: linear-gradient(to bottom, #000, transparent 72%);
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+
+.nav,
+.hero,
+.approach,
+.programs,
+.contact {
+  margin: 0 auto;
+  max-width: 1200px;
+  width: min(calc(100% - 2rem), 1200px);
+}
+
+.nav {
+  align-items: center;
+  backdrop-filter: blur(var(--theme-blur-strength, 14px));
+  background: color-mix(in srgb, var(--panel) var(--theme-surface-visibility, 42%), transparent);
+  border: var(--theme-border-width, 1px) solid var(--line);
+  border-radius: var(--theme-border-radius, 22px);
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  padding: 1rem;
+}
+
+.brand,
+.navLinks {
+  align-items: center;
+  display: flex;
+}
+
+.brand {
+  gap: 0.85rem;
+}
+
+.brand span {
+  border: var(--theme-border-width, 1px) solid var(--line);
+  border-radius: 50%;
+  display: grid;
+  font-family: var(--font-display);
+  height: 3rem;
+  place-items: center;
+  width: 3rem;
+}
+
+.brand strong {
+  letter-spacing: -0.02em;
+}
+
+.navLinks {
+  gap: 1rem;
+}
+
+.navLinks a {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.navLinks a,
+.primaryButton,
+.secondaryButton,
+.contact a {
+  transition: color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.navLinks a:is(:hover, :focus-visible) {
+  color: var(--foreground);
+}
+
+.languageToggle {
+  align-items: center;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  border: var(--theme-border-width, 1px) solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  display: inline-flex;
+  font-size: 0.72rem;
+  font-weight: 900;
+  gap: 0.2rem;
+  letter-spacing: 0.08em;
+  padding: 0.2rem;
+}
+
+.languageToggle button {
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  padding: 0.35rem 0.45rem;
+}
+
+.languageToggle .activeLanguage {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.hero {
+  display: grid;
+  gap: clamp(2rem, 5vw, 5rem);
+  grid-template-columns: minmax(0, 1fr) minmax(24rem, 0.9fr);
+  min-height: 720px;
+  padding: 4rem 0 7rem;
+}
+
+.heroCopy {
+  align-self: center;
+  min-width: 0;
+}
+
+.kicker,
+.sectionLabel {
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.hero h1,
+.sectionHeader h2,
+.contact h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.06em;
+  line-height: 0.94;
+}
+
+.hero h1 {
+  font-size: clamp(3.8rem, 7.5vw, 7.8rem);
+  margin: 0;
+  max-width: 9ch;
+}
+
+.heroCopy > p:not(.kicker),
+.sectionHeader > p:not(.sectionLabel),
+.principleGrid p,
+.packageCard p,
+.contact > p:not(.sectionLabel) {
+  color: var(--foreground);
+  font-size: 1.05rem;
+  line-height: 1.72;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 2rem;
+}
+
+.primaryButton,
+.secondaryButton,
+.contact a {
+  border-radius: 999px;
+  display: inline-flex;
+  font-weight: 900;
+  justify-content: center;
+  padding: 0.95rem 1.35rem;
+  text-align: center;
+}
+
+.primaryButton,
+.contact a {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.secondaryButton {
+  border: var(--theme-border-width, 1px) solid var(--line);
+  color: var(--foreground);
+}
+
+.primaryButton:is(:hover, :focus-visible),
+.secondaryButton:is(:hover, :focus-visible),
+.contact a:is(:hover, :focus-visible) {
+  transform: translateY(-2px);
+}
+
+.heroMedia {
+  align-self: end;
+  min-height: 37rem;
+  position: relative;
+}
+
+.heroMedia::before {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--foreground) 10%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--foreground) 8%, transparent) 1px, transparent 1px);
+  background-size: 4rem 4rem;
+  border: var(--theme-border-width, 1px) solid var(--line);
+  border-radius: 2rem;
+  content: "";
+  inset: 2.5rem 0 0 2.5rem;
+  position: absolute;
+}
+
+.heroMedia img {
+  border: var(--theme-border-width, 1px) solid var(--line);
+  box-shadow: 0 2rem 5rem rgba(0, 0, 0, 0.38);
+  filter: saturate(0.72) contrast(1.1) brightness(0.84);
+  object-fit: cover;
+  position: absolute;
+}
+
+.primaryPhoto {
+  border-radius: 2rem;
+  height: 78%;
+  right: 0;
+  top: 0;
+  width: 88%;
+}
+
+.secondaryPhoto {
+  border-radius: 1.6rem;
+  bottom: 0;
+  height: 48%;
+  left: 0;
+  width: 62%;
+}
+
+.approach,
+.programs {
+  padding: 6rem 0 0;
+}
+
+.sectionHeader {
+  max-width: 800px;
+}
+
+.sectionHeader h2,
+.contact h2 {
+  font-size: clamp(2.8rem, 5.5vw, 5.8rem);
+  margin: 0;
+}
+
+.principleGrid,
+.packageGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 2rem;
+}
+
+.principleGrid article,
+.packageCard {
+  backdrop-filter: blur(var(--theme-blur-strength, 14px));
+  background: color-mix(in srgb, var(--panel) var(--theme-surface-visibility, 42%), transparent);
+  border: var(--theme-border-width, 1px) solid var(--line);
+  border-radius: var(--theme-border-radius, 22px);
+  min-width: 0;
+  padding: 1.6rem;
+}
+
+.principleGrid span,
+.packageTopline span {
+  color: var(--accent-alt);
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+}
+
+.principleGrid h3,
+.packageCard h3 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.packageCard {
+  display: flex;
+  flex-direction: column;
+}
+
+.packageTopline {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.packageTopline small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.packageCard strong {
+  color: var(--accent);
+  font-size: 2.35rem;
+  line-height: 1;
+}
+
+.packageCard ul {
+  display: grid;
+  gap: 0.7rem;
+  list-style: none;
+  margin: auto 0 0;
+  padding: 1rem 0 0;
+}
+
+.packageCard li {
+  color: var(--foreground);
+  line-height: 1.5;
+  padding-left: 1rem;
+  position: relative;
+}
+
+.packageCard li::before {
+  background: var(--accent-alt);
+  border-radius: 50%;
+  content: "";
+  height: 0.32rem;
+  left: 0;
+  position: absolute;
+  top: 0.6em;
+  width: 0.32rem;
+}
+
+.bookingInfo,
+.emptyState {
+  border: var(--theme-border-width, 1px) solid var(--line);
+  border-radius: var(--theme-border-radius, 22px);
+  color: var(--foreground);
+  line-height: 1.7;
+  margin: 1rem 0 0;
+  padding: 1.25rem 1.4rem;
+}
+
+.contact {
+  backdrop-filter: blur(var(--theme-blur-strength, 14px));
+  background:
+    radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 18rem),
+    color-mix(in srgb, var(--panel-strong) var(--theme-surface-visibility, 52%), transparent);
+  border: var(--theme-border-width, 1px) solid var(--line);
+  border-radius: var(--theme-border-radius, 22px);
+  margin-bottom: 1rem;
+  margin-top: 6rem;
+  padding: clamp(2rem, 6vw, 5rem);
+  text-align: center;
+}
+
+.contact > p:not(.sectionLabel) {
+  margin-inline: auto;
+  max-width: 700px;
+}
+
+.contact a {
+  margin-top: 1rem;
+}
+
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.8fr);
+  }
+
+  .principleGrid,
+  .packageGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .packageCard:last-child:nth-child(odd),
+  .principleGrid article:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .nav {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .navLinks {
+    flex-wrap: wrap;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+    padding: 2.5rem 0 4rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(3.55rem, 17vw, 5rem);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .heroActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .heroMedia {
+    min-height: 28rem;
+  }
+
+  .principleGrid,
+  .packageGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .packageCard:last-child:nth-child(odd),
+  .principleGrid article:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navLinks a,
+  .primaryButton,
+  .secondaryButton,
+  .contact a {
+    transition: none;
+  }
+}

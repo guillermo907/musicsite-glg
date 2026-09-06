@@ -27,6 +27,20 @@ final class ContentRepository
         ];
     }
 
+    /**
+     * Return only data used by public pages. Theme history can contain several
+     * embedded wallpapers and made the first-load response multiple megabytes,
+     * which caused intermittent timeouts and an incorrect fallback render.
+     *
+     * @return array{content:array<string,mixed>,version:int,updatedAt:string}
+     */
+    public function getPublic(): array
+    {
+        $saved = $this->get();
+        unset($saved['content']['themeHistory']);
+        return $saved;
+    }
+
     /** @param array<string,mixed> $candidate @return array{content:array<string,mixed>,version:int,updatedAt:string} */
     public function saveContent(array $candidate): array
     {
@@ -227,7 +241,7 @@ final class ContentRepository
     /** @param array<string,mixed> $content */
     private function assertSiteContent(array $content): void
     {
-        foreach (['theme', 'analytics', 'videos', 'gallery', 'seo', 'socialLinks'] as $key) {
+        foreach (['theme', 'analytics', 'videos', 'gallery', 'eventsPage', 'seo', 'socialLinks'] as $key) {
             if (!array_key_exists($key, $content)) {
                 throw new HttpError(422, "Site content is missing {$key}.");
             }
@@ -364,22 +378,45 @@ final class ContentRepository
     {
         $pdo->exec("UPDATE media_assets SET active_on_homepage = 0, display_order = NULL, references_json = '[]'");
         $statement = $pdo->prepare('UPDATE media_assets SET active_on_homepage = :active, display_order = :position, references_json = :references WHERE url = :url');
+        $usage = [];
+        $addUsage = static function (mixed $url, string $reference, bool $active, int $position) use (&$usage): void {
+            if (!is_string($url) || $url === '') return;
+            if (!isset($usage[$url])) {
+                $usage[$url] = ['active' => $active, 'position' => $position, 'references' => []];
+            }
+            $usage[$url]['active'] = $usage[$url]['active'] || $active;
+            $usage[$url]['position'] = min($usage[$url]['position'], $position);
+            $usage[$url]['references'][$reference] = true;
+        };
         foreach (($content['gallery'] ?? []) as $position => $photo) {
             if (!is_array($photo) || !is_string($photo['image'] ?? null)) continue;
-            $statement->execute([
-                'active' => 1,
-                'position' => $position,
-                'references' => json_encode(['Homepage gallery'], JSON_THROW_ON_ERROR),
-                'url' => $photo['image'],
-            ]);
+            $addUsage($photo['image'], 'Homepage gallery', true, (int) $position);
         }
         foreach (($content['videos'] ?? []) as $position => $video) {
             if (!is_array($video) || !is_string($video['url'] ?? null)) continue;
+            $addUsage($video['url'], 'Homepage', true, (int) $position);
+            $addUsage($video['url'], 'Selected performances', true, (int) $position);
+        }
+        $events = is_array($content['eventsPage'] ?? null) ? $content['eventsPage'] : [];
+        foreach (($events['heroImages'] ?? []) as $position => $url) {
+            $addUsage($url, 'Events hero', false, (int) $position);
+        }
+        foreach (($events['formats'] ?? []) as $position => $format) {
+            if (!is_array($format)) continue;
+            $addUsage($format['image'] ?? null, 'Events formats', false, (int) $position);
+        }
+        foreach (($events['journal'] ?? []) as $scenePosition => $scene) {
+            if (!is_array($scene)) continue;
+            foreach (($scene['images'] ?? []) as $imagePosition => $url) {
+                $addUsage($url, 'Events photo journal', false, ((int) $scenePosition * 100) + (int) $imagePosition);
+            }
+        }
+        foreach ($usage as $url => $metadata) {
             $statement->execute([
-                'active' => 1,
-                'position' => $position,
-                'references' => json_encode(['Homepage', 'Selected performances'], JSON_THROW_ON_ERROR),
-                'url' => $video['url'],
+                'active' => $metadata['active'] ? 1 : 0,
+                'position' => $metadata['position'],
+                'references' => json_encode(array_keys($metadata['references']), JSON_THROW_ON_ERROR),
+                'url' => $url,
             ]);
         }
     }

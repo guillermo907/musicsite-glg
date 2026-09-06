@@ -6,7 +6,18 @@ import { normalizeThemeHistory } from "./theme-history";
 import { normalizeThemeForStorage } from "./theme-contrast";
 import { createLegacyShowcaseVideo, normalizeShowcaseVideos } from "./video";
 import { normalizeWhatsAppUrl } from "./contact";
-import type { ShowcaseVideo, SiteContent, SiteTheme, ThemeRevision } from "./types";
+import { normalizeEventsPage } from "./events-content";
+import {
+  CURRENT_LESSON_SHOWCASE_VERSION,
+  normalizeLessonFields,
+} from "./lesson-content";
+import type {
+  ShowcaseVideo,
+  SiteContent,
+  SiteCopy,
+  SiteTheme,
+  ThemeRevision,
+} from "./types";
 const currentVideoShowcaseVersion = 5;
 const versionTwoVideoIds = new Set([
   "jazzual-chameleon",
@@ -173,6 +184,13 @@ export function normalizeSiteContent(value: unknown): SiteContent {
   const raw = isRecord(value) ? (value as Partial<SiteContent>) : {};
   const rawTheme: Record<string, unknown> = isRecord(raw.theme) ? raw.theme : {};
   const rawLight: Record<string, unknown> = isRecord(rawTheme.light) ? rawTheme.light : {};
+  const savedLessonShowcaseVersion =
+    typeof raw.lessonShowcaseVersion === "number" && Number.isFinite(raw.lessonShowcaseVersion)
+      ? raw.lessonShowcaseVersion
+      : 0;
+  const restoreRetiredLessons =
+    savedLessonShowcaseVersion < CURRENT_LESSON_SHOWCASE_VERSION;
+  const rootLessons = normalizeLessonFields(raw, defaultContent, restoreRetiredLessons);
   const savedVideoShowcaseVersion =
     typeof raw.videoShowcaseVersion === "number" && Number.isFinite(raw.videoShowcaseVersion)
       ? raw.videoShowcaseVersion
@@ -211,6 +229,11 @@ export function normalizeSiteContent(value: unknown): SiteContent {
       Object.entries(rawLocales).map(([locale, copy]) => {
         const localeDefaults = defaultContent.locales?.[locale as keyof typeof defaultContent.locales];
         const rawCopy = isRecord(copy) ? copy : {};
+        const localizedLessons = normalizeLessonFields(
+          rawCopy,
+          { ...defaultContent, ...localeDefaults } as SiteCopy,
+          restoreRetiredLessons,
+        );
         const customLegacyLocaleVideo =
           typeof rawCopy.videoUrl === "string" && rawCopy.videoUrl !== localeDefaults?.videoUrl;
         const localizedFallback = customLegacyLocaleVideo
@@ -250,6 +273,7 @@ export function normalizeSiteContent(value: unknown): SiteContent {
           {
             ...localeDefaults,
             ...rawCopy,
+            ...localizedLessons,
             eventPackages: Array.isArray(rawCopy.eventPackages)
               ? rawCopy.eventPackages
               : localeDefaults?.eventPackages ?? defaultContent.eventPackages,
@@ -279,6 +303,8 @@ export function normalizeSiteContent(value: unknown): SiteContent {
   return {
     ...defaultContent,
     ...raw,
+    ...rootLessons,
+    lessonShowcaseVersion: CURRENT_LESSON_SHOWCASE_VERSION,
     analytics: {
       trackingEnabled:
         isRecord(raw.analytics) &&
@@ -286,13 +312,11 @@ export function normalizeSiteContent(value: unknown): SiteContent {
           ? raw.analytics.trackingEnabled
           : defaultContent.analytics.trackingEnabled,
     },
+    eventsPage: normalizeEventsPage(raw.eventsPage),
     videoShowcaseVersion: currentVideoShowcaseVersion,
     videos,
     credentials: Array.isArray(raw.credentials) ? raw.credentials : defaultContent.credentials,
     services: Array.isArray(raw.services) ? raw.services : defaultContent.services,
-    lessonPackages: Array.isArray(raw.lessonPackages)
-      ? raw.lessonPackages
-      : defaultContent.lessonPackages,
     eventPackages: Array.isArray(raw.eventPackages)
       ? raw.eventPackages
       : defaultContent.eventPackages,

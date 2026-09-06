@@ -20,6 +20,11 @@ import {
   type HostgatorSaveResult as SaveState,
 } from "@/lib/hostgator-api";
 import {
+  createEventsFormat,
+  createEventsJournalItem,
+  getEventsPhotoReferences,
+} from "@/lib/events-content";
+import {
   getLocalizedSiteCopy,
   updateLocalizedSiteCopy,
 } from "@/lib/home-view-model";
@@ -42,6 +47,7 @@ import {
 } from "@/lib/site-photo-library";
 import type {
   EventPackage,
+  EventsPageContent,
   GalleryItem,
   LessonPackage,
   ServiceCard,
@@ -310,6 +316,15 @@ export function AdminDashboard({
         },
       };
     });
+  }
+
+  function updateEventsPage(
+    updater: (current: EventsPageContent) => EventsPageContent,
+  ) {
+    updateContent((current) => ({
+      ...current,
+      eventsPage: updater(current.eventsPage),
+    }));
   }
 
   return (
@@ -654,11 +669,13 @@ export function AdminDashboard({
 
             <EditorSection title="Photography" tone="photography" wide>
               <PhotoLibraryManager
+                eventsPage={content.eventsPage}
                 items={activeCopy.gallery}
                 locale={contentLocale}
                 mediaLibrary={uploadedMedia}
                 mediaLibraryError={mediaLibraryError}
                 onChangeSelection={updateGallerySelection}
+                onChangeEventsPage={updateEventsPage}
                 onUploadComplete={addUploadedPhoto}
                 onUploadStateChange={(busy) => setUploadBusy("image", busy)}
               />
@@ -865,38 +882,133 @@ function VideoOrderManager({
   );
 }
 
+type PhotoDestination =
+  | "homepage"
+  | "events-hero"
+  | "events-formats"
+  | "events-journal";
+
 type PhotoDragState =
   | { source: "active"; path: string; index: number }
   | { source: "available"; path: string };
 
+const photoDestinations: Array<{
+  id: PhotoDestination;
+  label: string;
+  activeLabel: string;
+  description: string;
+  availableLabel: string;
+  addLabel: string;
+}> = [
+  {
+    id: "homepage",
+    label: "Homepage",
+    activeLabel: "Active on homepage",
+    description: "Position 01 is the lead image.",
+    availableLabel: "Available for homepage",
+    addLabel: "Add to homepage",
+  },
+  {
+    id: "events-hero",
+    label: "Events hero",
+    activeLabel: "Active in Events hero",
+    description: "One or two images. Position 01 is primary.",
+    availableLabel: "Available for Events hero",
+    addLabel: "Add to Events hero",
+  },
+  {
+    id: "events-formats",
+    label: "Event formats",
+    activeLabel: "Active in Event formats",
+    description: "Each ordered format owns one photograph.",
+    availableLabel: "Available for Event formats",
+    addLabel: "Add to Event formats",
+  },
+  {
+    id: "events-journal",
+    label: "Photo journal",
+    activeLabel: "Active in Events photo journal",
+    description: "Each ordered scene can contain multiple photographs.",
+    availableLabel: "Available for Events photo journal",
+    addLabel: "Add to Events photo journal",
+  },
+];
+
 function PhotoLibraryManager({
+  eventsPage,
   items,
   locale,
   mediaLibrary,
   mediaLibraryError,
   onChangeSelection,
+  onChangeEventsPage,
   onUploadComplete,
   onUploadStateChange,
 }: {
+  eventsPage: EventsPageContent;
   items: GalleryItem[];
   locale: SiteLocale;
   mediaLibrary: AdminMediaAsset[];
   mediaLibraryError: string;
   onChangeSelection: (imagePaths: string[]) => void;
+  onChangeEventsPage: (
+    updater: (current: EventsPageContent) => EventsPageContent,
+  ) => void;
   onUploadComplete: (asset: AdminMediaAsset) => void;
   onUploadStateChange: (busy: boolean) => void;
 }) {
-  const activeItems = items.slice(0, HOMEPAGE_PHOTO_LIMIT);
-  const activePaths = activeItems.map((item) => item.image);
-  const photoAssets = getPhotoLibraryAssets(mediaLibrary);
-  const availableAssets = photoAssets.filter(
-    (asset) => !activePaths.includes(asset.path),
-  );
+  const [destination, setDestination] =
+    useState<PhotoDestination>("homepage");
   const [announcement, setAnnouncement] = useState("");
   const [draggedPhoto, setDraggedPhoto] = useState<PhotoDragState | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const [libraryDropActive, setLibraryDropActive] = useState(false);
-  const atLimit = activeItems.length >= HOMEPAGE_PHOTO_LIMIT;
+  const [journalTargetId, setJournalTargetId] = useState("new");
+  const [formatTargetId, setFormatTargetId] = useState("new");
+  const touchStartX = useRef<number | null>(null);
+  const activeItems = items.slice(0, HOMEPAGE_PHOTO_LIMIT);
+  const homepagePaths = activeItems.map((item) => item.image);
+  const photoAssets = getPhotoLibraryAssets(mediaLibrary);
+  const eventReferences = getEventsPhotoReferences(eventsPage);
+  const destinationIndex = photoDestinations.findIndex(
+    (entry) => entry.id === destination,
+  );
+  const meta = photoDestinations[destinationIndex];
+  const activePaths =
+    destination === "homepage"
+      ? homepagePaths
+      : destination === "events-hero"
+        ? eventsPage.heroImages
+        : destination === "events-formats"
+          ? eventsPage.formats.map((item) => item.image).filter(Boolean)
+          : eventsPage.journal.flatMap((item) => item.images);
+  const availableAssets = photoAssets.filter(
+    (asset) => !activePaths.includes(asset.path),
+  );
+  const activeCount =
+    destination === "events-formats"
+      ? eventsPage.formats.length
+      : destination === "events-journal"
+        ? eventsPage.journal.length
+        : activePaths.length;
+  const limit =
+    destination === "homepage"
+      ? HOMEPAGE_PHOTO_LIMIT
+      : destination === "events-hero"
+        ? 2
+        : 24;
+  const atLimit = destination !== "events-journal" && activeCount >= limit;
+
+  function goToDestination(index: number) {
+    const nextIndex =
+      (index + photoDestinations.length) % photoDestinations.length;
+    const next = photoDestinations[nextIndex];
+    setDraggedPhoto(null);
+    setDropIndex(null);
+    setLibraryDropActive(false);
+    setDestination(next.id);
+    setAnnouncement(`${next.label}, slide ${nextIndex + 1} of ${photoDestinations.length}.`);
+  }
 
   function clearDrag() {
     setDraggedPhoto(null);
@@ -904,61 +1016,317 @@ function PhotoLibraryManager({
     setLibraryDropActive(false);
   }
 
+  function updateHero(images: string[]) {
+    onChangeEventsPage((current) => ({
+      ...current,
+      heroImages: Array.from(new Set(images)).slice(0, 2),
+    }));
+  }
+
   function moveActive(fromIndex: number, toIndex: number) {
-    if (
-      fromIndex === toIndex ||
-      toIndex < 0 ||
-      toIndex >= activeItems.length
-    ) {
-      return;
+    if (fromIndex === toIndex || toIndex < 0 || toIndex >= activeCount) return;
+    if (destination === "homepage") {
+      onChangeSelection(moveItem(homepagePaths, fromIndex, toIndex));
+    } else if (destination === "events-hero") {
+      updateHero(moveItem(eventsPage.heroImages, fromIndex, toIndex));
+    } else if (destination === "events-formats") {
+      onChangeEventsPage((current) => ({
+        ...current,
+        formats: moveItem(current.formats, fromIndex, toIndex),
+      }));
+    } else {
+      onChangeEventsPage((current) => ({
+        ...current,
+        journal: moveItem(current.journal, fromIndex, toIndex),
+      }));
     }
-
-    const next = moveItem(activePaths, fromIndex, toIndex);
-    onChangeSelection(next);
-    setAnnouncement(
-      `Moved ${activeItems[fromIndex].title} to position ${toIndex + 1} of ${next.length}.`,
-    );
+    setAnnouncement(`Moved item to position ${toIndex + 1} of ${activeCount}.`);
   }
 
-  function addPhoto(asset: SitePhotoAsset, toIndex = activeItems.length) {
+  function addPhoto(asset: SitePhotoAsset, toIndex = activeCount) {
     if (atLimit) {
-      setAnnouncement(
-        `Five photographs are already active. Remove one before adding ${asset.title[locale]}.`,
-      );
+      setAnnouncement(`${meta.label} has reached its limit.`);
       return;
     }
 
-    const next = [...activePaths];
-    const insertIndex = Math.min(Math.max(toIndex, 0), next.length);
-    next.splice(insertIndex, 0, asset.path);
-    onChangeSelection(next);
-    setAnnouncement(
-      `Added ${asset.title[locale]} at position ${insertIndex + 1} of ${next.length}.`,
-    );
+    if (destination === "homepage") {
+      const next = [...homepagePaths];
+      next.splice(Math.min(toIndex, next.length), 0, asset.path);
+      onChangeSelection(next);
+    } else if (destination === "events-hero") {
+      const next = [...eventsPage.heroImages];
+      next.splice(Math.min(toIndex, next.length), 0, asset.path);
+      updateHero(next);
+    } else if (destination === "events-formats") {
+      onChangeEventsPage((current) => {
+        const targetIndex = current.formats.findIndex(
+          (item) => item.id === formatTargetId,
+        );
+        if (targetIndex >= 0) {
+          return {
+            ...current,
+            formats: current.formats.map((item, index) =>
+              index === targetIndex ? { ...item, image: asset.path } : item,
+            ),
+          };
+        }
+        const item = { ...createEventsFormat(current.formats.length), image: asset.path };
+        const next = [...current.formats];
+        next.splice(Math.min(toIndex, next.length), 0, item);
+        return { ...current, formats: next };
+      });
+    } else {
+      onChangeEventsPage((current) => {
+        const targetIndex = current.journal.findIndex(
+          (item) => item.id === journalTargetId,
+        );
+        if (targetIndex >= 0) {
+          return {
+            ...current,
+            journal: current.journal.map((item, index) =>
+              index === targetIndex && !item.images.includes(asset.path)
+                ? { ...item, images: [...item.images, asset.path] }
+                : item,
+            ),
+          };
+        }
+        const item = {
+          ...createEventsJournalItem(current.journal.length),
+          images: [asset.path],
+        };
+        const next = [...current.journal];
+        next.splice(Math.min(toIndex, next.length), 0, item);
+        return { ...current, journal: next };
+      });
+    }
+    setAnnouncement(`Added ${asset.title[locale]} to ${meta.label}.`);
   }
 
-  function removePhoto(path: string) {
-    const item = activeItems.find((candidate) => candidate.image === path);
-    onChangeSelection(activePaths.filter((candidate) => candidate !== path));
-    setAnnouncement(
-      `Removed ${item?.title ?? "photograph"} from the homepage.`,
-    );
+  function removeActive(index: number) {
+    if (destination === "homepage") {
+      onChangeSelection(homepagePaths.filter((_, itemIndex) => itemIndex !== index));
+    } else if (destination === "events-hero") {
+      if (eventsPage.heroImages.length <= 1) {
+        setAnnouncement("Events hero requires at least one photograph.");
+        return;
+      }
+      updateHero(eventsPage.heroImages.filter((_, itemIndex) => itemIndex !== index));
+    } else if (destination === "events-formats") {
+      onChangeEventsPage((current) => ({
+        ...current,
+        formats: current.formats.filter((_, itemIndex) => itemIndex !== index),
+      }));
+    } else {
+      onChangeEventsPage((current) => ({
+        ...current,
+        journal: current.journal.filter((_, itemIndex) => itemIndex !== index),
+      }));
+    }
+    setAnnouncement(`Removed item from ${meta.label}.`);
   }
 
   function dropOnActive(toIndex: number) {
     if (!draggedPhoto) return;
-
     if (draggedPhoto.source === "active") {
-      moveActive(
-        draggedPhoto.index,
-        Math.min(toIndex, activeItems.length - 1),
-      );
+      moveActive(draggedPhoto.index, Math.min(toIndex, activeCount - 1));
     } else {
       const asset = getSitePhotoAsset(draggedPhoto.path, photoAssets);
       if (asset) addPhoto(asset, toIndex);
     }
-
     clearDrag();
+  }
+
+  function rowFor(index: number) {
+    if (destination === "homepage") {
+      const item = activeItems[index];
+      return item
+        ? { key: item.image, image: item.image, title: item.title, note: item.description }
+        : null;
+    }
+    if (destination === "events-hero") {
+      const image = eventsPage.heroImages[index];
+      const asset = getSitePhotoAsset(image, photoAssets);
+      return image
+        ? {
+            key: image,
+            image,
+            title: asset?.title[locale] ?? "Events hero photograph",
+            note: index === 0 ? "Primary Events hero image" : "Secondary Events hero image",
+          }
+        : null;
+    }
+    if (destination === "events-formats") {
+      const item = eventsPage.formats[index];
+      return item
+        ? {
+            key: item.id,
+            image: item.image,
+            title: item.title[locale] || "Untitled event format",
+            note: item.eyebrow[locale],
+          }
+        : null;
+    }
+    const item = eventsPage.journal[index];
+    return item
+      ? {
+          key: item.id,
+          image: item.images[0] ?? "",
+          title: item.title[locale] || "Untitled journal scene",
+          note: `${item.place[locale]} · ${item.images.length} photograph${item.images.length === 1 ? "" : "s"}`,
+        }
+      : null;
+  }
+
+  function patchCopy(key: keyof EventsPageContent["copy"]["en"], value: string) {
+    onChangeEventsPage((current) => ({
+      ...current,
+      copy: {
+        ...current.copy,
+        [locale]: { ...current.copy[locale], [key]: value },
+      },
+    }));
+  }
+
+  function destinationDetails() {
+    if (destination === "homepage") return null;
+    if (destination === "events-hero") {
+      const copy = eventsPage.copy[locale];
+      return (
+        <details className={styles.destinationDetails}>
+          <summary>Edit Events hero and contact copy · {locale.toUpperCase()}</summary>
+          <div className={styles.destinationFields}>
+            <Field label="Eyebrow" value={copy.kicker} onChange={(value) => patchCopy("kicker", value)} />
+            <Field label="Title" value={copy.title} onChange={(value) => patchCopy("title", value)} />
+            <Field label="Subtitle" multiline value={copy.subtitle} onChange={(value) => patchCopy("subtitle", value)} />
+            <div className={styles.twoColumn}>
+              <Field label="Primary action" value={copy.primaryCta} onChange={(value) => patchCopy("primaryCta", value)} />
+              <Field label="Secondary action" value={copy.secondaryCta} onChange={(value) => patchCopy("secondaryCta", value)} />
+            </div>
+            <Field label="Performance label" value={copy.sectionLabel} onChange={(value) => patchCopy("sectionLabel", value)} />
+            <Field label="Performance title" value={copy.sectionTitle} onChange={(value) => patchCopy("sectionTitle", value)} />
+            <Field label="Performance text" multiline value={copy.sectionText} onChange={(value) => patchCopy("sectionText", value)} />
+            <Field label="Contact title" value={copy.contactTitle} onChange={(value) => patchCopy("contactTitle", value)} />
+            <Field label="Contact text" multiline value={copy.contactText} onChange={(value) => patchCopy("contactText", value)} />
+          </div>
+        </details>
+      );
+    }
+    if (destination === "events-formats") {
+      const copy = eventsPage.copy[locale];
+      return (
+        <details className={styles.destinationDetails}>
+          <summary>Edit Event formats · {locale.toUpperCase()}</summary>
+          <div className={styles.destinationFields}>
+            <Field label="Section label" value={copy.formatsLabel} onChange={(value) => patchCopy("formatsLabel", value)} />
+            <Field label="Section title" value={copy.formatsTitle} onChange={(value) => patchCopy("formatsTitle", value)} />
+            <Field label="Section introduction" multiline value={copy.intro} onChange={(value) => patchCopy("intro", value)} />
+            {eventsPage.formats.map((item, index) => (
+              <div className={styles.destinationEditorCard} key={item.id}>
+                <p>Format {(index + 1).toString().padStart(2, "0")} · {item.image || "Choose a photograph below"}</p>
+                <Field label="Eyebrow" value={item.eyebrow[locale]} onChange={(value) =>
+                  onChangeEventsPage((current) => ({
+                    ...current,
+                    formats: current.formats.map((entry) =>
+                      entry.id === item.id ? { ...entry, eyebrow: { ...entry.eyebrow, [locale]: value } } : entry,
+                    ),
+                  }))
+                } />
+                <Field label="Title" value={item.title[locale]} onChange={(value) =>
+                  onChangeEventsPage((current) => ({
+                    ...current,
+                    formats: current.formats.map((entry) =>
+                      entry.id === item.id ? { ...entry, title: { ...entry.title, [locale]: value } } : entry,
+                    ),
+                  }))
+                } />
+                <Field label="Description" multiline value={item.description[locale]} onChange={(value) =>
+                  onChangeEventsPage((current) => ({
+                    ...current,
+                    formats: current.formats.map((entry) =>
+                      entry.id === item.id ? { ...entry, description: { ...entry.description, [locale]: value } } : entry,
+                    ),
+                  }))
+                } />
+              </div>
+            ))}
+          </div>
+        </details>
+      );
+    }
+    const copy = eventsPage.copy[locale];
+    return (
+      <details className={styles.destinationDetails}>
+        <summary>Edit Events photo journal · {locale.toUpperCase()}</summary>
+        <div className={styles.destinationFields}>
+          <Field label="Section label" value={copy.galleryLabel} onChange={(value) => patchCopy("galleryLabel", value)} />
+          <Field label="Section title" value={copy.galleryTitle} onChange={(value) => patchCopy("galleryTitle", value)} />
+          {eventsPage.journal.map((item) => (
+            <div className={styles.destinationEditorCard} key={item.id}>
+              <Field label="Scene title" value={item.title[locale]} onChange={(value) =>
+                onChangeEventsPage((current) => ({
+                  ...current,
+                  journal: current.journal.map((entry) =>
+                    entry.id === item.id ? { ...entry, title: { ...entry.title, [locale]: value } } : entry,
+                  ),
+                }))
+              } />
+              <Field label="Location / context" value={item.place[locale]} onChange={(value) =>
+                onChangeEventsPage((current) => ({
+                  ...current,
+                  journal: current.journal.map((entry) =>
+                    entry.id === item.id ? { ...entry, place: { ...entry.place, [locale]: value } } : entry,
+                  ),
+                }))
+              } />
+              <ol className={styles.journalImageList}>
+                {item.images.map((image, imageIndex) => (
+                  <li key={image}>
+                    <span aria-hidden="true" className={styles.mediaOrderThumbnail} style={getMediaThumbnailStyle(image)} />
+                    <small>{image}</small>
+                    <OrderButton
+                      direction="up"
+                      disabled={imageIndex === 0}
+                      label={`Move ${image} up in ${item.title[locale]}`}
+                      onClick={() => onChangeEventsPage((current) => ({
+                        ...current,
+                        journal: current.journal.map((entry) =>
+                          entry.id === item.id ? { ...entry, images: moveItem(entry.images, imageIndex, imageIndex - 1) } : entry,
+                        ),
+                      }))}
+                    />
+                    <OrderButton
+                      direction="down"
+                      disabled={imageIndex === item.images.length - 1}
+                      label={`Move ${image} down in ${item.title[locale]}`}
+                      onClick={() => onChangeEventsPage((current) => ({
+                        ...current,
+                        journal: current.journal.map((entry) =>
+                          entry.id === item.id ? { ...entry, images: moveItem(entry.images, imageIndex, imageIndex + 1) } : entry,
+                        ),
+                      }))}
+                    />
+                    <button
+                      type="button"
+                      className={styles.mediaTextAction}
+                      onClick={() => onChangeEventsPage((current) => ({
+                        ...current,
+                        journal: current.journal
+                          .map((entry) =>
+                            entry.id === item.id ? { ...entry, images: entry.images.filter((_, index) => index !== imageIndex) } : entry,
+                          )
+                          .filter((entry) => entry.images.length > 0),
+                      }))}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      </details>
+    );
   }
 
   return (
@@ -966,135 +1334,212 @@ function PhotoLibraryManager({
       <header className={styles.mediaManagerHeader}>
         <div>
           <span>Public photography</span>
-          <h3>Choose and arrange homepage photography.</h3>
+          <h3>Choose and arrange public photography.</h3>
           <p>
-            Drag with a pointer or use the controls. References show where each
-            image is already used elsewhere on the site.
+            Move between destinations inside the carousel. The shared library
+            always adds photographs to the selected destination.
           </p>
         </div>
         <strong data-limit-reached={atLimit ? "true" : undefined}>
-          {activeItems.length.toString().padStart(2, "0")} /{" "}
-          {HOMEPAGE_PHOTO_LIMIT.toString().padStart(2, "0")} active
+          {activeCount.toString().padStart(2, "0")}
+          {destination === "homepage" || destination === "events-hero"
+            ? ` / ${limit.toString().padStart(2, "0")}`
+            : ""} active
           {atLimit ? " · limit reached" : ""}
         </strong>
       </header>
 
-      <div
-        aria-label="Active homepage photography"
-        className={styles.activePhotoPool}
-        data-drop-blocked={atLimit && draggedPhoto?.source === "available"}
-        data-drop-target={dropIndex === activeItems.length ? "true" : undefined}
-        onDragOver={(event) => {
-          if (!draggedPhoto) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect =
-            atLimit && draggedPhoto.source === "available" ? "none" : "move";
-          setDropIndex(activeItems.length);
+      <section
+        aria-label="Photography destinations"
+        aria-roledescription="carousel"
+        className={styles.destinationCarousel}
+        data-testid="photography-destination-carousel"
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            goToDestination(destinationIndex - 1);
+          } else if (event.key === "ArrowRight") {
+            event.preventDefault();
+            goToDestination(destinationIndex + 1);
+          } else if (event.key === "Home") {
+            event.preventDefault();
+            goToDestination(0);
+          } else if (event.key === "End") {
+            event.preventDefault();
+            goToDestination(photoDestinations.length - 1);
+          }
         }}
-        onDrop={(event) => {
-          event.preventDefault();
-          dropOnActive(activeItems.length);
+        onTouchStart={(event) => {
+          touchStartX.current = event.changedTouches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(event) => {
+          if (touchStartX.current === null) return;
+          const distance = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+          touchStartX.current = null;
+          if (Math.abs(distance) < 56) return;
+          goToDestination(destinationIndex + (distance < 0 ? 1 : -1));
         }}
       >
-        <div className={styles.photoPoolHeader}>
-          <div>
-            <strong>Active on homepage</strong>
-            <span>Position 01 is the lead image.</span>
+        <div className={styles.destinationCarouselNav}>
+          <button
+            aria-label="Previous photography destination"
+            onClick={() => goToDestination(destinationIndex - 1)}
+            type="button"
+          >
+            <span aria-hidden="true">‹</span>
+          </button>
+          <div role="tablist" aria-label="Photography destination">
+            {photoDestinations.map((entry, index) => (
+              <button
+                aria-controls="photography-active-slide"
+                aria-selected={entry.id === destination}
+                id={`photography-tab-${entry.id}`}
+                key={entry.id}
+                onClick={() => goToDestination(index)}
+                role="tab"
+                tabIndex={entry.id === destination ? 0 : -1}
+                type="button"
+              >
+                {entry.label}
+              </button>
+            ))}
           </div>
-          <span>{activeItems.length} public</span>
+          <button
+            aria-label="Next photography destination"
+            onClick={() => goToDestination(destinationIndex + 1)}
+            type="button"
+          >
+            <span aria-hidden="true">›</span>
+          </button>
         </div>
 
-        {activeItems.length === 0 ? (
-          <p className={styles.mediaOrderEmpty}>
-            Drop up to five photographs here or choose Add to homepage below.
-          </p>
-        ) : (
-          <ol className={styles.mediaOrderList}>
-            {activeItems.map((item, index) => (
-              <li
-                className={styles.mediaOrderItem}
-                data-dragging={
-                  draggedPhoto?.source === "active" &&
-                  draggedPhoto.path === item.image
-                    ? "true"
-                    : undefined
-                }
-                data-drop-target={dropIndex === index ? "true" : undefined}
-                key={item.image}
-                onDragOver={(event) => {
-                  if (!draggedPhoto) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  event.dataTransfer.dropEffect =
-                    atLimit && draggedPhoto.source === "available"
-                      ? "none"
-                      : "move";
-                  setDropIndex(index);
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  dropOnActive(index);
-                }}
-              >
-                <DragHandle
-                  label={`Drag ${item.title} to reorder or remove`}
-                  onDragEnd={clearDrag}
-                  onDragStart={(event) => {
-                    event.dataTransfer.effectAllowed = "move";
-                    event.dataTransfer.setData("text/plain", item.image);
-                    setDraggedPhoto({
-                      source: "active",
-                      path: item.image,
-                      index,
-                    });
-                  }}
-                />
-                <span className={styles.mediaOrderPosition}>
-                  {(index + 1).toString().padStart(2, "0")}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={styles.mediaOrderThumbnail}
-                  style={getMediaThumbnailStyle(item.image)}
-                />
-                <span className={styles.mediaOrderCopy}>
-                  <strong>{item.title || "Untitled photograph"}</strong>
-                  <small className={styles.mediaPath}>{item.image}</small>
-                  <small>{formatPhotoReferences(item.image, true, photoAssets)}</small>
-                </span>
-                <span className={styles.mediaOrderActions}>
-                  <OrderButton
-                    direction="up"
-                    disabled={index === 0}
-                    label={`Move ${item.title || "untitled photograph"} up`}
-                    onClick={() => moveActive(index, index - 1)}
-                  />
-                  <OrderButton
-                    direction="down"
-                    disabled={index === activeItems.length - 1}
-                    label={`Move ${item.title || "untitled photograph"} down`}
-                    onClick={() => moveActive(index, index + 1)}
-                  />
-                  <button
-                    className={styles.mediaTextAction}
-                    onClick={() => removePhoto(item.image)}
-                    type="button"
-                  >
-                    Remove
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
+        <div
+          aria-labelledby={`photography-tab-${destination}`}
+          aria-roledescription="slide"
+          className={styles.destinationSlide}
+          id="photography-active-slide"
+          role="tabpanel"
+        >
+          <div
+            aria-label={meta.activeLabel}
+            className={styles.activePhotoPool}
+            data-drop-blocked={atLimit && draggedPhoto?.source === "available"}
+            data-drop-target={dropIndex === activeCount ? "true" : undefined}
+            onDragOver={(event) => {
+              if (!draggedPhoto) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect =
+                atLimit && draggedPhoto.source === "available" ? "none" : "move";
+              setDropIndex(activeCount);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              dropOnActive(activeCount);
+            }}
+          >
+            <div className={styles.photoPoolHeader}>
+              <div>
+                <strong>{meta.activeLabel}</strong>
+                <span>{meta.description}</span>
+              </div>
+              <span>{activeCount} public</span>
+            </div>
+
+            {activeCount === 0 ? (
+              <p className={styles.mediaOrderEmpty}>
+                No photographs are assigned yet. Choose one from the shared library below.
+              </p>
+            ) : (
+              <ol className={styles.mediaOrderList}>
+                {Array.from({ length: activeCount }, (_, index) => {
+                  const row = rowFor(index);
+                  if (!row) return null;
+                  const references = [
+                    ...(destination === "homepage" ? ["Homepage gallery"] : []),
+                    ...Array.from(eventReferences.get(row.image) ?? []),
+                    ...(getSitePhotoAsset(row.image, photoAssets)?.references ?? []),
+                  ];
+                  return (
+                    <li
+                      className={styles.mediaOrderItem}
+                      data-dragging={
+                        draggedPhoto?.source === "active" && draggedPhoto.index === index
+                          ? "true"
+                          : undefined
+                      }
+                      data-drop-target={dropIndex === index ? "true" : undefined}
+                      key={row.key}
+                      onDragOver={(event) => {
+                        if (!draggedPhoto) return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setDropIndex(index);
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        dropOnActive(index);
+                      }}
+                    >
+                      <DragHandle
+                        label={`Drag ${row.title} to reorder or remove`}
+                        onDragEnd={clearDrag}
+                        onDragStart={(event) => {
+                          event.dataTransfer.effectAllowed = "move";
+                          event.dataTransfer.setData("text/plain", row.image);
+                          setDraggedPhoto({ source: "active", path: row.image, index });
+                        }}
+                      />
+                      <span className={styles.mediaOrderPosition}>
+                        {(index + 1).toString().padStart(2, "0")}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={styles.mediaOrderThumbnail}
+                        style={getMediaThumbnailStyle(row.image)}
+                      />
+                      <span className={styles.mediaOrderCopy}>
+                        <strong>{row.title}</strong>
+                        <small className={styles.mediaPath}>{row.image || "No photograph assigned"}</small>
+                        <small>{row.note}</small>
+                        <small>References: {Array.from(new Set(references)).join(" · ") || meta.label}</small>
+                      </span>
+                      <span className={styles.mediaOrderActions}>
+                        <OrderButton
+                          direction="up"
+                          disabled={index === 0}
+                          label={`Move ${row.title} up`}
+                          onClick={() => moveActive(index, index - 1)}
+                        />
+                        <OrderButton
+                          direction="down"
+                          disabled={index === activeCount - 1}
+                          label={`Move ${row.title} down`}
+                          onClick={() => moveActive(index, index + 1)}
+                        />
+                        <button
+                          className={styles.mediaTextAction}
+                          disabled={destination === "events-hero" && activeCount <= 1}
+                          onClick={() => removeActive(index)}
+                          type="button"
+                        >
+                          Remove
+                        </button>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            {destinationDetails()}
+          </div>
+        </div>
+      </section>
 
       <div className={styles.photoLibraryDivider}>
         <span />
         <strong>
-          Available for homepage ·{" "}
-          {availableAssets.length.toString().padStart(2, "0")}
+          {meta.availableLabel} · {availableAssets.length.toString().padStart(2, "0")}
         </strong>
         <span />
       </div>
@@ -1112,27 +1557,53 @@ function PhotoLibraryManager({
         onDragLeave={() => setLibraryDropActive(false)}
         onDrop={(event) => {
           event.preventDefault();
-          if (draggedPhoto?.source === "active") {
-            removePhoto(draggedPhoto.path);
-          }
+          if (draggedPhoto?.source === "active") removeActive(draggedPhoto.index);
           clearDrag();
         }}
       >
+        {destination === "events-formats" ? (
+          <label className={styles.mediaAssignmentTarget}>
+            <span>Assign photographs to</span>
+            <select value={formatTargetId} onChange={(event) => setFormatTargetId(event.target.value)}>
+              <option value="new">Create a new Event format</option>
+              {eventsPage.formats.map((item) => (
+                <option key={item.id} value={item.id}>{item.title[locale]}</option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {destination === "events-journal" ? (
+          <label className={styles.mediaAssignmentTarget}>
+            <span>Add photographs to</span>
+            <select value={journalTargetId} onChange={(event) => setJournalTargetId(event.target.value)}>
+              <option value="new">Create a new photo-journal scene</option>
+              {eventsPage.journal.map((item) => (
+                <option key={item.id} value={item.id}>{item.title[locale]}</option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         {mediaLibraryError ? (
           <p className={styles.mediaLibraryError} role="alert">
             {mediaLibraryError} Built-in photography is still available.
           </p>
         ) : null}
         <ul className={styles.photoLibraryGrid}>
-            {availableAssets.length === 0 ? (
-              <li className={styles.mediaOrderEmpty}>
-                Every eligible site photograph is active.
-              </li>
-            ) : null}
-            {availableAssets.map((asset) => (
+          {availableAssets.length === 0 ? (
+            <li className={styles.mediaOrderEmpty}>
+              Every eligible site photograph is active in this destination.
+            </li>
+          ) : null}
+          {availableAssets.map((asset) => {
+            const references = [
+              ...Array.from(eventReferences.get(asset.path) ?? []),
+              ...(getSitePhotoAsset(asset.path, photoAssets)?.references ?? []),
+              ...(homepagePaths.includes(asset.path) ? ["Homepage gallery"] : []),
+            ];
+            return (
               <li className={styles.photoLibraryItem} key={asset.path}>
                 <DragHandle
-                  label={`Drag ${asset.title[locale]} to the homepage selection`}
+                  label={`Drag ${asset.title[locale]} to ${meta.label}`}
                   onDragEnd={clearDrag}
                   onDragStart={(event) => {
                     event.dataTransfer.effectAllowed = "move";
@@ -1148,7 +1619,7 @@ function PhotoLibraryManager({
                 <span className={styles.mediaOrderCopy}>
                   <strong>{asset.title[locale]}</strong>
                   <small className={styles.mediaPath}>{asset.path}</small>
-                  <small>{formatPhotoReferences(asset.path, false, photoAssets)}</small>
+                  <small>References: {Array.from(new Set(references)).join(" · ") || "Library only"}</small>
                 </span>
                 <button
                   className={styles.mediaTextAction}
@@ -1156,24 +1627,25 @@ function PhotoLibraryManager({
                   onClick={() => addPhoto(asset)}
                   type="button"
                 >
-                  Add to homepage
+                  {meta.addLabel}
                 </button>
               </li>
-            ))}
-            <li className={styles.photoUploadItem}>
-              <MediaUploadCard
-                accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
-                description="JPG, PNG, WebP or AVIF · up to 15 MB"
-                kind="image"
-                label="Upload photograph"
-                maxBytes={MAX_IMAGE_UPLOAD_BYTES}
-                note="New photographs stay available until you add or drag them to the homepage."
-                onComplete={onUploadComplete}
-                onUploadStateChange={onUploadStateChange}
-                successMessage="Uploaded to the library. It is not on the homepage."
-              />
-            </li>
-          </ul>
+            );
+          })}
+          <li className={styles.photoUploadItem}>
+            <MediaUploadCard
+              accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
+              description="JPG, PNG, WebP or AVIF · up to 15 MB"
+              kind="image"
+              label="Upload photograph"
+              maxBytes={MAX_IMAGE_UPLOAD_BYTES}
+              note={`New photographs stay in the shared library until added to ${meta.label}.`}
+              onComplete={onUploadComplete}
+              onUploadStateChange={onUploadStateChange}
+              successMessage="Uploaded to the shared library. It is not public yet."
+            />
+          </li>
+        </ul>
       </div>
 
       <p className={styles.visuallyHidden} aria-live="polite" role="status">
@@ -1362,19 +1834,6 @@ function DragHandle({
       <GripIcon />
     </button>
   );
-}
-
-function formatPhotoReferences(
-  path: string,
-  active: boolean,
-  assets: SitePhotoAsset[] = SITE_PHOTO_ASSETS,
-) {
-  const references = [
-    ...(active ? ["Homepage gallery"] : []),
-    ...(getSitePhotoAsset(path, assets)?.references ?? []),
-  ];
-
-  return `References: ${references.length > 0 ? references.join(" · ") : "Library only"}`;
 }
 
 function reconcileGalleryItems(

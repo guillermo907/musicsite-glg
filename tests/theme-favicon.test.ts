@@ -74,7 +74,7 @@ async function rasterStats(svg: string, size: 16 | 32 | 64) {
   const alphaAt = (x: number, y: number) =>
     data[(y * info.width + x) * info.channels + 3];
   const sourceScale = size / 64;
-  const stringXs = [12, 20, 28, 36, 44, 52].map((x) =>
+  const stringXs = [5, 15.8, 26.6, 37.4, 48.2, 59].map((x) =>
     Math.min(size - 1, Math.round(x * sourceScale)),
   );
   let stringLuminance = 0;
@@ -101,6 +101,12 @@ async function rasterStats(svg: string, size: 16 | 32 | 64) {
     ],
     topLuminance: topSamples ? topLuminance / topSamples : 0,
     stringLuminance: stringSamples ? stringLuminance / stringSamples : 0,
+    edgeAlphaMax: {
+      top: Math.max(...Array.from({ length: info.width }, (_, x) => alphaAt(x, 0))),
+      right: Math.max(...Array.from({ length: info.height }, (_, y) => alphaAt(info.width - 1, y))),
+      bottom: Math.max(...Array.from({ length: info.width }, (_, x) => alphaAt(x, info.height - 1))),
+      left: Math.max(...Array.from({ length: info.height }, (_, y) => alphaAt(0, y))),
+    },
   };
 }
 
@@ -155,7 +161,7 @@ test("four font choices are vector-only and letter hiding brightens only the gui
     effectiveTheme: darkPalette,
   }).svg;
   assert.match(bannerSerif, /data-design-reference="homepage-banner"/);
-  assert.match(bannerSerif, /transform="translate\(8\.5 43\.2\) scale\(\.64\)"/);
+  assert.match(bannerSerif, /transform="translate\(4\.8 47\) scale\(\.76 \.92\)"/);
   assert.doesNotMatch(bannerSerif, /data-favicon-font-style="editorial"[^>]+stroke=/);
 
   const modern = buildThemeFavicon({
@@ -235,13 +241,14 @@ test("each outer shape has distinct mask geometry and transparent outside pixels
   }).svg;
 
   assert.match(circle, /<clipPath[^>]*><circle/);
-  assert.match(rounded, /<clipPath[^>]*><rect[^>]+rx="14"/);
+  assert.match(rounded, /<clipPath[^>]*><rect[^>]+rx="15"/);
   assert.match(square, /<clipPath[^>]*><rect/);
   assert.doesNotMatch(square, /<clipPath[^>]*><rect[^>]+rx=/);
   assert.match(pick, /<clipPath[^>]*><path/);
-  for (const svg of [circle, rounded, square, pick]) {
-    assert.doesNotMatch(svg, /<rect width="64" height="64"/);
-  }
+  assert.match(circle, /r="31\.5"/);
+  assert.match(rounded, /x="0\.5" y="0\.5" width="63" height="63"/);
+  assert.match(square, /<rect width="64" height="64"/);
+  assert.match(pick, /M32 \.5/);
 });
 
 test("the real SVG rasterizer produces visible safe-area artwork at browser icon sizes", async () => {
@@ -259,16 +266,27 @@ test("the real SVG rasterizer produces visible safe-area artwork at browser icon
         const stats = await rasterStats(svg, size);
 
         assert.ok(
-          stats.visiblePixels > size * size * 0.32,
+          stats.visiblePixels > size * size * 0.58,
           `${shape} at ${size}px rendered too little visible artwork`,
         );
         assert.ok(
           stats.opaqueColors >= 3,
           `${shape} at ${size}px lost its theme/monogram color separation`,
         );
+        if (shape === "square") {
+          assert.ok(
+            stats.cornerAlpha.every((alpha) => alpha >= 220),
+            `square at ${size}px did not fill its available corners (${stats.cornerAlpha.join(",")})`,
+          );
+        } else {
+          assert.ok(
+            stats.cornerAlpha.every((alpha) => alpha <= 32),
+            `${shape} at ${size}px escaped its selected mask (${stats.cornerAlpha.join(",")})`,
+          );
+        }
         assert.ok(
-          stats.cornerAlpha.every((alpha) => alpha <= 32),
-          `${shape} at ${size}px escaped its selected safe-area mask (${stats.cornerAlpha.join(",")})`,
+          Object.values(stats.edgeAlphaMax).every((alpha) => alpha > 32),
+          `${shape} at ${size}px did not reach every available icon edge (${JSON.stringify(stats.edgeAlphaMax)})`,
         );
       }
     }
@@ -406,12 +424,15 @@ test("public controller and static fallback use the shared geometry contract", a
   assert.match(controller, /--favicon-show-letters/);
   assert.match(controller, /guillermo-lopez-theme-change/);
   assert.match(controller, /MutationObserver/);
+  assert.match(controller, /replaceWith\(replacement\)/);
   assert.match(controller, /getComputedStyle/);
   assert.equal(staticIcon.match(/data-guitar-string=/g)?.length, 6);
   assert.doesNotMatch(staticIcon, /<text|font-family|serif/i);
   assert.match(staticIcon, /data-monogram-letter="G"/);
   assert.match(staticIcon, /data-monogram-letter="L"/);
   assert.match(studio, /favicon-show-letters/);
+  assert.match(studio, /browserTitle/);
+  assert.doesNotMatch(studio, /<strong>Guillermo Lopez Guitar<\/strong>/);
   assert.equal(studio.match(/value: "(?:modern|stock|editorial|compact)"/g)?.length, 4);
   assert.match(themeStudio, /testId="favicon-section"/);
   assert.match(themeStudio, /<details/);

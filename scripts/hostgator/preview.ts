@@ -107,7 +107,13 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
 
   if (method === "GET" && pathname === "/api/public/content") {
     if (publicContentDelayMs > 0) await wait(publicContentDelayMs);
-    json(response, { content, version: 1, updatedAt: new Date().toISOString() });
+    const publicContent = { ...content };
+    delete publicContent.themeHistory;
+    json(response, {
+      content: publicContent,
+      version: 1,
+      updatedAt: new Date().toISOString(),
+    });
     return;
   }
   if (method === "GET" && pathname === "/api/public/theme.css") {
@@ -124,6 +130,29 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       authenticated: true,
       csrfToken: "local-preview-token",
       user: { email: "preview@example.test" },
+    });
+    return;
+  }
+  if (method === "GET" && pathname === "/api/admin/media") {
+    json(response, { media: [] });
+    return;
+  }
+  if ((method === "POST" || method === "PUT") && pathname === "/api/admin/content") {
+    const payload = await jsonBody(request);
+    const candidate =
+      payload && typeof payload === "object" && "content" in payload
+        ? (payload as { content: unknown }).content
+        : payload;
+    const normalized = normalizeSiteContent(candidate);
+    content = {
+      ...normalized,
+      theme: content.theme,
+      themeHistory: history,
+    };
+    json(response, {
+      ok: true,
+      message: "Content saved in the local verified-build preview.",
+      content,
     });
     return;
   }

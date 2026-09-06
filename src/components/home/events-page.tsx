@@ -19,53 +19,12 @@ type EventsPageProps = {
 
 type Locale = "en" | "es";
 
-type EventCopy = {
-  navHome: string;
-  navServices: string;
-  navPackages: string;
-  navContact: string;
-  languageLabel: string;
-  kicker: string;
-  title: string;
-  subtitle: string;
-  intro: string;
-  primaryCta: string;
-  secondaryCta: string;
-  sectionLabel: string;
-  sectionTitle: string;
-  sectionText: string;
-  formatsLabel: string;
-  formatsTitle: string;
-  galleryLabel: string;
-  galleryTitle: string;
-  contactTitle: string;
-  contactText: string;
-  eventFormats: Array<{
-    title: string;
-    eyebrow: string;
-    description: string;
-    image: string;
-  }>;
-  gallery: Array<{
-    title: string;
-    place: string;
-    images: string[];
-  }>;
-};
-
 let localeHydrated = false;
 
 function getStoredLocale(): Locale {
-  if (typeof window === "undefined" || !localeHydrated) {
-    return "es";
-  }
-
+  if (typeof window === "undefined" || !localeHydrated) return "es";
   const saved = window.localStorage.getItem("site-locale");
-
-  if (saved === "en" || saved === "es") {
-    return saved;
-  }
-
+  if (saved === "en" || saved === "es") return saved;
   return window.navigator.language.toLowerCase().startsWith("es") ? "es" : "en";
 }
 
@@ -74,7 +33,6 @@ function subscribeLocale(callback: () => void) {
   window.setTimeout(callback, 0);
   window.addEventListener("storage", callback);
   window.addEventListener("site-locale-change", callback);
-
   return () => {
     window.removeEventListener("storage", callback);
     window.removeEventListener("site-locale-change", callback);
@@ -86,228 +44,6 @@ function setStoredLocale(locale: Locale) {
   window.dispatchEvent(new Event("site-locale-change"));
 }
 
-const eventCopy: Record<Locale, EventCopy> = {
-  en: {
-    navHome: "Home",
-    navServices: "Services",
-    navPackages: "Packages",
-    navContact: "Contact",
-    languageLabel: "Change language",
-    kicker: "Live guitar for rooms that need atmosphere, taste, and pulse",
-    title: "Events shaped by tone, timing, and musical intention.",
-    subtitle:
-      "From intimate dinners to hotel lounges, beach ceremonies, casino nights, corporate activations, gallery openings, and full-stage sets.",
-    intro:
-      "Guillermo brings a refined guitar voice that can sit elegantly in the background or become the emotional center of the room. Jazz harmony, blues-rock touch, Latin warmth, acoustic sensitivity, and professional stage awareness make each event feel curated rather than generic.",
-    primaryCta: "Request event availability",
-    secondaryCta: "See event formats",
-    sectionLabel: "Performance direction",
-    sectionTitle: "A versatile guitarist for elegant and high-energy settings.",
-    sectionText:
-      "The set can be built around warm solo guitar, tasteful standards, instrumental pop, blues-rock edge, Latin color, acoustic ceremony music, or a more energetic band-ready sound. The goal is simple: support the room, honor the occasion, and give the event a memorable musical identity.",
-    formatsLabel: "Event formats",
-    formatsTitle: "Where the guitar fits beautifully",
-    galleryLabel: "Photo journal",
-    galleryTitle: "Real rooms, edited with a cinematic stage treatment.",
-    contactTitle: "Tell us what kind of room you are building.",
-    contactText:
-      "Share the date, city, venue type, desired mood, schedule, and whether you need solo guitar, amplified ambience, ceremony music, cocktail sets, or a bigger live sound.",
-    eventFormats: [
-      {
-        eyebrow: "Hotels & lounges",
-        title: "Lobby, rooftop, and cocktail ambience",
-        description:
-          "Sophisticated instrumental guitar for arrivals, receptions, hotel bars, rooftop evenings, and spaces where the music needs polish without overpowering conversation.",
-        image: "/events/live-trio-restaurant.jpg",
-      },
-      {
-        eyebrow: "Private dining",
-        title: "Restaurants, tastings, and intimate dinners",
-        description:
-          "Warm jazz, blues, boleros, acoustic textures, and elegant background performance designed around timing, service, and the natural rhythm of the table.",
-        image: "/events/venue-setup-night.jpg",
-      },
-      {
-        eyebrow: "Celebrations & destination events",
-        title: "Terraces, cocktails, and evening celebrations",
-        description:
-          "A vivid guitar presence for rooftops, cocktail hours, intimate gatherings, and celebrations that can grow from elegant ambience into a memorable live moment.",
-        image: "/events/guillermo-purple-live.jpg",
-      },
-      {
-        eyebrow: "Stages & nightlife",
-        title: "Casino nights, showcases, and live sets",
-        description:
-          "A more electric vocabulary for venues, casinos, cultural programming, artist showcases, and moments where the guitar should step forward.",
-        image: "/events/guillermo-stage-les-paul.jpg",
-      },
-      {
-        eyebrow: "Corporate & media",
-        title: "Press moments, activations, and cultural rooms",
-        description:
-          "A polished performance presence for brand activations, interviews, institutional programs, openings, and events where music supports a public-facing story.",
-        image: "/events/entrevista1.jpg",
-      },
-    ],
-    gallery: [
-      {
-        title: "Clear tone, live energy",
-        place: "Live guitar · venues and showcases",
-        images: ["/events/guillermo-hollowbody-set.jpg", "/events/stage1.jpg"],
-      },
-      {
-        title: "Stage presence",
-        place: "Solo guitar · formal events and showcases",
-        images: ["/events/guillermo-stage-les-paul-alt.jpg"],
-      },
-      {
-        title: "The right energy for the room",
-        place: "Quartet · rooftops, lounges, and evening events",
-        images: ["/events/jazzual-rooftop-quartet-alt.jpg"],
-      },
-      {
-        title: "Tone before the first note",
-        place: "Studio preparation · arrangements and sound design",
-        images: [
-          "/events/guillermo-studio-preparation.jpg",
-          "/events/studio1.jpg",
-        ],
-      },
-      {
-        title: "A good table sounds even better",
-        place: "Gentle guitar · atmosphere that complements every conversation",
-        images: ["/events/gold-strat-tone-detail.jpg"],
-      },
-      {
-        title: "Before the doors open",
-        place: "Production setup · instruments, sound, and stage readiness",
-        images: ["/events/outdoor-event-setup.jpg"],
-      },
-      {
-        title: "Casino night",
-        place: "Nightlife",
-        images: ["/events/casino1.jpg"],
-      },
-      {
-        title: "Cultural rooms",
-        place: "Gallery openings and urban performance",
-        images: ["/events/gallery1.jpg", "/events/trainstation1.jpg"],
-      },
-    ],
-  },
-  es: {
-    navHome: "Inicio",
-    navServices: "Servicios",
-    navPackages: "Paquetes",
-    navContact: "Contacto",
-    languageLabel: "Cambiar idioma",
-    kicker:
-      "Guitarra en vivo para espacios que necesitan ambiente, gusto y pulso",
-    title: "Eventos construidos con tono, timing e intención musical.",
-    subtitle:
-      "Desde cenas íntimas hasta lounges de hotel, ceremonias en playa, noches de casino, activaciones corporativas, galerías y sets de escenario.",
-    intro:
-      "Guillermo aporta una voz de guitarra refinada que puede acompañar con elegancia o convertirse en el centro emocional del espacio. Armonía jazz, toque blues-rock, calidez latina, sensibilidad acústica y oficio escénico hacen que cada evento se sienta curado, no genérico.",
-    primaryCta: "Consultar disponibilidad",
-    secondaryCta: "Ver formatos",
-    sectionLabel: "Dirección musical",
-    sectionTitle:
-      "Un guitarrista versátil para espacios elegantes y momentos con energía.",
-    sectionText:
-      "El set puede construirse con guitarra solista cálida, standards con buen gusto, pop instrumental, filo blues-rock, color latino, música acústica para ceremonia o un sonido más eléctrico. La meta es simple: sostener el ambiente, honrar la ocasión y darle identidad musical al evento.",
-    formatsLabel: "Formatos de evento",
-    formatsTitle: "Donde la guitarra encaja con naturalidad",
-    galleryLabel: "Diario visual",
-    galleryTitle:
-      "Espacios reales con tratamiento cinematográfico de escenario.",
-    contactTitle: "Cuéntanos qué tipo de ambiente estás construyendo.",
-    contactText:
-      "Comparte fecha, ciudad, tipo de venue, mood deseado, horario y si necesitas guitarra solista, ambiente amplificado, música de ceremonia, coctel o un sonido en vivo más grande.",
-    eventFormats: [
-      {
-        eyebrow: "Hoteles y lounges",
-        title: "Ambiente para lobby, rooftop y coctel",
-        description:
-          "Guitarra instrumental sofisticada para recepciones, bares de hotel, rooftops y espacios donde la música debe sentirse pulida sin cubrir la conversación.",
-        image: "/events/live-trio-restaurant.jpg",
-      },
-      {
-        eyebrow: "Cenas privadas",
-        title: "Restaurantes, degustaciones y cenas íntimas",
-        description:
-          "Jazz cálido, blues, boleros, texturas acústicas y performance de fondo diseñada alrededor del timing, el servicio y el ritmo natural de la mesa.",
-        image: "/events/venue-setup-night.jpg",
-      },
-      {
-        eyebrow: "Celebraciones y destino",
-        title: "Terrazas, cocteles y celebraciones nocturnas",
-        description:
-          "Una presencia viva de guitarra para rooftops, cocteles, reuniones íntimas y celebraciones que pueden crecer desde un ambiente elegante hasta un momento en vivo memorable.",
-        image: "/events/guillermo-purple-live.jpg",
-      },
-      {
-        eyebrow: "Escenario y noche",
-        title: "Casinos, showcases y sets en vivo",
-        description:
-          "Un vocabulario más eléctrico para venues, casinos, programación cultural, showcases y momentos donde la guitarra debe dar un paso al frente.",
-        image: "/events/guillermo-stage-les-paul.jpg",
-      },
-      {
-        eyebrow: "Corporativo y medios",
-        title: "Prensa, activaciones y espacios culturales",
-        description:
-          "Una presencia musical pulida para activaciones de marca, entrevistas, programas institucionales, aperturas y eventos donde la música acompaña una historia pública.",
-        image: "/events/entrevista1.jpg",
-      },
-    ],
-    gallery: [
-      {
-        title: "Sonido claro, energía en vivo",
-        place: "Guitarra en vivo · venues y showcases",
-        images: ["/events/guillermo-hollowbody-set.jpg", "/events/stage1.jpg"],
-      },
-      {
-        title: "Presencia de escenario",
-        place: "Guitarra solista · eventos formales y showcases",
-        images: ["/events/guillermo-stage-les-paul-alt.jpg"],
-      },
-      {
-        title: "La energía justa para el espacio",
-        place: "Cuarteto · rooftops, lounges y eventos nocturnos",
-        images: ["/events/jazzual-rooftop-quartet-alt.jpg"],
-      },
-      {
-        title: "El tono antes de la primera nota",
-        place: "Preparación · arreglos y diseño sonoro",
-        images: [
-          "/events/guillermo-studio-preparation.jpg",
-          "/events/studio1.jpg",
-        ],
-      },
-      {
-        title: "La buena mesa suena mejor",
-        place: "Guitarra tranquila · ambiente que acompaña sin interrumpir",
-        images: ["/events/gold-strat-tone-detail.jpg"],
-      },
-      {
-        title: "Antes de abrir puertas",
-        place: "Montaje de producción · instrumentos, audio y escenario",
-        images: ["/events/outdoor-event-setup.jpg"],
-      },
-      {
-        title: "Noche de casino",
-        place: "Nightlife",
-        images: ["/events/casino1.jpg"],
-      },
-      {
-        title: "Espacios culturales",
-        place: "Galerías y performance urbana",
-        images: ["/events/gallery1.jpg", "/events/trainstation1.jpg"],
-      },
-    ],
-  },
-};
-
 export function EventsPage({ content }: EventsPageProps) {
   useAnalytics({
     page: "events",
@@ -318,7 +54,9 @@ export function EventsPage({ content }: EventsPageProps) {
     getStoredLocale,
     () => "es",
   );
-  const copy = eventCopy[locale];
+  const copy = content.eventsPage.copy[locale];
+  const formats = content.eventsPage.formats;
+  const journal = content.eventsPage.journal;
   const localized = getLocalizedSiteCopy(content, locale);
   const whatsappUrl = buildWhatsAppContactUrl(
     content.socialLinks.whatsapp,
@@ -372,24 +110,20 @@ export function EventsPage({ content }: EventsPageProps) {
         </div>
         <div
           className={styles.heroMedia}
+          data-image-count={content.eventsPage.heroImages.length}
           aria-label="Live guitar event photography"
         >
-          <Image
-            src="/events/main1-gallery.jpg"
-            alt=""
-            width={1140}
-            height={540}
-            sizes="(max-width: 760px) 100vw, 50vw"
-            priority
-          />
-          <Image
-            src="/events/main2-gallery.jpg"
-            alt=""
-            width={1140}
-            height={540}
-            sizes="(max-width: 760px) 78vw, 36vw"
-            priority
-          />
+          {content.eventsPage.heroImages.map((image, index) => (
+            <Image
+              key={image}
+              src={image}
+              alt=""
+              width={1140}
+              height={540}
+              sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 78vw, 36vw"}
+              priority
+            />
+          ))}
         </div>
       </section>
 
@@ -412,9 +146,9 @@ export function EventsPage({ content }: EventsPageProps) {
           <p>{copy.intro}</p>
         </div>
         <div className={styles.formatGrid}>
-          {copy.eventFormats.map((format) => (
+          {formats.map((format) => (
             <article
-              key={format.title}
+              key={format.id}
               className={[styles.formatCard, imageTreatmentClass(format.image)]
                 .filter(Boolean)
                 .join(" ")}
@@ -429,9 +163,9 @@ export function EventsPage({ content }: EventsPageProps) {
                 />
               </div>
               <div>
-                <span>{format.eyebrow}</span>
-                <h3>{format.title}</h3>
-                <p>{format.description}</p>
+                <span>{format.eyebrow[locale]}</span>
+                <h3>{format.title[locale]}</h3>
+                <p>{format.description[locale]}</p>
               </div>
             </article>
           ))}
@@ -497,9 +231,9 @@ export function EventsPage({ content }: EventsPageProps) {
           <h2>{copy.galleryTitle}</h2>
         </div>
         <div className={styles.photoWall}>
-          {copy.gallery.map((item, index) => (
+          {journal.map((item, index) => (
             <figure
-              key={item.title}
+              key={item.id}
               className={[
                 styles.muralScene,
                 index === 0 ? styles.featuredScene : "",
@@ -533,7 +267,7 @@ export function EventsPage({ content }: EventsPageProps) {
                   <Image
                     key={image}
                     src={image}
-                    alt={`${item.title} - ${item.place}`}
+                    alt={`${item.title[locale]} - ${item.place[locale]}`}
                     width={1280}
                     height={900}
                     sizes={
@@ -550,8 +284,8 @@ export function EventsPage({ content }: EventsPageProps) {
                 ))}
               </div>
               <figcaption>
-                <strong>{item.title}</strong>
-                <span>{item.place}</span>
+                <strong>{item.title[locale]}</strong>
+                <span>{item.place[locale]}</span>
               </figcaption>
             </figure>
           ))}

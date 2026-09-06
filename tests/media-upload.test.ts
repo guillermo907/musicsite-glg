@@ -106,7 +106,7 @@ test("admin media endpoint is protected and keeps uploads outside site content",
   assert.match(dashboard, /label="Upload performance"/);
   assert.match(dashboard, /label="Upload photograph"/);
   assert.match(dashboard, /successMessage="Uploaded\. Save content to publish this performance\."/);
-  assert.match(dashboard, /successMessage="Uploaded to the library\. It is not on the homepage\."/);
+  assert.match(dashboard, /successMessage="Uploaded to the shared library\. It is not public yet\."/);
   assert.match(dashboard, /videos: \[\s*\.\.\.current\.videos/);
   assert.match(dashboard, /\.\.\.spanishCopy\.videos/);
   assert.match(dashboard, /setUploadedMedia\(\(current\) => \[/);

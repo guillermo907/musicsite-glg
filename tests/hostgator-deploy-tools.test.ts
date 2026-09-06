@@ -71,11 +71,13 @@ test("artifact validation rejects Node runtime files and likely secrets", () => 
   const root = fixture();
   try {
     mkdirSync(join(root, "public_html/events"), { recursive: true });
+    mkdirSync(join(root, "public_html/lessons"), { recursive: true });
     const pendingHtml =
       '<!doctype html><head><link rel="icon" href="/icon.svg?fixture"><link rel="apple-touch-icon" href="/apple-icon.png?fixture"></head><body><main data-runtime-content-state="pending" aria-busy="true"></main>' +
       '<script>self.__metadata="Guillermo Lopez Guitar"</script></body>';
     writeFileSync(join(root, "public_html/index.html"), pendingHtml);
     writeFileSync(join(root, "public_html/events/index.html"), pendingHtml);
+    writeFileSync(join(root, "public_html/lessons/index.html"), pendingHtml);
     writeBrandIconFixture(root);
     const safe = spawnSync(process.execPath, [artifactScript, root], { encoding: "utf8" });
     assert.equal(safe.status, 0, safe.stderr);
@@ -95,12 +97,17 @@ test("artifact validation rejects public HTML that bypasses the runtime content 
   const root = fixture();
   try {
     mkdirSync(join(root, "public_html/events"), { recursive: true });
+    mkdirSync(join(root, "public_html/lessons"), { recursive: true });
     writeFileSync(
       join(root, "public_html/index.html"),
       '<!doctype html><main data-public-site="true">Guillermo Lopez Guitar</main>',
     );
     writeFileSync(
       join(root, "public_html/events/index.html"),
+      '<!doctype html><main data-runtime-content-state="pending"></main>',
+    );
+    writeFileSync(
+      join(root, "public_html/lessons/index.html"),
       '<!doctype html><main data-runtime-content-state="pending"></main>',
     );
 

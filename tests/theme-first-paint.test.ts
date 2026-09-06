@@ -84,6 +84,7 @@ test("first-paint theme: the static layout links runtime CSS in head before hydr
     "the build-time favicon must be suppressed only after the blocking theme request starts",
   );
   assert.match(layout, /localStorage\.getItem\(["']auto-gdl-theme["']\)/);
+  assert.match(layout, /controller\.abort\(\),30000/);
   assert.match(layout, /document\.documentElement\.dataset\.theme/);
   assert.doesNotMatch(
     runtimePage,
@@ -92,6 +93,7 @@ test("first-paint theme: the static layout links runtime CSS in head before hydr
   );
   assert.match(runtimePage, /runtimeContentReady/);
   assert.match(runtimePage, /document\.documentElement\.dataset\.runtimeContentReady/);
+  assert.doesNotMatch(runtimePage, /defaultContent|resolveFallbackRuntimeContentState/);
   assert.match(read("src/app/globals.scss"), /data-public-site[\s\S]*data-shape-preset/);
 });
 

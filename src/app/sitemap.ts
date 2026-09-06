@@ -15,5 +15,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    {
+      url: `${PUBLIC_SITE_URL}/lessons/`,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
   ];
 }

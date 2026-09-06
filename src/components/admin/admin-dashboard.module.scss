@@ -1234,8 +1234,8 @@
 
   img {
     display: block;
-    width: 112px;
-    height: 112px;
+    width: 128px;
+    height: 128px;
   }
 }
 
@@ -1398,8 +1398,8 @@
 
   img {
     display: block;
-    width: 52px;
-    height: 52px;
+    width: 60px;
+    height: 60px;
   }
 }
 
@@ -2466,6 +2466,7 @@
     font-family: Georgia, serif;
     font-size: clamp(1.15rem, 1.7vw, 1.55rem);
     font-weight: 400;
+    overflow-wrap: anywhere;
   }
 
   p {
@@ -2711,6 +2712,198 @@
 .mediaDetailsDisclosure > summary:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--admin-accent-alt) 72%, white);
   outline-offset: 2px;
+}
+
+.destinationCarousel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--admin-accent-alt) 34%, var(--admin-line));
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--admin-panel) 72%, transparent);
+  touch-action: pan-y;
+}
+
+.destinationCarouselNav {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+
+  > button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--admin-line);
+    border-radius: 50%;
+    color: var(--admin-text);
+    background: var(--admin-bg);
+    cursor: pointer;
+
+    span {
+      display: block;
+      font-size: 1.55rem;
+      line-height: 1;
+      transform: translateY(-1px);
+    }
+  }
+
+  > div {
+    display: grid;
+    grid-auto-columns: minmax(132px, 1fr);
+    grid-auto-flow: column;
+    gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 3px;
+    scrollbar-width: thin;
+
+    button {
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1px solid var(--admin-line-soft);
+      border-radius: 999px;
+      color: var(--admin-muted);
+      background: var(--admin-bg);
+      font-size: 0.68rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 220ms ease, border-color 220ms ease, background 220ms ease;
+
+      &[aria-selected="true"] {
+        color: var(--admin-text);
+        border-color: var(--admin-accent-alt);
+        background: color-mix(in srgb, var(--admin-accent-alt) 16%, var(--admin-panel));
+      }
+    }
+  }
+}
+
+.destinationSlide {
+  min-width: 0;
+  min-height: 240px;
+  animation: destinationSlideIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes destinationSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.destinationDetails {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--admin-line-soft);
+
+  > summary {
+    min-height: 44px;
+    padding: 12px;
+    color: var(--admin-accent);
+    font-size: 0.7rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+}
+
+.destinationFields {
+  display: grid;
+  gap: 12px;
+  padding: 8px 0 2px;
+}
+
+.destinationEditorCard {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--admin-line-soft);
+  border-radius: 12px;
+  background: var(--admin-bg);
+
+  > p {
+    margin: 0;
+    color: var(--admin-accent-alt);
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 0.64rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.mediaAssignmentTarget {
+  display: grid;
+  grid-template-columns: auto minmax(220px, 420px);
+  align-items: center;
+  justify-content: end;
+  gap: 10px;
+
+  span {
+    color: var(--admin-muted);
+    font-size: 0.68rem;
+    font-weight: 800;
+  }
+
+  select {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--admin-line);
+    border-radius: 10px;
+    color: var(--admin-text);
+    background: var(--admin-bg);
+  }
+}
+
+.journalImageList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) 44px 44px auto;
+    align-items: center;
+    gap: 6px;
+
+    .mediaOrderThumbnail {
+      width: 64px;
+    }
+
+    > small {
+      color: var(--admin-muted);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > button:not(.mediaTextAction) {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid var(--admin-line);
+      border-radius: 10px;
+      color: var(--admin-text);
+      background: var(--admin-panel);
+      cursor: pointer;
+
+      &:disabled {
+        opacity: 0.3;
+      }
+
+      svg {
+        width: 18px;
+      }
+    }
+  }
 }
 
 .activePhotoPool,
@@ -3294,8 +3487,46 @@
     }
   }
 
+  .destinationCarousel {
+    padding: 8px;
+    overflow: hidden;
+  }
+
+  .destinationCarouselNav {
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+
+    > button {
+      width: 40px;
+      height: 40px;
+    }
+
+    > div {
+      grid-auto-columns: minmax(120px, 78%);
+      scroll-snap-type: x mandatory;
+
+      button {
+        scroll-snap-align: center;
+      }
+    }
+  }
+
+  .mediaAssignmentTarget {
+    grid-template-columns: 1fr;
+    justify-content: stretch;
+  }
+
+  .journalImageList li {
+    grid-template-columns: 56px minmax(0, 1fr) 44px 44px;
+
+    .mediaTextAction {
+      grid-column: 2 / -1;
+      width: 100%;
+    }
+  }
+
   .mediaOrderItem {
-    grid-template-columns: 44px 28px 56px minmax(0, 1fr);
+    grid-template-columns: 40px 24px 50px minmax(0, 1fr);
+    gap: 6px;
   }
 
   .photoLibraryItem {
@@ -3303,14 +3534,16 @@
   }
 
   .mediaOrderThumbnail {
-    width: 56px;
+    width: 50px;
   }
 
   .mediaOrderActions {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
+    min-width: 0;
 
     button {
       flex: 1;
+      min-width: 0;
     }
   }
 

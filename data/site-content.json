@@ -2,6 +2,7 @@
   "analytics": {
     "trackingEnabled": false
   },
+  "lessonShowcaseVersion": 1,
   "siteTitle": "Guillermo Lopez Guitar",
   "subtitle": "Jazz for weddings, parties, and recordings with musical judgment.",
   "heroText": "Live music for weddings, private events, parties, and productions that need elegance, swing, versatility, and well-crafted guitar work.",
@@ -32,9 +33,31 @@
       "description": "Guitar arrangements, solo recording, rhythm guitars, textures, and musical support for songs, demos, and productions."
     }
   ],
-  "lessonIntro": "",
-  "lessonPackages": [],
-  "bookingInfo": "Each event is quoted according to ensemble size, repertoire, location, and production needs. Arrangements and remote recording can also be booked per project.",
+  "lessonIntro": "A music-school inspired path with the warmth of a mentor and the precision of a working guitarist.",
+  "lessonPackages": [
+    {
+      "title": "Foundations",
+      "price": "$120",
+      "cadence": "4 lessons / month",
+      "description": "For newer players who want clean technique, real songs, rhythm security, and a confident practice system.",
+      "features": ["Technique map", "Repertoire plan", "Practice dashboard"]
+    },
+    {
+      "title": "Improviser",
+      "price": "$180",
+      "cadence": "4 lessons / month",
+      "description": "For guitarists ready to hear changes, build lines, comp with style, and understand jazz/blues harmony.",
+      "features": ["Chord-scale fluency", "Transcription work", "Weekly etudes"]
+    },
+    {
+      "title": "Artist Intensive",
+      "price": "$320",
+      "cadence": "8 sessions / month",
+      "description": "For performers preparing auditions, recordings, live sets, or a serious leap in musicianship.",
+      "features": ["Performance coaching", "Arrangement support", "Direct feedback"]
+    }
+  ],
+  "bookingInfo": "Lessons are available online and in person by request. Performance bookings are quoted by event scope, ensemble size, location, and production needs.",
   "eventPackagesTitle": "A clear starting point for every kind of room.",
   "eventPackagesIntro": "Choose the ensemble size that fits the occasion. Each starting price keeps the first conversation concrete while leaving room to shape repertoire, timing, and production around the event.",
   "eventPackages": [
@@ -456,9 +479,31 @@
           "description": "Arreglos de guitarra, grabaciones de solos, guitarras rítmicas, texturas y apoyo musical para canciones, demos y producciones."
         }
       ],
-      "lessonIntro": "",
-      "lessonPackages": [],
-      "bookingInfo": "Cada evento se cotiza según formato, repertorio, locación y necesidades de producción. También se puede trabajar por proyecto para arreglos y grabaciones remotas.",
+      "lessonIntro": "Un camino inspirado en escuela de música, con calidez de mentor y precisión de guitarrista activo.",
+      "lessonPackages": [
+        {
+          "title": "Fundamentos",
+          "price": "$120",
+          "cadence": "4 clases / mes",
+          "description": "Para nuevos guitarristas que quieren técnica limpia, canciones reales, seguridad rítmica y un sistema de práctica claro.",
+          "features": ["Mapa técnico", "Plan de repertorio", "Rutina de práctica"]
+        },
+        {
+          "title": "Improvisador",
+          "price": "$180",
+          "cadence": "4 clases / mes",
+          "description": "Para guitarristas listos para escuchar cambios, construir líneas, acompañar con estilo y entender armonía jazz/blues.",
+          "features": ["Fluidez acorde-escala", "Trabajo de transcripción", "Etudes semanales"]
+        },
+        {
+          "title": "Intensivo artístico",
+          "price": "$320",
+          "cadence": "8 sesiones / mes",
+          "description": "Para músicos preparando audiciones, grabaciones, sets en vivo o un salto serio en musicalidad.",
+          "features": ["Coaching escénico", "Apoyo de arreglos", "Feedback directo"]
+        }
+      ],
+      "bookingInfo": "Las clases están disponibles online y presencial bajo solicitud. Las presentaciones se cotizan según alcance del evento, ensamble, ubicación y necesidades de producción.",
       "eventPackagesTitle": "Un punto de partida claro para cada tipo de espacio.",
       "eventPackagesIntro": "Elige el tamaño de ensamble que mejor acompaña la ocasión. Cada precio inicial vuelve concreta la primera conversación y deja margen para diseñar repertorio, horarios y producción alrededor del evento.",
       "eventPackages": [
@@ -686,5 +731,256 @@
       "contactText": "Escribe para cotizar bodas, música para fiesta, arreglos de guitarra o grabaciones de solos, rítmicas y texturas.",
       "contactEmail": "booking@guillermolopezguitar.com"
     }
+  },
+  "eventsPage": {
+    "heroImages": [
+      "/events/main1-gallery.jpg",
+      "/events/main2-gallery.jpg"
+    ],
+    "copy": {
+      "en": {
+        "navHome": "Home",
+        "navServices": "Services",
+        "navPackages": "Packages",
+        "navContact": "Contact",
+        "languageLabel": "Change language",
+        "kicker": "Live guitar for rooms that need atmosphere, taste, and pulse",
+        "title": "Events shaped by tone, timing, and musical intention.",
+        "subtitle": "From intimate dinners to hotel lounges, beach ceremonies, casino nights, corporate activations, gallery openings, and full-stage sets.",
+        "intro": "Guillermo brings a refined guitar voice that can sit elegantly in the background or become the emotional center of the room. Jazz harmony, blues-rock touch, Latin warmth, acoustic sensitivity, and professional stage awareness make each event feel curated rather than generic.",
+        "primaryCta": "Request event availability",
+        "secondaryCta": "See event formats",
+        "sectionLabel": "Performance direction",
+        "sectionTitle": "A versatile guitarist for elegant and high-energy settings.",
+        "sectionText": "The set can be built around warm solo guitar, tasteful standards, instrumental pop, blues-rock edge, Latin color, acoustic ceremony music, or a more energetic band-ready sound. The goal is simple: support the room, honor the occasion, and give the event a memorable musical identity.",
+        "formatsLabel": "Event formats",
+        "formatsTitle": "Where the guitar fits beautifully",
+        "galleryLabel": "Photo journal",
+        "galleryTitle": "Real rooms, edited with a cinematic stage treatment.",
+        "contactTitle": "Tell us what kind of room you are building.",
+        "contactText": "Share the date, city, venue type, desired mood, schedule, and whether you need solo guitar, amplified ambience, ceremony music, cocktail sets, or a bigger live sound."
+      },
+      "es": {
+        "navHome": "Inicio",
+        "navServices": "Servicios",
+        "navPackages": "Paquetes",
+        "navContact": "Contacto",
+        "languageLabel": "Cambiar idioma",
+        "kicker": "Guitarra en vivo para espacios que necesitan ambiente, gusto y pulso",
+        "title": "Eventos construidos con tono, timing e intención musical.",
+        "subtitle": "Desde cenas íntimas hasta lounges de hotel, ceremonias en playa, noches de casino, activaciones corporativas, galerías y sets de escenario.",
+        "intro": "Guillermo aporta una voz de guitarra refinada que puede acompañar con elegancia o convertirse en el centro emocional del espacio. Armonía jazz, toque blues-rock, calidez latina, sensibilidad acústica y oficio escénico hacen que cada evento se sienta curado, no genérico.",
+        "primaryCta": "Consultar disponibilidad",
+        "secondaryCta": "Ver formatos",
+        "sectionLabel": "Dirección musical",
+        "sectionTitle": "Un guitarrista versátil para espacios elegantes y momentos con energía.",
+        "sectionText": "El set puede construirse con guitarra solista cálida, standards con buen gusto, pop instrumental, filo blues-rock, color latino, música acústica para ceremonia o un sonido más eléctrico. La meta es simple: sostener el ambiente, honrar la ocasión y darle identidad musical al evento.",
+        "formatsLabel": "Formatos de evento",
+        "formatsTitle": "Donde la guitarra encaja con naturalidad",
+        "galleryLabel": "Diario visual",
+        "galleryTitle": "Espacios reales con tratamiento cinematográfico de escenario.",
+        "contactTitle": "Cuéntanos qué tipo de ambiente estás construyendo.",
+        "contactText": "Comparte fecha, ciudad, tipo de venue, mood deseado, horario y si necesitas guitarra solista, ambiente amplificado, música de ceremonia, coctel o un sonido en vivo más grande."
+      }
+    },
+    "formats": [
+      {
+        "id": "hotels-lounges",
+        "image": "/events/live-trio-restaurant.jpg",
+        "eyebrow": {
+          "en": "Hotels & lounges",
+          "es": "Hoteles y lounges"
+        },
+        "title": {
+          "en": "Lobby, rooftop, and cocktail ambience",
+          "es": "Ambiente para lobby, rooftop y coctel"
+        },
+        "description": {
+          "en": "Sophisticated instrumental guitar for arrivals, receptions, hotel bars, rooftop evenings, and spaces where the music needs polish without overpowering conversation.",
+          "es": "Guitarra instrumental sofisticada para recepciones, bares de hotel, rooftops y espacios donde la música debe sentirse pulida sin cubrir la conversación."
+        }
+      },
+      {
+        "id": "private-dining",
+        "image": "/events/venue-setup-night.jpg",
+        "eyebrow": {
+          "en": "Private dining",
+          "es": "Cenas privadas"
+        },
+        "title": {
+          "en": "Restaurants, tastings, and intimate dinners",
+          "es": "Restaurantes, degustaciones y cenas íntimas"
+        },
+        "description": {
+          "en": "Warm jazz, blues, boleros, acoustic textures, and elegant background performance designed around timing, service, and the natural rhythm of the table.",
+          "es": "Jazz cálido, blues, boleros, texturas acústicas y performance de fondo diseñada alrededor del timing, el servicio y el ritmo natural de la mesa."
+        }
+      },
+      {
+        "id": "destination-events",
+        "image": "/events/guillermo-purple-live.jpg",
+        "eyebrow": {
+          "en": "Celebrations & destination events",
+          "es": "Celebraciones y destino"
+        },
+        "title": {
+          "en": "Terraces, cocktails, and evening celebrations",
+          "es": "Terrazas, cocteles y celebraciones nocturnas"
+        },
+        "description": {
+          "en": "A vivid guitar presence for rooftops, cocktail hours, intimate gatherings, and celebrations that can grow from elegant ambience into a memorable live moment.",
+          "es": "Una presencia viva de guitarra para rooftops, cocteles, reuniones íntimas y celebraciones que pueden crecer desde un ambiente elegante hasta un momento en vivo memorable."
+        }
+      },
+      {
+        "id": "stages-nightlife",
+        "image": "/events/guillermo-stage-les-paul.jpg",
+        "eyebrow": {
+          "en": "Stages & nightlife",
+          "es": "Escenario y noche"
+        },
+        "title": {
+          "en": "Casino nights, showcases, and live sets",
+          "es": "Casinos, showcases y sets en vivo"
+        },
+        "description": {
+          "en": "A more electric vocabulary for venues, casinos, cultural programming, artist showcases, and moments where the guitar should step forward.",
+          "es": "Un vocabulario más eléctrico para venues, casinos, programación cultural, showcases y momentos donde la guitarra debe dar un paso al frente."
+        }
+      },
+      {
+        "id": "corporate-media",
+        "image": "/events/entrevista1.jpg",
+        "eyebrow": {
+          "en": "Corporate & media",
+          "es": "Corporativo y medios"
+        },
+        "title": {
+          "en": "Press moments, activations, and cultural rooms",
+          "es": "Prensa, activaciones y espacios culturales"
+        },
+        "description": {
+          "en": "A polished performance presence for brand activations, interviews, institutional programs, openings, and events where music supports a public-facing story.",
+          "es": "Una presencia musical pulida para activaciones de marca, entrevistas, programas institucionales, aperturas y eventos donde la música acompaña una historia pública."
+        }
+      }
+    ],
+    "journal": [
+      {
+        "id": "clear-tone",
+        "images": [
+          "/events/guillermo-hollowbody-set.jpg",
+          "/events/stage1.jpg"
+        ],
+        "title": {
+          "en": "Clear tone, live energy",
+          "es": "Sonido claro, energía en vivo"
+        },
+        "place": {
+          "en": "Live guitar · venues and showcases",
+          "es": "Guitarra en vivo · venues y showcases"
+        }
+      },
+      {
+        "id": "stage-presence",
+        "images": [
+          "/events/guillermo-stage-les-paul-alt.jpg"
+        ],
+        "title": {
+          "en": "Stage presence",
+          "es": "Presencia de escenario"
+        },
+        "place": {
+          "en": "Solo guitar · formal events and showcases",
+          "es": "Guitarra solista · eventos formales y showcases"
+        }
+      },
+      {
+        "id": "room-energy",
+        "images": [
+          "/events/jazzual-rooftop-quartet-alt.jpg"
+        ],
+        "title": {
+          "en": "The right energy for the room",
+          "es": "La energía justa para el espacio"
+        },
+        "place": {
+          "en": "Quartet · rooftops, lounges, and evening events",
+          "es": "Cuarteto · rooftops, lounges y eventos nocturnos"
+        }
+      },
+      {
+        "id": "tone-first",
+        "images": [
+          "/events/guillermo-studio-preparation.jpg",
+          "/events/studio1.jpg"
+        ],
+        "title": {
+          "en": "Tone before the first note",
+          "es": "El tono antes de la primera nota"
+        },
+        "place": {
+          "en": "Studio preparation · arrangements and sound design",
+          "es": "Preparación · arreglos y diseño sonoro"
+        }
+      },
+      {
+        "id": "good-table",
+        "images": [
+          "/events/gold-strat-tone-detail.jpg"
+        ],
+        "title": {
+          "en": "A good table sounds even better",
+          "es": "La buena mesa suena mejor"
+        },
+        "place": {
+          "en": "Gentle guitar · atmosphere that complements every conversation",
+          "es": "Guitarra tranquila · ambiente que acompaña sin interrumpir"
+        }
+      },
+      {
+        "id": "doors-open",
+        "images": [
+          "/events/outdoor-event-setup.jpg"
+        ],
+        "title": {
+          "en": "Before the doors open",
+          "es": "Antes de abrir puertas"
+        },
+        "place": {
+          "en": "Production setup · instruments, sound, and stage readiness",
+          "es": "Montaje de producción · instrumentos, audio y escenario"
+        }
+      },
+      {
+        "id": "casino-night",
+        "images": [
+          "/events/casino1.jpg"
+        ],
+        "title": {
+          "en": "Casino night",
+          "es": "Noche de casino"
+        },
+        "place": {
+          "en": "Nightlife",
+          "es": "Nightlife"
+        }
+      },
+      {
+        "id": "cultural-rooms",
+        "images": [
+          "/events/gallery1.jpg",
+          "/events/trainstation1.jpg"
+        ],
+        "title": {
+          "en": "Cultural rooms",
+          "es": "Espacios culturales"
+        },
+        "place": {
+          "en": "Gallery openings and urban performance",
+          "es": "Galerías y performance urbana"
+        }
+      }
+    ]
   }
 }

@@ -1,9 +1,12 @@
 import type { SiteContent } from "./types";
+import { defaultEventsPage } from "./default-events-page";
 
 export const defaultContent: SiteContent = {
+  lessonShowcaseVersion: 1,
   analytics: {
     trackingEnabled: true,
   },
+  eventsPage: defaultEventsPage,
   siteTitle: "Guillermo Lopez Guitar",
   subtitle: "Jazz for weddings, parties, and recordings with musical judgment.",
   heroText:
@@ -40,10 +43,36 @@ export const defaultContent: SiteContent = {
         "Guitar arrangements, solo recording, rhythm guitars, textures, and musical support for songs, demos, and productions."
     }
   ],
-  lessonIntro: "",
-  lessonPackages: [],
+  lessonIntro:
+    "A music-school inspired path with the warmth of a mentor and the precision of a working guitarist.",
+  lessonPackages: [
+    {
+      title: "Foundations",
+      price: "$120",
+      cadence: "4 lessons / month",
+      description:
+        "For newer players who want clean technique, real songs, rhythm security, and a confident practice system.",
+      features: ["Technique map", "Repertoire plan", "Practice dashboard"]
+    },
+    {
+      title: "Improviser",
+      price: "$180",
+      cadence: "4 lessons / month",
+      description:
+        "For guitarists ready to hear changes, build lines, comp with style, and understand jazz/blues harmony.",
+      features: ["Chord-scale fluency", "Transcription work", "Weekly etudes"]
+    },
+    {
+      title: "Artist Intensive",
+      price: "$320",
+      cadence: "8 sessions / month",
+      description:
+        "For performers preparing auditions, recordings, live sets, or a serious leap in musicianship.",
+      features: ["Performance coaching", "Arrangement support", "Direct feedback"]
+    }
+  ],
   bookingInfo:
-    "Each event is quoted according to ensemble size, repertoire, location, and production needs. Arrangements and remote recording can also be booked per project.",
+    "Lessons are available online and in person by request. Performance bookings are quoted by event scope, ensemble size, location, and production needs.",
   eventPackagesTitle: "A clear starting point for every kind of room.",
   eventPackagesIntro:
     "Choose the ensemble size that fits the occasion. Each starting price keeps the first conversation concrete while leaving room to shape repertoire, timing, and production around the event.",
@@ -382,10 +411,36 @@ export const defaultContent: SiteContent = {
             "Arreglos de guitarra, grabaciones de solos, guitarras rítmicas, texturas y apoyo musical para canciones, demos y producciones."
         }
       ],
-      lessonIntro: "",
-      lessonPackages: [],
+      lessonIntro:
+        "Un camino inspirado en escuela de música, con calidez de mentor y precisión de guitarrista activo.",
+      lessonPackages: [
+        {
+          title: "Fundamentos",
+          price: "$120",
+          cadence: "4 clases / mes",
+          description:
+            "Para nuevos guitarristas que quieren técnica limpia, canciones reales, seguridad rítmica y un sistema de práctica claro.",
+          features: ["Mapa técnico", "Plan de repertorio", "Rutina de práctica"]
+        },
+        {
+          title: "Improvisador",
+          price: "$180",
+          cadence: "4 clases / mes",
+          description:
+            "Para guitarristas listos para escuchar cambios, construir líneas, acompañar con estilo y entender armonía jazz/blues.",
+          features: ["Fluidez acorde-escala", "Trabajo de transcripción", "Etudes semanales"]
+        },
+        {
+          title: "Intensivo artístico",
+          price: "$320",
+          cadence: "8 sesiones / mes",
+          description:
+            "Para músicos preparando audiciones, grabaciones, sets en vivo o un salto serio en musicalidad.",
+          features: ["Coaching escénico", "Apoyo de arreglos", "Feedback directo"]
+        }
+      ],
       bookingInfo:
-        "Cada evento se cotiza según formato, repertorio, locación y necesidades de producción. También se puede trabajar por proyecto para arreglos y grabaciones remotas.",
+        "Las clases están disponibles online y presencial bajo solicitud. Las presentaciones se cotizan según alcance del evento, ensamble, ubicación y necesidades de producción.",
       eventPackagesTitle: "Un punto de partida claro para cada tipo de espacio.",
       eventPackagesIntro:
         "Elige el tamaño de ensamble que mejor acompaña la ocasión. Cada precio inicial vuelve concreta la primera conversación y deja margen para diseñar repertorio, horarios y producción alrededor del evento.",

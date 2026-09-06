@@ -154,6 +154,7 @@
 
 .heroCopy {
   align-self: center;
+  min-width: 0;
 }
 
 .kicker,
@@ -194,6 +195,7 @@
   flex-wrap: wrap;
   gap: 0.9rem;
   margin-top: 2rem;
+  max-width: 100%;
 }
 
 .primaryButton,
@@ -202,7 +204,9 @@
   display: inline-flex;
   font-weight: 900;
   justify-content: center;
+  max-width: 100%;
   padding: 0.95rem 1.35rem;
+  text-align: center;
 }
 
 .primaryButton {
@@ -260,6 +264,13 @@
   bottom: 0;
   left: 0;
   width: min(72%, 31rem);
+}
+
+.heroMedia[data-image-count="1"] img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
 }
 
 .statement {
@@ -803,13 +814,16 @@
 
 @media (max-width: 760px) {
   .nav {
-    align-items: flex-start;
+    align-items: stretch;
+    flex-direction: column;
     gap: 1rem;
   }
 
   .navLinks {
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
+    min-width: 0;
+    width: 100%;
   }
 
   .hero,
@@ -827,7 +841,22 @@
 
   .hero {
     min-height: auto;
+    min-width: 0;
     padding: 2rem 0 4rem;
+  }
+
+  .heroCopy,
+  .kicker,
+  .hero h1,
+  .hero p:not(.kicker) {
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .heroActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .heroMedia {

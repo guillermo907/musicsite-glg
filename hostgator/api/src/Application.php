@@ -41,7 +41,7 @@ final class Application
             Http::json(['ok' => true, 'storageDriver' => 'mysql']);
         }
         if ($method === 'GET' && $path === '/api/public/content') {
-            Http::json($this->content->get());
+            Http::json($this->content->getPublic());
         }
         if ($method === 'GET' && $path === '/api/public/theme.css') {
             $saved = $this->content->get();

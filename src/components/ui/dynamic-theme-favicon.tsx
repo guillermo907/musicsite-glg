@@ -64,6 +64,23 @@ function getDynamicFavicon(): HTMLLinkElement {
   return favicon;
 }
 
+function commitThemeFavicon(href: string): void {
+  const current = getDynamicFavicon();
+  if (current.getAttribute("href") === href) return;
+
+  // Replacing the node is intentional. Chrome and Safari can keep displaying
+  // the previous tab icon when only the href of an existing data-URL link is
+  // mutated, especially after a back/forward-cache restore.
+  const replacement = document.createElement("link");
+  replacement.rel = "icon";
+  replacement.type = "image/svg+xml";
+  replacement.sizes = "any";
+  replacement.media = "all";
+  replacement.dataset.themeFavicon = "true";
+  replacement.href = href;
+  current.replaceWith(replacement);
+}
+
 function updateThemeFavicon(): void {
   if (document.documentElement.dataset.runtimeThemeReady !== "true") return;
 
@@ -76,11 +93,12 @@ function updateThemeFavicon(): void {
         ? DEFAULT_THEME_FAVICON_PALETTE
         : readPalette(source),
   });
-  const favicon = getDynamicFavicon();
+  commitThemeFavicon(result.dataUrl);
+}
 
-  if (favicon.getAttribute("href") !== result.dataUrl) {
-    favicon.setAttribute("href", result.dataUrl);
-  }
+/** Apply the saved favicon synchronously before the gated public page is revealed. */
+export function refreshThemeFavicon(): void {
+  updateThemeFavicon();
 }
 
 export function DynamicThemeFavicon() {
@@ -108,8 +126,6 @@ export function DynamicThemeFavicon() {
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class", "data-theme", "style"],
-      childList: true,
-      subtree: true,
     });
     window.addEventListener(themeChangeEvent, scheduleUpdate);
     window.addEventListener(themeVariablesAppliedEvent, scheduleUpdate);

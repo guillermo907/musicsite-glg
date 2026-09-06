@@ -21,6 +21,27 @@
   text-transform: uppercase;
 }
 
+.loadingGate button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-strong);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.loadingGate button:hover,
+.loadingGate button:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.loadingGate button:active {
+  transform: translateY(1px);
+}
+
 .loadingMark {
   display: grid;
   width: 48px;

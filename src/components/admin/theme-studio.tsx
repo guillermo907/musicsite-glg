@@ -697,6 +697,7 @@ export function ThemeStudio({
             testId="favicon-section"
           >
             <FaviconStudio
+              browserTitle={content.seo.title.trim() || content.siteTitle}
               effectiveTheme={activeEffective}
               mode={mode}
               onChange={updateFavicon}

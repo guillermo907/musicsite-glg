@@ -15,6 +15,7 @@ import type {
 import styles from "./admin-dashboard.module.scss";
 
 type FaviconStudioProps = {
+  browserTitle: string;
   effectiveTheme: ThemeFaviconEffectiveTheme;
   mode: "dark" | "light";
   onChange: (settings: ThemeFaviconSettings) => void;
@@ -131,7 +132,7 @@ function ChoiceGrid<T extends string>({
                   alt=""
                   effectiveTheme={effectiveTheme}
                   settings={previewSettings}
-                  size={52}
+                  size={60}
                 />
               </span>
               <span>{option.label}</span>
@@ -145,6 +146,7 @@ function ChoiceGrid<T extends string>({
 }
 
 export function FaviconStudio({
+  browserTitle,
   effectiveTheme,
   mode,
   onChange,
@@ -163,7 +165,7 @@ export function FaviconStudio({
               alt="Current favicon preview"
               effectiveTheme={effectiveTheme}
               settings={settings}
-              size={112}
+              size={128}
             />
           </div>
           <p>One design for the whole site. Its colors follow the active theme.</p>
@@ -184,7 +186,7 @@ export function FaviconStudio({
                   settings={settings}
                   size={size}
                 />
-                <strong>Guillermo Lopez Guitar</strong>
+                <strong>{browserTitle}</strong>
               </span>
               <small>{size} px</small>
             </div>

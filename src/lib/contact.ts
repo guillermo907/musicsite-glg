@@ -25,6 +25,25 @@ const whatsappMessages: Record<SiteLocale, string> = {
   ].join("\n")
 };
 
+const lessonWhatsAppMessages: Record<SiteLocale, string> = {
+  es: [
+    "Hola Guillermo, vi tu página y me gustaría recibir información sobre clases de guitarra.",
+    "",
+    "Mi nivel actual:",
+    "La música que me interesa:",
+    "Lo que quiero mejorar:",
+    "Prefiero clases online o presenciales:"
+  ].join("\n"),
+  en: [
+    "Hi Guillermo, I found your website and would like information about guitar lessons.",
+    "",
+    "My current level:",
+    "The music I’m interested in:",
+    "What I want to improve:",
+    "I prefer online or in-person lessons:"
+  ].join("\n")
+};
+
 export function normalizeWhatsAppUrl(value: unknown) {
   if (typeof value !== "string") return "";
 
@@ -56,6 +75,13 @@ export function buildWhatsAppContactUrl(value: string, locale: SiteLocale, inter
       : `I’m interested in the “${interest.trim()}” format.\n\n`
     : "";
   url.searchParams.set("text", `${interestLine}${whatsappMessages[locale]}`);
+  return url.toString();
+}
+
+export function buildWhatsAppLessonUrl(value: string, locale: SiteLocale) {
+  const baseUrl = normalizeWhatsAppUrl(value) || DEFAULT_WHATSAPP_URL;
+  const url = new URL(baseUrl);
+  url.searchParams.set("text", lessonWhatsAppMessages[locale]);
   return url.toString();
 }
 

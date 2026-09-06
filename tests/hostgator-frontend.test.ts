@@ -224,6 +224,7 @@ test("static entrypoints and client components do not import Node auth or Server
   const files = [
     "src/app/page.tsx",
     "src/app/events/page.tsx",
+    "src/app/lessons/page.tsx",
     "src/app/admin/page.tsx",
     "src/app/admin/login/page.tsx",
     "src/components/admin/admin-dashboard.tsx",
@@ -237,15 +238,16 @@ test("static entrypoints and client components do not import Node auth or Server
     assert.doesNotMatch(source, /next-auth|@\/auth|@\/app\/actions/);
   }
   assert.match(sources[0], /RuntimeSitePage/);
-  assert.match(sources[2], /HostgatorAdminGate/);
+  assert.match(sources[3], /HostgatorAdminGate/);
 });
 
 test("public routes enforce the saved-content-before-render contract", async () => {
-  const [layout, runtimePage, homeRoute, eventsRoute] = await Promise.all([
+  const [layout, runtimePage, homeRoute, eventsRoute, lessonsRoute] = await Promise.all([
     readFile("src/app/layout.tsx", "utf8"),
     readFile("src/components/hostgator/runtime-site-page.tsx", "utf8"),
     readFile("src/app/page.tsx", "utf8"),
     readFile("src/app/events/page.tsx", "utf8"),
+    readFile("src/app/lessons/page.tsx", "utf8"),
   ]);
 
   assert.match(
@@ -256,18 +258,18 @@ test("public routes enforce the saved-content-before-render contract", async () 
   assert.match(runtimePage, /createPendingRuntimeContentState/);
   assert.match(runtimePage, /runtimeContent\.status === "pending"/);
   assert.match(runtimePage, /data-runtime-content-state="pending"/);
-  assert.match(runtimePage, /window\.setTimeout\([\s\S]*?resolveFallbackRuntimeContentState/);
   assert.match(runtimePage, /resolveSavedRuntimeContentState\(nextContent\)/);
   assert.match(
     runtimePage,
-    /applyRuntimeThemeVariables\(nextContent\.theme\)[\s\S]*?setRuntimeContent\(resolveSavedRuntimeContentState\(nextContent\)\)/,
+    /applyRuntimeThemeVariables\(nextContent\.theme\)[\s\S]*?runtimeContentReady = "true"[\s\S]*?setRuntimeContent\(resolved\)/,
   );
-  assert.match(
-    runtimePage,
-    /applyRuntimeThemeVariables\(defaultContent\.theme\)[\s\S]*?resolveFallbackRuntimeContentState\(defaultContent\)/,
-  );
+  assert.match(runtimePage, /loadPublicContent\(requestController\.signal\)/);
+  assert.match(runtimePage, /retryDelay/);
+  assert.doesNotMatch(runtimePage, /defaultContent|resolveFallbackRuntimeContentState/);
   assert.doesNotMatch(homeRoute, /defaultContent|initialContent/);
   assert.doesNotMatch(eventsRoute, /initialContent/);
+  assert.doesNotMatch(lessonsRoute, /initialContent/);
+  assert.match(layout, /path!=="\/lessons"/);
 });
 
 test("search metadata uses the production domain and exposes public discovery routes", async () => {
@@ -282,6 +284,10 @@ test("search metadata uses the production domain and exposes public discovery ro
   assert.equal(robots().sitemap, `${PUBLIC_SITE_URL}/sitemap.xml`);
   assert.deepEqual(
     sitemap().map((entry) => entry.url),
-    [`${PUBLIC_SITE_URL}/`, `${PUBLIC_SITE_URL}/events/`],
+    [
+      `${PUBLIC_SITE_URL}/`,
+      `${PUBLIC_SITE_URL}/events/`,
+      `${PUBLIC_SITE_URL}/lessons/`,
+    ],
   );
 });
